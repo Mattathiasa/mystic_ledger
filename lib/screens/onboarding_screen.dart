@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../models/account_model.dart';
 import '../models/currency_model.dart';
 import '../services/finance_service.dart';
+import '../services/first_run_scan.dart';
 import '../services/onboarding_service.dart';
 import '../services/sms_capture_service.dart';
 import '../services/l10n.dart';
@@ -32,8 +33,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _accountNameCtrl = TextEditingController();
   AccountType _accountType = AccountType.cash;
 
-  // Step 3: SMS capture
-  bool _smsEnabled = false;
+  // Step 3: SMS capture. On by default where it can work: seeing past alerts
+  // already waiting in the Journal is the moment the app proves itself, and
+  // the OS permission dialog is still the real consent gate.
+  bool _smsEnabled = SmsCaptureService.instance.supported;
 
   bool _saving = false;
   bool _smsBusy = false;
@@ -96,6 +99,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         final granted = await SmsCaptureService.instance.requestPermission();
         if (granted) {
           await SmsCaptureService.instance.setEnabled(true);
+          // Pull in past alerts now so the Journal opens with a review queue
+          // instead of an empty ledger. Bounded so a slow inbox can never
+          // keep the wizard from finishing; failure just means no banner yet
+          // (Profile still has the manual scan).
+          await boundedFirstScan(SmsCaptureService.instance.backfillInbox);
         }
       }
 
@@ -162,6 +170,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               saving: _saving,
               smsBusy: _smsBusy,
               canAdvance: _canAdvance,
+              scansOnFinish:
+                  _smsEnabled && SmsCaptureService.instance.supported,
               onBack: _step > 0
                   ? () => setState(() => _step--)
                   : null,
@@ -484,6 +494,12 @@ class _SmsStep extends StatelessWidget {
               'ledger — nothing is recorded automatically.'),
           style: bodyStyle(14, color: MysticColors.onSurfaceVariant),
         ),
+        const SizedBox(height: 12),
+        Text(
+          L10n.t('When you continue, your existing alerts are scanned once so '
+              'your ledger starts with recent history to review.'),
+          style: bodyStyle(14, color: MysticColors.onSurfaceVariant),
+        ),
         const SizedBox(height: 24),
         GestureDetector(
           onTap: () => onChanged(!enabled),
@@ -544,6 +560,7 @@ class _Footer extends StatelessWidget {
   final bool saving;
   final bool smsBusy;
   final bool canAdvance;
+  final bool scansOnFinish;
   final VoidCallback? onBack;
   final VoidCallback onNext;
 
@@ -553,6 +570,7 @@ class _Footer extends StatelessWidget {
     required this.saving,
     required this.smsBusy,
     required this.canAdvance,
+    required this.scansOnFinish,
     required this.onBack,
     required this.onNext,
   });
@@ -603,7 +621,9 @@ class _Footer extends StatelessWidget {
                           )
                         : Text(
                             isLast
-                                ? L10n.t('Open the Ledger')
+                                ? (scansOnFinish
+                                    ? L10n.t('Scan my messages & open the ledger')
+                                    : L10n.t('Open the Ledger'))
                                 : L10n.t('Continue'),
                             style: headlineStyle(17,
                                 italic: true,

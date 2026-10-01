@@ -243,6 +243,9 @@ const Map<String, String> amStrings = <String, String>{
   'Auto-capture bank alerts': 'የባንክ ማሳወቂያዎችን አውቶማቲክ መያዝ',
   'On Android, Mystic Ledger can watch for Telebirr, CBE and Awash alerts in your messages and turn them into reviewable draft entries. You approve each one before it enters the ledger — nothing is recorded automatically.':
       'በአንድሮይድ ላይ፣ ሚስቲክ ሌጀር በመልዕክቶችህ ውስጥ የቴሌብር፣ CBE እና አዋሽ ማሳወቂያዎችን ተመልክቶ ወደ መገምገሚያ ረቂቅ ግቤቶች ይቀይራል። እያንዳንዱን ወደ መዝገቡ ከመግባቱ በፊት አንተ ታጸድቃለህ — ምንም በራሱ አይመዘገብም።',
+  'When you continue, your existing alerts are scanned once so your ledger starts with recent history to review.':
+      'ስትቀጥል ያሉት ማሳወቂያዎችህ አንድ ጊዜ ይቃኛሉ፤ መዝገብህም ለመገምገም የቅርብ ጊዜ ታሪክ ይዞ ይጀምራል።',
+  'Scan my messages & open the ledger': 'መልዕክቶቼን ቃኝና መዝገቡን ክፈት',
   'Enable SMS capture': 'የSMS መያዝን አንቃ',
   'Permission is asked before anything is read.':
       'ማንኛውም ነገር ከመነበቡ በፊት ፈቃድ ይጠየቃል።',
