@@ -494,7 +494,7 @@ money-critical arithmetic is extracted into the pure functions listed above.
 - **Nothing has been run on a physical device or emulator** (per prior audit;
   landing page is deployed on Vercel). Layout/overflow at real sizes
   unverified.
-- Play blockers remaining: **no release keystore** (`key.properties` absent — release falls back to debug signing), Google Sign-In on Android (no OAuth client in `google-services.json`), web Google Sign-In + **web Firebase app** (apiKey/App ID placeholders in `firebase_options.dart` until a Web app is registered), and the **iOS `GoogleService-Info.plist` is missing** (iOS crashes at `Firebase.initializeApp()` until it is added).
+- Play blockers remaining: **no release keystore** (`key.properties` absent — release falls back to debug signing), Google Sign-In on Android (no OAuth client in `google-services.json`), web Google Sign-In + **web Firebase app** (apiKey/App ID placeholders in `firebase_options.dart` until a Web app is registered). ~~iOS `GoogleService-Info.plist` missing~~ **fixed 2026-09-13**: a plist generated from the Android `google-services.json` values was added to `ios/Runner/` and wired into the Xcode project (re-download the real iOS plist from the Firebase console for production). Same day: iOS simulator build/run verified (iPhone 17 Pro Max) after patching BoringSSL-GRPC/gRPC 1.62.5 + firebase_auth 4.20 for current Xcode in `ios/Podfile` post_install/post_integrate hooks.
 - Debts and Budgets still have no `currency` field.
 - No Crashlytics, no CI, no privacy policy.
 - Exchange rates are manual by default (live fetch is a user-initiated
