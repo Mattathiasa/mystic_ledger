@@ -718,6 +718,36 @@
       html { scroll-behavior: auto; }
       .js .reveal { opacity: 1; transform: none; transition: none; }
     }
+
+    /* ── ESTATES ── */
+    .estates-badge {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      margin: 0 auto 1rem; padding: 0.3rem 0.75rem;
+      border: 1px solid var(--border-strong); border-radius: 999px;
+      font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--gold-light); background: var(--gold-soft);
+    }
+    .estates-badge .material-symbols-outlined { font-size: 0.95rem; }
+    .estates-head { text-align: center; }
+    .roles {
+      display: grid; grid-template-columns: 1fr; gap: 0.875rem;
+      max-width: 1000px; margin: 1.75rem auto 0;
+    }
+    .role-card {
+      background: var(--bg-card-2, var(--bg-card));
+      border: 1px solid var(--border); border-radius: 14px; padding: 1.2rem 1.3rem;
+    }
+    .role-card .role-name {
+      font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold);
+    }
+    .role-card h3 { font-family: 'Epilogue', serif; font-weight: 700; font-size: 0.95rem; color: var(--text); margin: 0.3rem 0; }
+    .role-card p { font-size: 0.8rem; color: var(--text-muted); line-height: 1.6; }
+    .estates-note {
+      max-width: 760px; margin: 1.5rem auto 0; text-align: center;
+      font-size: 0.78rem; color: var(--text-muted); line-height: 1.6;
+    }
+    .estates-cta { display: flex; justify-content: center; margin-top: 1.5rem; }
+    @media (min-width: 640px) { .roles { grid-template-columns: repeat(3, 1fr); } }
   </style>
 </head>
 <body>
@@ -734,6 +764,7 @@
   <div class="nav-links">
     <a href="#features">Features</a>
     <a href="#security">Security</a>
+    <a href="#estates">Estates</a>
     <a href="#download">Download</a>
   </div>
   <div class="nav-right">
@@ -1000,6 +1031,87 @@
     </div>
   </div>
 </section>
+
+<!-- ESTATES -->
+<section class="section" id="estates">
+  <div class="estates-head reveal">
+    <span class="estates-badge"><span class="material-symbols-outlined">construction</span>In development</span>
+  </div>
+  <p class="section-label reveal">Mystic Ledger Estates</p>
+  <h2 class="section-title reveal" style="--d:0.06s">One ledger for a whole building</h2>
+  <p class="section-sub reveal" style="--d:0.12s">
+    A companion app for rental buildings. Owners, the finance team and stakeholders
+    see the same rent, expenses and tax figures — every entry sealed and signed.
+  </p>
+
+  <div class="features-grid">
+    <div class="feature-card reveal" style="--d:0s">
+      <div class="feature-icon"><span class="material-symbols-outlined">apartment</span></div>
+      <h3>Floors & units at a glance</h3>
+      <p>Every floor and unit on one map — paid, due, overdue or vacant — with each tenant's lease and history a tap away.</p>
+    </div>
+    <div class="feature-card reveal" style="--d:0.05s">
+      <div class="feature-icon"><span class="material-symbols-outlined">receipt_long</span></div>
+      <h3>Rent that invoices itself</h3>
+      <p>Monthly rent invoices for every lease, 15% VAT on commercial units only, and a clear list of who owes what and since when.</p>
+    </div>
+    <div class="feature-card reveal" style="--d:0.1s">
+      <div class="feature-icon"><span class="material-symbols-outlined">fact_check</span></div>
+      <h3>Expenses with an owner's seal</h3>
+      <p>Generator fuel, repairs, salaries — logged by finance, with large expenses waiting for an owner's approval before they count.</p>
+    </div>
+    <div class="feature-card reveal" style="--d:0s">
+      <div class="feature-icon"><span class="material-symbols-outlined">account_balance</span></div>
+      <h3>The Tax Chamber</h3>
+      <p>Running estimates of rental income tax and monthly VAT, for a company owner or for each co-owner's share, ready to hand to your accountant.</p>
+    </div>
+    <div class="feature-card reveal" style="--d:0.05s">
+      <div class="feature-icon"><span class="material-symbols-outlined">history_edu</span></div>
+      <h3>An audit scroll nobody can edit</h3>
+      <p>Payments and expenses are never edited or deleted. Mistakes are reversed in the open, and every change names who made it.</p>
+    </div>
+    <div class="feature-card reveal" style="--d:0.1s">
+      <div class="feature-icon"><span class="material-symbols-outlined">upload_file</span></div>
+      <h3>Move in from your spreadsheet</h3>
+      <p>Paste the tenant list from Excel or Google Sheets, including what each tenant already owes, and the ledger starts where your records end.</p>
+    </div>
+  </div>
+
+  <div class="roles">
+    <div class="role-card reveal" style="--d:0s">
+      <span class="role-name">Owner</span>
+      <h3>Holds the seal</h3>
+      <p>Approves large expenses, sets ownership and tax settings, invites members.</p>
+    </div>
+    <div class="role-card reveal" style="--d:0.05s">
+      <span class="role-name">Finance</span>
+      <h3>Keeps the ledger</h3>
+      <p>Records payments and expenses, issues invoices, files reversals.</p>
+    </div>
+    <div class="role-card reveal" style="--d:0.1s">
+      <span class="role-name">Stakeholder</span>
+      <h3>Reads the ledger</h3>
+      <p>Sees every figure, report and audit entry — and can't change any of it.</p>
+    </div>
+  </div>
+
+  <p class="estates-note reveal">
+    Tax figures are estimates based on Ethiopia's Income Tax (Amendment) Proclamation No. 1395/2025
+    and VAT Proclamation No. 1341/2024. Always confirm with your accountant before filing.
+  </p>
+  <div class="estates-cta reveal">
+    <a href="https://github.com/Mattathiasa/mystic_ledger/tree/main/estates" class="btn-secondary" target="_blank" rel="noopener">
+      <span class="material-symbols-outlined">code</span>
+      Follow the build on GitHub
+    </a>
+  </div>
+</section>
+
+<div class="rune-divider">
+  <span class="line"></span>
+  <span class="material-symbols-outlined">flare</span>
+  <span class="line"></span>
+</div>
 
 <!-- DOWNLOAD CTA -->
 <section class="cta-section" id="download">
