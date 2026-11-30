@@ -85,8 +85,24 @@ above before anyone relies on the estimates.
 | 2 · Sign-in, building setup wizard, invites, roles | done |
 | 3 · Units & leases, move-outs, opening balances, CSV import | done |
 | 4 · Collections: month-start invoice prompt, pay several months at once, fill a payment from a bank SMS, reminders and receipts via SMS/WhatsApp | done |
-| 5 · Tax & reports with the accountant: deadlines, PDF/Excel reports, closing periods, Ethiopian calendar | next |
-| 6 · Release: Amharic, dark mode, offline, pagination, App Check, hosting, Play Store | |
+| 5 · Reports & CSV exports, closing months, accountant's deadlines, Ethiopian calendar, Admin page with editable tax rates | done (rates & dates still need the accountant's sign-off) |
+| 6 · Release: Amharic UI, dark mode, offline, pagination, App Check, hosting, Play Store | next |
+
+## Admin page (owners)
+
+Everything a building can be configured with, in one place. Other roles
+see it read-only, so stakeholders know which rules the numbers follow.
+
+* **Building:** name, city, VAT registration, expense-approval limit
+* **Tax rates:** company rate, VAT rate, individual brackets. Change them
+  when the law changes, or reset to the built-in
+  Proc. 1395/2025 / VAT Proc. 1341/2024
+* **Ownership:** company or co-owners with shares
+* **Books:** close a finished month (locks entries dated in it, enforced by
+  the rules) or reopen the latest one
+* **Deadlines:** the accountant's filing and payment dates. The app ships
+  with none.
+* **Members:** shortcut to invites and roles
 
 ## Staying on the free plan
 
