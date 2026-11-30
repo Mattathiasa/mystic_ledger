@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../domain/tenant_import.dart';
 import '../models/money.dart';
 import '../state/estates_state.dart';
@@ -54,11 +55,11 @@ class _TenantImportScreenState extends State<_TenantImportScreen> {
       context: context,
       builder: (c) => AlertDialog(
         title: Text('Import $ready leases?'),
-        content: const Text('Each becomes a lease in the ledger, with its opening balance if one was given. '
+        content: const T('Each becomes a lease in the ledger, with its opening balance if one was given. '
             'Lines with problems are skipped.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('IMPORT')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const T('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const T('IMPORT')),
         ],
       ),
     );
@@ -89,7 +90,7 @@ class _TenantImportScreenState extends State<_TenantImportScreen> {
     final ready = _checks.where((c) => c.ok).length;
 
     return Scaffold(
-      appBar: AppBar(title: Text('Import Tenants', style: Grimoire.display(22))),
+      appBar: AppBar(title: T('Import Tenants', style: Grimoire.display(22))),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
@@ -104,7 +105,7 @@ class _TenantImportScreenState extends State<_TenantImportScreen> {
                 showResult(context, 'Template copied — paste it into a spreadsheet to fill in');
               },
               icon: const Icon(Icons.copy, size: 18),
-              label: const Text('COPY A TEMPLATE'),
+              label: const T('COPY A TEMPLATE'),
             ),
           ),
           TextField(
@@ -112,11 +113,11 @@ class _TenantImportScreenState extends State<_TenantImportScreen> {
             minLines: 8,
             maxLines: 16,
             style: Grimoire.figure(13, weight: FontWeight.w500),
-            decoration: const InputDecoration(labelText: 'PASTE HERE', alignLabelWithHint: true),
+            decoration: InputDecoration(labelText: tr('PASTE HERE'), alignLabelWithHint: true),
           ),
           const SizedBox(height: 12),
           Row(children: [
-            OutlinedButton(onPressed: () => _check(s), child: const Text('CHECK')),
+            OutlinedButton(onPressed: () => _check(s), child: const T('CHECK')),
             const SizedBox(width: 10),
             FilledButton(
               onPressed: _busy || ready == 0 || !s.role.canWrite ? null : () => _import(s),

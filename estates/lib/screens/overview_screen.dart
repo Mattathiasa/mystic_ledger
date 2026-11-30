@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../domain/ethiopian_calendar.dart';
 import '../domain/ledger_math.dart';
 import '../models/audit_entry.dart';
@@ -37,7 +38,7 @@ class OverviewScreen extends StatelessWidget {
             if (s.role.canWrite)
               FilledButton(
                 onPressed: () => showRecordPaymentSheet(context),
-                child: const Text('+ RECORD PAYMENT'),
+                child: const T('+ RECORD PAYMENT'),
               ),
           ],
         ),
@@ -175,7 +176,7 @@ class _DuesApproaching extends StatelessWidget {
               action: 'All invoices', onAction: () => EstatesShell.goTo(context, 'Rent & Invoices')),
           const SizedBox(height: 12),
           if (rows.isEmpty)
-            const Padding(padding: EdgeInsets.all(12), child: Text('Nothing owed. A rare and pleasant page.')),
+            const Padding(padding: EdgeInsets.all(12), child: T('Nothing owed. A rare and pleasant page.')),
           for (final v in rows) ...[
             DueRow(view: v, today: state.today),
             const SizedBox(height: 8),
@@ -240,7 +241,7 @@ class _TaxObligations extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('VAT · ${monthName(vat.month)}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  const Text('15% on commercial invoices, less input VAT',
+                  const T('15% on commercial invoices, less input VAT',
                       style: TextStyle(fontSize: 12, color: Grimoire.inkSoft)),
                 ]),
               ),
@@ -257,14 +258,14 @@ class _TaxObligations extends StatelessWidget {
             child: Row(children: [
               const Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Rental income tax · year to date', style: TextStyle(fontWeight: FontWeight.w700)),
-                  Text('Estimate — confirm with your accountant', style: TextStyle(fontSize: 12, color: Grimoire.inkSoft)),
+                  T('Rental income tax · year to date', style: TextStyle(fontWeight: FontWeight.w700)),
+                  T('Estimate — confirm with your accountant', style: TextStyle(fontSize: 12, color: Grimoire.inkSoft)),
                 ]),
               ),
               if (est != null)
                 Text(Money.format(est.total), style: Grimoire.figure(15))
               else
-                Text(ownershipSet ? 'Fix shares →' : 'Choose owner type →',
+                Text(tr(ownershipSet ? 'Fix shares →' : 'Choose owner type →'),
                     style: const TextStyle(fontWeight: FontWeight.w700, color: Grimoire.gold)),
             ]),
           ),

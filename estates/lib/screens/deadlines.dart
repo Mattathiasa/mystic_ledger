@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../domain/ethiopian_calendar.dart';
 import '../models/deadline.dart';
 import '../models/money.dart';
@@ -26,7 +27,7 @@ Future<void> showDeadlineForm(BuildContext context, {Deadline? existing}) async 
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             TextField(
               controller: title,
-              decoration: const InputDecoration(labelText: 'WHAT IS DUE', hintText: 'e.g. VAT return for Hidar'),
+              decoration: InputDecoration(labelText: tr('WHAT IS DUE'), hintText: tr('e.g. VAT return for Hidar')),
             ),
             const SizedBox(height: 8),
             TextButton.icon(
@@ -45,15 +46,15 @@ Future<void> showDeadlineForm(BuildContext context, {Deadline? existing}) async 
             TextField(
               controller: amount,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'AMOUNT (OPTIONAL, ETB)'),
+              decoration: InputDecoration(labelText: tr('AMOUNT (OPTIONAL, ETB)')),
             ),
             const SizedBox(height: 8),
-            TextField(controller: note, decoration: const InputDecoration(labelText: 'NOTE (E.G. WHERE TO PAY)')),
+            TextField(controller: note, decoration: InputDecoration(labelText: tr('NOTE (E.G. WHERE TO PAY)'))),
           ]),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('SAVE')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const T('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const T('SAVE')),
         ],
       ),
     ),
@@ -120,7 +121,7 @@ class DeadlineRow extends StatelessWidget {
             style: Grimoire.label(size: 10, color: urgent ? Grimoire.oxblood : Grimoire.inkSoft)),
         if (s.role.canManage && !compact)
           IconButton(
-            tooltip: 'Remove',
+            tooltip: tr('Remove'),
             icon: const Icon(Icons.delete_outline, size: 20),
             onPressed: () => s.deleteDeadline(d),
           ),

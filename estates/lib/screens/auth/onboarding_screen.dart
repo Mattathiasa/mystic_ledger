@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../../data/building_setup.dart';
 import '../../domain/unit_plan.dart';
 import '../../models/money.dart';
@@ -26,18 +27,18 @@ class OnboardingScreen extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 720),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('WELCOME, ${BuildingSetup.displayName(user).toUpperCase()}', style: Grimoire.label(color: Grimoire.gold)),
-                Text('Open a Ledger', style: Grimoire.display(40)),
+                T('Open a Ledger', style: Grimoire.display(40)),
                 const SizedBox(height: 12),
                 const Observation('Joining a building someone already set up? Use the code they sent you. '
                     'Setting up your own? Describe it once and every unit is written for you.'),
                 const SizedBox(height: 24),
                 _JoinCard(user: user, onJoined: onReady),
                 const SizedBox(height: 24),
-                Text('— OR SET UP A NEW BUILDING —', style: Grimoire.label()),
+                T('— OR SET UP A NEW BUILDING —', style: Grimoire.label()),
                 const SizedBox(height: 12),
                 SetupWizard(user: user, onCreated: onReady),
                 const SizedBox(height: 16),
-                TextButton(onPressed: FirebaseAuth.instance.signOut, child: const Text('Sign out')),
+                TextButton(onPressed: FirebaseAuth.instance.signOut, child: const T('Sign out')),
               ]),
             ),
           ),
@@ -94,21 +95,21 @@ class _JoinCardState extends State<_JoinCard> {
       raised: true,
       padding: const EdgeInsets.all(22),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('Join with an Invite Code', style: Grimoire.display(22, color: Grimoire.onGoldWash)),
+        T('Join with an Invite Code', style: Grimoire.display(22, color: Grimoire.onGoldWash)),
         const SizedBox(height: 12),
         TextField(
           controller: _code,
           textCapitalization: TextCapitalization.characters,
           style: Grimoire.figure(20),
           onSubmitted: (_) => _join(),
-          decoration: const InputDecoration(labelText: 'CODE, E.G. ABCDE-FGHJK', fillColor: Grimoire.parchment),
+          decoration: InputDecoration(labelText: tr('CODE, E.G. ABCDE-FGHJK'), fillColor: Grimoire.parchment),
         ),
         if (_error != null) ...[
           const SizedBox(height: 8),
           Text(_error!, style: const TextStyle(color: Grimoire.oxblood, fontWeight: FontWeight.w600)),
         ],
         const SizedBox(height: 12),
-        FilledButton(onPressed: _busy ? null : _join, child: Text(_busy ? 'JOINING…' : 'JOIN THE BUILDING')),
+        FilledButton(onPressed: _busy ? null : _join, child: Text(tr(_busy ? 'JOINING…' : 'JOIN THE BUILDING'))),
       ]),
     );
   }
@@ -225,14 +226,14 @@ class _SetupWizardState extends State<SetupWizard> {
       raised: true,
       padding: const EdgeInsets.all(22),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('The Building', style: Grimoire.display(22)),
+        T('The Building', style: Grimoire.display(22)),
         const SizedBox(height: 12),
-        TextField(controller: _name, decoration: const InputDecoration(labelText: 'BUILDING NAME')),
+        TextField(controller: _name, decoration: InputDecoration(labelText: tr('BUILDING NAME'))),
         const SizedBox(height: 10),
-        TextField(controller: _city, decoration: const InputDecoration(labelText: 'CITY')),
+        TextField(controller: _city, decoration: InputDecoration(labelText: tr('CITY'))),
         const SizedBox(height: 20),
-        Text('Floors & Units', style: Grimoire.display(22)),
-        Text('GROUP FLOORS THAT HAVE THE SAME LAYOUT', style: Grimoire.label(size: 9)),
+        T('Floors & Units', style: Grimoire.display(22)),
+        T('GROUP FLOORS THAT HAVE THE SAME LAYOUT', style: Grimoire.label(size: 9)),
         const SizedBox(height: 10),
         for (var i = 0; i < _rows.length; i++) ...[
           _planEditor(i),
@@ -246,7 +247,7 @@ class _SetupWizardState extends State<SetupWizard> {
               final next = (last?.toFloor ?? 0) + 1;
               _rows.add(_PlanRow(from: next, to: next));
             }),
-            child: const Text('+ ADD FLOOR GROUP'),
+            child: const T('+ ADD FLOOR GROUP'),
           ),
         ),
         Text(
@@ -254,19 +255,19 @@ class _SetupWizardState extends State<SetupWizard> {
           style: Grimoire.label(color: valid ? Grimoire.forest : Grimoire.oxblood),
         ),
         const SizedBox(height: 18),
-        Text('Money Rules', style: Grimoire.display(22)),
+        T('Money Rules', style: Grimoire.display(22)),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           value: _vat,
           onChanged: (v) => setState(() => _vat = v),
-          title: const Text('The owner is VAT-registered'),
-          subtitle: const Text('Commercial units will be invoiced with 15% VAT. Homes never are.'),
+          title: const T('The owner is VAT-registered'),
+          subtitle: const T('Commercial units will be invoiced with 15% VAT. Homes never are.'),
         ),
         TextField(
           controller: _threshold,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            labelText: 'EXPENSES NEEDING OWNER APPROVAL FROM (ETB)',
+          decoration: InputDecoration(
+            labelText: tr('EXPENSES NEEDING OWNER APPROVAL FROM (ETB)'),
           ),
         ),
         const SizedBox(height: 6),
@@ -281,7 +282,7 @@ class _SetupWizardState extends State<SetupWizard> {
         const SizedBox(height: 16),
         FilledButton(
           onPressed: _busy || !valid ? null : _create,
-          child: Text(_busy ? 'WRITING THE LEDGER…' : 'OPEN THE LEDGER'),
+          child: Text(tr(_busy ? 'WRITING THE LEDGER…' : 'OPEN THE LEDGER')),
         ),
       ]),
     );
@@ -307,15 +308,15 @@ class _SetupWizardState extends State<SetupWizard> {
         num(r.units, 'UNITS'),
         SegmentedButton<UnitUse>(
           segments: const [
-            ButtonSegment(value: UnitUse.commercial, label: Text('Commercial')),
-            ButtonSegment(value: UnitUse.residential, label: Text('Homes')),
+            ButtonSegment(value: UnitUse.commercial, label: T('Commercial')),
+            ButtonSegment(value: UnitUse.residential, label: T('Homes')),
           ],
           selected: {r.use},
           onSelectionChanged: (s) => setState(() => r.use = s.first),
         ),
         if (_rows.length > 1)
           IconButton(
-            tooltip: 'Remove this group',
+            tooltip: tr('Remove this group'),
             icon: const Icon(Icons.close),
             onPressed: () => setState(() => _rows.removeAt(i).dispose()),
           ),

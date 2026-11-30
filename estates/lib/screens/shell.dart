@@ -4,6 +4,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../session/session.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
@@ -101,8 +102,9 @@ class _EstatesShellState extends State<EstatesShell> {
     final bottomIndex = bottom.contains(_index) ? bottom.indexOf(_index) : 0;
     return Scaffold(
       appBar: AppBar(
-        title: Text('Mystic Ledger', style: Grimoire.display(21)),
+        title: T('Mystic Ledger', style: Grimoire.display(21)),
         actions: [
+          const LanguageButton(color: Grimoire.gold),
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Center(child: _RoleStamp(role: state.role)),
@@ -127,11 +129,11 @@ class _EstatesShellState extends State<EstatesShell> {
         indicatorColor: Grimoire.goldWash,
         selectedIndex: bottom.contains(_index) ? bottomIndex : 0,
         onDestinationSelected: (i) => setState(() => _index = bottom[i]),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.auto_stories_outlined), label: 'Today'),
-          NavigationDestination(icon: Icon(Icons.apartment_outlined), label: 'Units'),
-          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), label: 'Ledger'),
-          NavigationDestination(icon: Icon(Icons.payments_outlined), label: 'Expenses'),
+        destinations: [
+          NavigationDestination(icon: const Icon(Icons.auto_stories_outlined), label: tr('Today')),
+          NavigationDestination(icon: const Icon(Icons.apartment_outlined), label: tr('Units')),
+          NavigationDestination(icon: const Icon(Icons.receipt_long_outlined), label: tr('Ledger')),
+          NavigationDestination(icon: const Icon(Icons.payments_outlined), label: tr('Expenses')),
         ],
       ),
     );
@@ -158,7 +160,7 @@ class _Sidebar extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Mystic Ledger', style: Grimoire.display(24)),
+                T('Mystic Ledger', style: Grimoire.display(24)),
                 const SizedBox(height: 2),
                 Text(
                   'ESTATES · ${(state.building?.name ?? '').toUpperCase()}',
@@ -183,7 +185,7 @@ class _Sidebar extends StatelessWidget {
                       Icon(_destinations[i].icon, size: 20, color: i == index ? Grimoire.onGoldWash : Grimoire.inkSoft),
                       const SizedBox(width: 12),
                       Text(
-                        _destinations[i].label,
+                        tr(_destinations[i].label),
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: i == index ? FontWeight.w700 : FontWeight.w600,
@@ -204,9 +206,9 @@ class _Sidebar extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('YOUR SEAL', style: Grimoire.label(color: Grimoire.gold)),
+                  T('YOUR SEAL', style: Grimoire.label(color: Grimoire.gold)),
                   const SizedBox(height: 4),
-                  Text('${state.me?.name ?? '—'} · ${state.role.label}',
+                  Text('${state.me?.name ?? '—'} · ${tr(state.role.label)}',
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                   Text(_roleLine(state.role), style: const TextStyle(fontSize: 12, color: Grimoire.inkSoft)),
                 ],
@@ -214,6 +216,7 @@ class _Sidebar extends StatelessWidget {
             ),
           ),
           const _SessionButton(),
+          const LanguageButton(color: Grimoire.gold),
         ],
       ),
     );
@@ -236,7 +239,7 @@ class _SessionButton extends StatelessWidget {
       child: TextButton.icon(
         onPressed: signOut != null ? () => signOut() : exitDemo,
         icon: const Icon(Icons.logout, size: 18),
-        label: Text(signOut != null ? 'SIGN OUT' : 'LEAVE SAMPLE', style: Grimoire.label(size: 11, color: Grimoire.gold)),
+        label: Text(tr(signOut != null ? 'SIGN OUT' : 'LEAVE SAMPLE'), style: Grimoire.label(size: 11, color: Grimoire.gold)),
       ),
     );
   }
@@ -256,7 +259,7 @@ class _LoadProblem extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text('The ledger is closed to you', style: Grimoire.display(28), textAlign: TextAlign.center),
+              T('The ledger is closed to you', style: Grimoire.display(28), textAlign: TextAlign.center),
               const SizedBox(height: 12),
               Text(
                 '$error'.contains('permission-denied')
@@ -269,7 +272,7 @@ class _LoadProblem extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 12),
                   child: FilledButton(
                     onPressed: () => context.read<SessionControls>().forgetBuilding!(),
-                    child: const Text('JOIN OR OPEN ANOTHER BUILDING'),
+                    child: const T('JOIN OR OPEN ANOTHER BUILDING'),
                   ),
                 ),
               const _SessionButton(),
@@ -301,7 +304,7 @@ class _RoleStamp extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6)),
-      child: Text(role.label.toUpperCase(), style: Grimoire.label(size: 9, color: fg)),
+      child: Text(tr(role.label).toUpperCase(), style: Grimoire.label(size: 9, color: fg)),
     );
   }
 }

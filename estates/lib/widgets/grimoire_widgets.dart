@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/invoice.dart';
 import '../models/money.dart';
+import '../l10n/l10n.dart';
 import '../theme/estates_theme.dart';
 
 /// A paper slip: tonal card, no border, optional slight tilt.
@@ -100,7 +101,7 @@ class Observation extends StatelessWidget {
       padding: const EdgeInsets.only(left: 14),
       decoration: const BoxDecoration(border: Border(left: BorderSide(color: Grimoire.goldLeaf, width: 2))),
       child: Text(
-        '"$text"',
+        '"${tr(text)}"',
         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
               fontStyle: FontStyle.italic,
               color: Grimoire.inkSoft,
@@ -131,9 +132,9 @@ class PageHeader extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(eyebrow.toUpperCase(), style: Grimoire.label(size: 11)),
+            Text(tr(eyebrow).toUpperCase(), style: Grimoire.label(size: 11)),
             const SizedBox(height: 4),
-            Text(title, style: Grimoire.display(wide ? 42 : 32)),
+            Text(tr(title), style: Grimoire.display(wide ? 42 : 32)),
           ],
         ),
         if (actions.isNotEmpty) Wrap(spacing: 8, runSpacing: 8, children: actions),
@@ -153,11 +154,11 @@ class SectionTitle extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Expanded(child: Text(title, style: Grimoire.display(22))),
+        Expanded(child: Text(tr(title), style: Grimoire.display(22))),
         if (action != null)
           TextButton(
             onPressed: onAction,
-            child: Text(action!.toUpperCase(), style: Grimoire.label(size: 11, color: Grimoire.gold)),
+            child: Text(tr(action!).toUpperCase(), style: Grimoire.label(size: 11, color: Grimoire.gold)),
           ),
       ],
     );
@@ -185,7 +186,7 @@ class Stamp extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(6)),
-      child: Text(text.toUpperCase(), style: Grimoire.label(size: 10, color: foreground)),
+      child: Text(tr(text).toUpperCase(), style: Grimoire.label(size: 10, color: foreground)),
     );
   }
 }
@@ -218,7 +219,7 @@ class FigureSlip extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label.toUpperCase(), style: Grimoire.label()),
+          Text(tr(label).toUpperCase(), style: Grimoire.label()),
           const SizedBox(height: 10),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -226,7 +227,7 @@ class FigureSlip extends StatelessWidget {
             child: Text(Money.format(amount), style: Grimoire.figure(24, color: color)),
           ),
           const SizedBox(height: 10),
-          Text(footnote.toUpperCase(), style: Grimoire.label(size: 10, weight: FontWeight.w500)),
+          Text(tr(footnote).toUpperCase(), style: Grimoire.label(size: 10, weight: FontWeight.w500)),
         ],
       ),
     );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../models/lease.dart';
 import '../models/money.dart';
 import '../models/unit.dart';
@@ -106,11 +107,11 @@ class _LeaseFormState extends State<_LeaseForm> {
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('UNIT ${widget.unit.label} · ${widget.unit.use.name.toUpperCase()}', style: Grimoire.label(color: Grimoire.gold)),
-          Text(_isNew ? 'Sign a Lease' : 'Edit the Lease', style: Grimoire.display(28)),
+          Text(tr(_isNew ? 'Sign a Lease' : 'Edit the Lease'), style: Grimoire.display(28)),
           const SizedBox(height: 16),
-          TextField(controller: _tenant, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'TENANT (PERSON OR COMPANY)')),
+          TextField(controller: _tenant, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('TENANT (PERSON OR COMPANY)'))),
           const SizedBox(height: 10),
-          TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'PHONE')),
+          TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: tr('PHONE'))),
           const SizedBox(height: 10),
           Row(children: [
             Expanded(
@@ -127,7 +128,7 @@ class _LeaseFormState extends State<_LeaseForm> {
               child: TextField(
                 controller: _dueDay,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'DUE DAY'),
+                decoration: InputDecoration(labelText: tr('DUE DAY')),
               ),
             ),
           ]),
@@ -143,7 +144,7 @@ class _LeaseFormState extends State<_LeaseForm> {
           TextField(
             controller: _deposit,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'DEPOSIT HELD'),
+            decoration: InputDecoration(labelText: tr('DEPOSIT HELD')),
           ),
           const SizedBox(height: 6),
           TextButton.icon(
@@ -185,7 +186,7 @@ Future<bool> confirmEndLease(BuildContext context, Lease lease) async {
         backgroundColor: Grimoire.parchment,
         title: Text('Move-out: ${lease.tenantName}', style: Grimoire.display(22)),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('No new invoices are issued after the last day. Unpaid invoices stay owed.'),
+          const T('No new invoices are issued after the last day. Unpaid invoices stay owed.'),
           const SizedBox(height: 10),
           TextButton.icon(
             onPressed: () async {
@@ -202,8 +203,8 @@ Future<bool> confirmEndLease(BuildContext context, Lease lease) async {
           ),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('END LEASE')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const T('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const T('END LEASE')),
         ],
       ),
     ),
@@ -228,11 +229,11 @@ Future<void> showAddUnitDialog(BuildContext context) async {
     builder: (c) => StatefulBuilder(
       builder: (c, setLocal) => AlertDialog(
         backgroundColor: Grimoire.parchment,
-        title: Text('Add a Unit', style: Grimoire.display(22)),
+        title: T('Add a Unit', style: Grimoire.display(22)),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           DropdownButtonFormField<int>(
             initialValue: floor,
-            decoration: const InputDecoration(labelText: 'FLOOR'),
+            decoration: InputDecoration(labelText: tr('FLOOR')),
             items: [
               for (var f = 0; f <= (s.building?.floorCount ?? 10); f++)
                 DropdownMenuItem(value: f, child: Text(f == 0 ? 'Ground' : 'Floor $f')),
@@ -242,16 +243,16 @@ Future<void> showAddUnitDialog(BuildContext context) async {
           const SizedBox(height: 12),
           SegmentedButton<UnitUse>(
             segments: const [
-              ButtonSegment(value: UnitUse.commercial, label: Text('Commercial')),
-              ButtonSegment(value: UnitUse.residential, label: Text('Home')),
+              ButtonSegment(value: UnitUse.commercial, label: T('Commercial')),
+              ButtonSegment(value: UnitUse.residential, label: T('Home')),
             ],
             selected: {use},
             onSelectionChanged: (v) => setLocal(() => use = v.first),
           ),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('ADD')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const T('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const T('ADD')),
         ],
       ),
     ),
@@ -273,7 +274,7 @@ Future<void> showOpeningBalanceDialog(BuildContext context, Lease lease) async {
     context: context,
     builder: (c) => AlertDialog(
       backgroundColor: Grimoire.parchment,
-      title: Text('Opening Balance', style: Grimoire.display(22)),
+      title: T('Opening Balance', style: Grimoire.display(22)),
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('What ${lease.tenantName} already owed on the day you started using Estates, VAT included. '
             'It is recorded once, shows as owed today, and does not count as this month\'s rent.'),
@@ -283,12 +284,12 @@ Future<void> showOpeningBalanceDialog(BuildContext context, Lease lease) async {
           autofocus: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           style: Grimoire.figure(22, color: Grimoire.oxblood),
-          decoration: const InputDecoration(labelText: 'AMOUNT OWED (ETB)'),
+          decoration: InputDecoration(labelText: tr('AMOUNT OWED (ETB)')),
         ),
       ]),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('RECORD')),
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const T('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: const T('RECORD')),
       ],
     ),
   );

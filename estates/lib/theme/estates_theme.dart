@@ -35,6 +35,10 @@ class Grimoire {
   /// Ambient shadow from the design doc: ink at ~8%, soft and low.
   static const shadow = [BoxShadow(color: Color(0x141B1D0E), blurRadius: 32, offset: Offset(0, 8))];
 
+  /// Epilogue, Manrope and Space Grotesk have no Ethiopic letters; every
+  /// style falls back to Noto Sans Ethiopic so Amharic renders, not boxes.
+  static final List<String> ethiopic = [GoogleFonts.notoSansEthiopic().fontFamily!];
+
   /// Degrees → radians for the slight hand-placed tilts.
   static double tilt(double degrees) => degrees * math.pi / 180;
 
@@ -47,11 +51,12 @@ class Grimoire {
         fontStyle: FontStyle.italic,
         letterSpacing: -0.5,
         color: color,
-      );
+      ).copyWith(fontFamilyFallback: ethiopic);
 
   /// Indexed labels: Space Grotesk, caps, tracked out.
   static TextStyle label({double size = 10, Color color = inkSoft, FontWeight weight = FontWeight.w700}) =>
-      GoogleFonts.spaceGrotesk(fontSize: size, fontWeight: weight, letterSpacing: 1.4, color: color);
+      GoogleFonts.spaceGrotesk(fontSize: size, fontWeight: weight, letterSpacing: 1.4, color: color)
+          .copyWith(fontFamilyFallback: ethiopic);
 
   /// All money and data: Manrope with tabular figures so columns line up.
   static TextStyle figure(double size, {Color color = ink, FontWeight weight = FontWeight.w700}) =>
@@ -60,11 +65,12 @@ class Grimoire {
         fontWeight: weight,
         color: color,
         fontFeatures: const [FontFeature.tabularFigures()],
-      );
+      ).copyWith(fontFamilyFallback: ethiopic);
 
   static ThemeData theme() {
     final base = ThemeData(
       useMaterial3: true,
+      fontFamilyFallback: ethiopic,
       colorScheme: ColorScheme.fromSeed(
         seedColor: gold,
         primary: gold,
@@ -76,7 +82,8 @@ class Grimoire {
       scaffoldBackgroundColor: parchment,
     );
     return base.copyWith(
-      textTheme: GoogleFonts.manropeTextTheme(base.textTheme).apply(bodyColor: ink, displayColor: ink),
+      textTheme: GoogleFonts.manropeTextTheme(base.textTheme)
+          .apply(bodyColor: ink, displayColor: ink, fontFamilyFallback: ethiopic),
       appBarTheme: const AppBarTheme(backgroundColor: appBar, foregroundColor: ink, elevation: 0, scrolledUnderElevation: 0),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,

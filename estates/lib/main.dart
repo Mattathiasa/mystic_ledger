@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import 'firebase_options.dart';
+import 'l10n/l10n.dart';
 import 'screens/auth/auth_gate.dart';
 import 'session/session.dart';
 import 'theme/estates_theme.dart';
@@ -12,6 +13,7 @@ import 'theme/estates_theme.dart';
 /// `flutter run --dart-define=ESTATES_DEMO=true` → always the sample building
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await L10n.instance.load();
   var firebaseReady = false;
   const forceDemo = bool.fromEnvironment('ESTATES_DEMO');
   if (!forceDemo) {
@@ -37,11 +39,16 @@ class EstatesApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Mystic Ledger Estates',
-      debugShowCheckedModeBanner: false,
-      theme: Grimoire.theme(),
-      home: firebaseReady ? const AuthGate() : BuildingSession.demo(),
+    // Keyed by language: switching rebuilds every screen, const ones too.
+    return ListenableBuilder(
+      listenable: L10n.instance,
+      builder: (context, _) => MaterialApp(
+        key: ValueKey(L10n.instance.code),
+        title: 'Mystic Ledger Estates',
+        debugShowCheckedModeBanner: false,
+        theme: Grimoire.theme(),
+        home: firebaseReady ? const AuthGate() : BuildingSession.demo(),
+      ),
     );
   }
 }

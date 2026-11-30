@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../domain/messages.dart';
+import '../l10n/l10n.dart';
 import '../services/messaging.dart';
 import '../theme/estates_theme.dart';
 import 'grimoire_widgets.dart';
@@ -59,7 +60,7 @@ class _MessageSheetState extends State<_MessageSheet> {
       padding: EdgeInsets.fromLTRB(24, 20, 24, 24 + MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(widget.title, style: Grimoire.display(26)),
+          Text(tr(widget.title), style: Grimoire.display(26)),
           const SizedBox(height: 12),
           if (widget.bilingual) ...[
             SegmentedButton<MessageLanguage>(

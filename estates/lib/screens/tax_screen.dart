@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../domain/ethiopian_calendar.dart';
 import '../domain/tax_rules.dart';
 import '../models/building.dart';
@@ -34,7 +35,7 @@ class TaxScreen extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(color: Grimoire.oxbloodWash, borderRadius: BorderRadius.circular(14)),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('ESTIMATE', style: Grimoire.label(color: Grimoire.oxblood)),
+            T('ESTIMATE', style: Grimoire.label(color: Grimoire.oxblood)),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -55,11 +56,11 @@ class TaxScreen extends StatelessWidget {
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text('Rental Income Tax', style: Grimoire.display(22)),
+                T('Rental Income Tax', style: Grimoire.display(22)),
                 SegmentedButton<OwnershipType>(
                   segments: const [
-                    ButtonSegment(value: OwnershipType.company, label: Text('A COMPANY OWNS IT')),
-                    ButtonSegment(value: OwnershipType.individuals, label: Text('INDIVIDUAL CO-OWNERS')),
+                    ButtonSegment(value: OwnershipType.company, label: T('A COMPANY OWNS IT')),
+                    ButtonSegment(value: OwnershipType.individuals, label: T('INDIVIDUAL CO-OWNERS')),
                   ],
                   emptySelectionAllowed: true,
                   selected: {if (b.ownership != OwnershipType.unset) b.ownership},
@@ -75,7 +76,7 @@ class TaxScreen extends StatelessWidget {
             if (!s.role.canManage)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text('ONLY AN OWNER CAN CHANGE THIS', style: Grimoire.label(size: 9)),
+                child: T('ONLY AN OWNER CAN CHANGE THIS', style: Grimoire.label(size: 9)),
               ),
             const SizedBox(height: 18),
             ResponsiveGrid(columns: 3, minItemWidth: 200, gap: 14, children: [
@@ -112,7 +113,7 @@ class TaxScreen extends StatelessWidget {
           color: Grimoire.slip,
           padding: const EdgeInsets.all(24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('VAT by Month', style: Grimoire.display(22)),
+            T('VAT by Month', style: Grimoire.display(22)),
             Text(
               b.vatRegistered
                   ? '${s.rules.vatRate ~/ 100}% · COMMERCIAL UNITS ONLY · HOMES EXEMPT · BY INVOICE MONTH'
@@ -126,11 +127,11 @@ class TaxScreen extends StatelessWidget {
                 headingTextStyle: Grimoire.label(),
                 dataTextStyle: Grimoire.figure(14, weight: FontWeight.w600),
                 columns: const [
-                  DataColumn(label: Text('MONTH')),
-                  DataColumn(label: Text('COMMERCIAL RENT'), numeric: true),
-                  DataColumn(label: Text('VAT CHARGED'), numeric: true),
-                  DataColumn(label: Text('VAT ON EXPENSES'), numeric: true),
-                  DataColumn(label: Text('NET DUE'), numeric: true),
+                  DataColumn(label: T('MONTH')),
+                  DataColumn(label: T('COMMERCIAL RENT'), numeric: true),
+                  DataColumn(label: T('VAT CHARGED'), numeric: true),
+                  DataColumn(label: T('VAT ON EXPENSES'), numeric: true),
+                  DataColumn(label: T('NET DUE'), numeric: true),
                 ],
                 rows: [
                   for (final v in vat)
@@ -145,10 +146,10 @@ class TaxScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 18),
-            Text('Deadlines', style: Grimoire.display(20)),
+            T('Deadlines', style: Grimoire.display(20)),
             const SizedBox(height: 8),
             if (s.openDeadlines.isEmpty)
-              Text('NONE ENTERED · ADD THE ACCOUNTANT\'S DATES IN ADMIN', style: Grimoire.label(size: 9, color: Grimoire.oxblood))
+              T('NONE ENTERED · ADD THE ACCOUNTANT\'S DATES IN ADMIN', style: Grimoire.label(size: 9, color: Grimoire.oxblood))
             else
               for (final d in s.openDeadlines.take(5)) ...[
                 DeadlineRow(deadline: d, compact: true),
@@ -216,7 +217,7 @@ class _CoOwnerTable extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           child: Row(children: [
-            Expanded(child: Text('TOTAL ESTIMATED TAX SO FAR', style: Grimoire.label())),
+            Expanded(child: T('TOTAL ESTIMATED TAX SO FAR', style: Grimoire.label())),
             Text(Money.format(estimate.total), style: Grimoire.figure(18)),
           ]),
         ),
@@ -227,7 +228,7 @@ class _CoOwnerTable extends StatelessWidget {
               final edited = await showCoOwnerEditor(context, building.coOwners);
               if (edited != null) await s.setOwnership(OwnershipType.individuals, edited);
             },
-            child: const Text('EDIT CO-OWNERS & SHARES'),
+            child: const T('EDIT CO-OWNERS & SHARES'),
           ),
       ]),
       Slip(
@@ -235,7 +236,7 @@ class _CoOwnerTable extends StatelessWidget {
         tiltDegrees: 0.6,
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('ANNUAL BRACKETS, PER PERSON', style: Grimoire.label(color: Grimoire.gold)),
+          T('ANNUAL BRACKETS, PER PERSON', style: Grimoire.label(color: Grimoire.gold)),
           const SizedBox(height: 8),
           for (var i = 0; i < rules.individualRentalBrackets.length; i++)
             Padding(
@@ -299,7 +300,7 @@ class _CoOwnerEditorState extends State<_CoOwnerEditor> {
     final valid = total == 10000 && _rows.every((r) => r.$1.text.trim().isNotEmpty);
     return AlertDialog(
       backgroundColor: Grimoire.parchment,
-      title: Text('Co-owners', style: Grimoire.display(24)),
+      title: T('Co-owners', style: Grimoire.display(24)),
       content: SizedBox(
         width: 420,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -307,13 +308,13 @@ class _CoOwnerEditorState extends State<_CoOwnerEditor> {
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Row(children: [
-                Expanded(flex: 3, child: TextField(controller: r.$1, decoration: const InputDecoration(labelText: 'NAME'), onChanged: (_) => setState(() {}))),
+                Expanded(flex: 3, child: TextField(controller: r.$1, decoration: InputDecoration(labelText: tr('NAME')), onChanged: (_) => setState(() {}))),
                 const SizedBox(width: 8),
                 Expanded(
                   child: TextField(
                     controller: r.$2,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(labelText: 'SHARE %'),
+                    decoration: InputDecoration(labelText: tr('SHARE %')),
                     onChanged: (_) => setState(() {}),
                   ),
                 ),
@@ -322,7 +323,7 @@ class _CoOwnerEditorState extends State<_CoOwnerEditor> {
           Row(children: [
             TextButton(
               onPressed: () => setState(() => _rows.add((TextEditingController(), TextEditingController()))),
-              child: const Text('+ ADD CO-OWNER'),
+              child: const T('+ ADD CO-OWNER'),
             ),
             const Spacer(),
             Text('${(total / 100).toStringAsFixed(2)}%',
@@ -331,14 +332,14 @@ class _CoOwnerEditorState extends State<_CoOwnerEditor> {
         ]),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context), child: const T('Cancel')),
         FilledButton(
           onPressed: valid
               ? () => Navigator.pop(context, [
                     for (final r in _rows) CoOwner(name: r.$1.text.trim(), shareBps: _bps(r.$2.text)),
                   ])
               : null,
-          child: const Text('SAVE'),
+          child: const T('SAVE'),
         ),
       ],
     );

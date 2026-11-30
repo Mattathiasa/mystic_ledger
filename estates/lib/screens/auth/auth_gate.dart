@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../../data/building_setup.dart';
 import '../../data/firestore_repository.dart';
 import '../../session/session.dart';
@@ -105,8 +106,8 @@ class _Problem extends StatelessWidget {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(message, textAlign: TextAlign.center),
               const SizedBox(height: 16),
-              FilledButton(onPressed: onRetry, child: const Text('TRY AGAIN')),
-              TextButton(onPressed: FirebaseAuth.instance.signOut, child: const Text('Sign out')),
+              FilledButton(onPressed: onRetry, child: const T('TRY AGAIN')),
+              TextButton(onPressed: FirebaseAuth.instance.signOut, child: const T('Sign out')),
             ]),
           ),
         ),

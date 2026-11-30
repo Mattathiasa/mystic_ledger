@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../domain/ledger_math.dart';
 import '../domain/sms_payment.dart';
 import 'reminders.dart';
@@ -43,9 +44,9 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                 child: Text('ISSUE ${toIssue.length} FOR ${monthName(today.month).toUpperCase()}'),
               ),
             if (s.role.canWrite && s.owing.isNotEmpty)
-              OutlinedButton(onPressed: () => showRemindersList(context), child: const Text('REMINDERS')),
+              OutlinedButton(onPressed: () => showRemindersList(context), child: const T('REMINDERS')),
             if (s.role.canWrite)
-              FilledButton(onPressed: () => showRecordPaymentSheet(context), child: const Text('+ RECORD PAYMENT')),
+              FilledButton(onPressed: () => showRecordPaymentSheet(context), child: const T('+ RECORD PAYMENT')),
           ],
         ),
         const SizedBox(height: 20),
@@ -58,7 +59,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
         Slip(
           padding: const EdgeInsets.all(8),
           child: shown.isEmpty
-              ? const Padding(padding: EdgeInsets.all(24), child: Text('No invoices here.'))
+              ? const Padding(padding: EdgeInsets.all(24), child: T('No invoices here.'))
               : Column(children: [
                   for (final v in shown) ...[
                     _InvoiceRow(view: v, canPay: s.role.canWrite),
@@ -84,10 +85,10 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       context: context,
       builder: (c) => AlertDialog(
         title: Text('Issue $n invoices for $label?'),
-        content: const Text('One rent invoice per active lease. Invoices cannot be deleted later, only voided.'),
+        content: const T('One rent invoice per active lease. Invoices cannot be deleted later, only voided.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('ISSUE')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const T('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const T('ISSUE')),
         ],
       ),
     );
@@ -248,15 +249,15 @@ class RecordPaymentSheetState extends State<RecordPaymentSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('NEW ENTRY', style: Grimoire.label(color: Grimoire.gold)),
-            Text('Record a Payment', style: Grimoire.display(28)),
+            T('NEW ENTRY', style: Grimoire.label(color: Grimoire.gold)),
+            T('Record a Payment', style: Grimoire.display(28)),
             const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: () => _fromSms(s, owingUnits),
                 icon: const Icon(Icons.sms_outlined, size: 18),
-                label: const Text('FILL FROM A BANK SMS'),
+                label: const T('FILL FROM A BANK SMS'),
               ),
             ),
             const SizedBox(height: 8),
@@ -264,7 +265,7 @@ class RecordPaymentSheetState extends State<RecordPaymentSheet> {
               key: ValueKey(selected),
               initialValue: selected,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'UNIT / TENANT'),
+              decoration: InputDecoration(labelText: tr('UNIT / TENANT')),
               items: [
                 for (final id in unitIds)
                   DropdownMenuItem(
@@ -286,7 +287,7 @@ class RecordPaymentSheetState extends State<RecordPaymentSheet> {
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               style: Grimoire.figure(28),
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(labelText: 'AMOUNT RECEIVED (ETB)', fillColor: Grimoire.goldWash),
+              decoration: InputDecoration(labelText: tr('AMOUNT RECEIVED (ETB)'), fillColor: Grimoire.goldWash),
             ),
             if (selected != null && (preview != null || previewError != null)) ...[
               const SizedBox(height: 10),
@@ -296,7 +297,7 @@ class RecordPaymentSheetState extends State<RecordPaymentSheet> {
                 child: previewError != null
                     ? Text(previewError, style: const TextStyle(color: Grimoire.oxblood, fontWeight: FontWeight.w600))
                     : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('APPLIED OLDEST FIRST', style: Grimoire.label(size: 9)),
+                        T('APPLIED OLDEST FIRST', style: Grimoire.label(size: 9)),
                         const SizedBox(height: 4),
                         for (final v in owingUnits[selected]!)
                           if (preview![v.invoice.id] != null)
@@ -315,12 +316,12 @@ class RecordPaymentSheetState extends State<RecordPaymentSheet> {
               ),
             ],
             const SizedBox(height: 14),
-            Text('METHOD', style: Grimoire.label()),
+            T('METHOD', style: Grimoire.label()),
             const SizedBox(height: 6),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final m in PaymentMethod.values)
                 ChoiceChip(
-                  label: Text(m.label),
+                  label: Text(tr(m.label)),
                   selected: method == m,
                   showCheckmark: false,
                   onSelected: (_) => setState(() => method = m),
@@ -329,7 +330,7 @@ class RecordPaymentSheetState extends State<RecordPaymentSheet> {
             const SizedBox(height: 14),
             TextField(
               controller: reference,
-              decoration: const InputDecoration(labelText: 'BANK / TELEBIRR REFERENCE', hintText: 'e.g. FT26334XXXX'),
+              decoration: InputDecoration(labelText: tr('BANK / TELEBIRR REFERENCE'), hintText: tr('e.g. FT26334XXXX')),
             ),
             const SizedBox(height: 10),
             TextButton.icon(
@@ -354,7 +355,7 @@ class RecordPaymentSheetState extends State<RecordPaymentSheet> {
             const SizedBox(height: 12),
             FilledButton(
               onPressed: _saving || selected == null || preview == null ? null : () => _save(s, selected),
-              child: Text(_saving ? 'SEALING…' : 'SEAL THE ENTRY'),
+              child: Text(tr(_saving ? 'SEALING…' : 'SEAL THE ENTRY')),
             ),
             const SizedBox(height: 8),
             const Text(
@@ -375,17 +376,17 @@ class RecordPaymentSheetState extends State<RecordPaymentSheet> {
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: Grimoire.parchment,
-        title: Text('Paste the Bank SMS', style: Grimoire.display(22)),
+        title: T('Paste the Bank SMS', style: Grimoire.display(22)),
         content: TextField(
           controller: text,
           autofocus: true,
           minLines: 4,
           maxLines: 8,
-          decoration: const InputDecoration(hintText: 'Your Account … has been credited by … with ETB …'),
+          decoration: InputDecoration(hintText: tr('Your Account … has been credited by … with ETB …')),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('READ IT')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const T('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const T('READ IT')),
         ],
       ),
     );

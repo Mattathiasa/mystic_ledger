@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../models/audit_entry.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
@@ -51,9 +52,9 @@ class MembersScreen extends StatelessWidget {
           Slip(
             padding: const EdgeInsets.all(24),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Members', style: Grimoire.display(22)),
+              T('Members', style: Grimoire.display(22)),
               if (s.repo.isDemo)
-                Text('SAMPLE BUILDING · TAP A MEMBER TO VIEW THE APP AS THEM', style: Grimoire.label(size: 9, color: Grimoire.gold)),
+                T('SAMPLE BUILDING · TAP A MEMBER TO VIEW THE APP AS THEM', style: Grimoire.label(size: 9, color: Grimoire.gold)),
               const SizedBox(height: 14),
               for (final m in members) ...[
                 LedgerRow(
@@ -83,7 +84,7 @@ class MembersScreen extends StatelessWidget {
               if (s.role.canManage)
                 TextButton(
                   onPressed: () => _invite(context, s),
-                  child: const Text('+ INVITE MEMBER'),
+                  child: const T('+ INVITE MEMBER'),
                 ),
             ]),
           ),
@@ -91,8 +92,8 @@ class MembersScreen extends StatelessWidget {
             color: Grimoire.slip,
             padding: const EdgeInsets.all(24),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('The Audit Scroll', style: Grimoire.display(22)),
-              Text('WRITE-ONCE · NOTHING HERE CAN BE EDITED', style: Grimoire.label()),
+              T('The Audit Scroll', style: Grimoire.display(22)),
+              T('WRITE-ONCE · NOTHING HERE CAN BE EDITED', style: Grimoire.label()),
               const SizedBox(height: 14),
               for (final e in s.audit.take(60)) ...[
                 _AuditRow(entry: e),
@@ -113,14 +114,14 @@ class MembersScreen extends StatelessWidget {
       builder: (c) => StatefulBuilder(
         builder: (c, setLocal) => AlertDialog(
           backgroundColor: Grimoire.parchment,
-          title: Text('Invite a Member', style: Grimoire.display(24)),
+          title: T('Invite a Member', style: Grimoire.display(24)),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('ROLE', style: Grimoire.label()),
+            T('ROLE', style: Grimoire.label()),
             const SizedBox(height: 6),
             Wrap(spacing: 6, children: [
               for (final r in MemberRole.values)
                 ChoiceChip(
-                  label: Text(r.label),
+                  label: Text(tr(r.label)),
                   selected: role == r,
                   showCheckmark: false,
                   onSelected: (_) => setLocal(() => role = r),
@@ -129,12 +130,12 @@ class MembersScreen extends StatelessWidget {
             const SizedBox(height: 12),
             TextField(
               controller: note,
-              decoration: const InputDecoration(labelText: 'NOTE (E.G. "30% SHARE", "ACCOUNTANT")'),
+              decoration: InputDecoration(labelText: tr('NOTE (E.G. "30% SHARE", "ACCOUNTANT")')),
             ),
           ]),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('CREATE CODE')),
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const T('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const T('CREATE CODE')),
           ],
         ),
       ),
@@ -149,7 +150,7 @@ class MembersScreen extends StatelessWidget {
         context: context,
         builder: (c) => AlertDialog(
           backgroundColor: Grimoire.parchment,
-          title: Text('Share this Code', style: Grimoire.display(24)),
+          title: T('Share this Code', style: Grimoire.display(24)),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             SelectableText(invite.pretty, style: Grimoire.figure(30)),
             const SizedBox(height: 8),
@@ -161,9 +162,9 @@ class MembersScreen extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () => Clipboard.setData(ClipboardData(text: invite.pretty)),
-              child: const Text('COPY'),
+              child: const T('COPY'),
             ),
-            FilledButton(onPressed: () => Navigator.pop(c), child: const Text('DONE')),
+            FilledButton(onPressed: () => Navigator.pop(c), child: const T('DONE')),
           ],
         ),
       );
@@ -196,10 +197,10 @@ class _MemberMenu extends StatelessWidget {
               context: context,
               builder: (c) => AlertDialog(
                 title: Text('Remove ${member.name}?'),
-                content: const Text('They lose access at once. Their past entries stay in the ledger and the audit scroll.'),
+                content: const T('They lose access at once. Their past entries stay in the ledger and the audit scroll.'),
                 actions: [
-                  TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-                  FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('REMOVE')),
+                  TextButton(onPressed: () => Navigator.pop(c, false), child: const T('Cancel')),
+                  FilledButton(onPressed: () => Navigator.pop(c, true), child: const T('REMOVE')),
                 ],
               ),
             );
@@ -214,7 +215,7 @@ class _MemberMenu extends StatelessWidget {
       itemBuilder: (_) => [
         for (final r in MemberRole.values)
           if (r != member.role) PopupMenuItem(value: r.name, child: Text('Make ${r.label}')),
-        const PopupMenuItem(value: 'remove', child: Text('Remove from building')),
+        const PopupMenuItem(value: 'remove', child: T('Remove from building')),
       ],
     );
   }
@@ -240,11 +241,11 @@ class _RoleCard extends StatelessWidget {
       tiltDegrees: tilt,
       raised: true,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(role.toUpperCase(), style: Grimoire.label(color: ink)),
+        Text(tr(role).toUpperCase(), style: Grimoire.label(color: ink)),
         const SizedBox(height: 6),
-        Text(title, style: Grimoire.display(20)),
+        Text(tr(title), style: Grimoire.display(20)),
         const SizedBox(height: 6),
-        Text(body, style: TextStyle(fontSize: 13, color: ink)),
+        Text(tr(body), style: TextStyle(fontSize: 13, color: ink)),
       ]),
     );
   }

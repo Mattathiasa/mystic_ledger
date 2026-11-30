@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../models/expense.dart';
 import '../models/money.dart';
 import '../state/estates_state.dart';
@@ -34,7 +35,7 @@ class ExpensesScreen extends StatelessWidget {
           title: 'Expenses',
           actions: [
             if (s.role.canWrite)
-              FilledButton(onPressed: () => showAddExpenseSheet(context), child: const Text('+ ADD EXPENSE')),
+              FilledButton(onPressed: () => showAddExpenseSheet(context), child: const T('+ ADD EXPENSE')),
           ],
         ),
         const SizedBox(height: 22),
@@ -63,20 +64,20 @@ class ExpensesScreen extends StatelessWidget {
           Slip(
             padding: const EdgeInsets.all(24),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('By Category', style: Grimoire.display(22)),
+              T('By Category', style: Grimoire.display(22)),
               const SizedBox(height: 6),
               Text.rich(TextSpan(children: [
                 TextSpan(text: Money.format(total), style: Grimoire.figure(28, color: Grimoire.oxblood)),
                 TextSpan(text: '  ETB APPROVED', style: Grimoire.label(size: 11)),
               ])),
               const SizedBox(height: 16),
-              if (cats.isEmpty) const Text('Nothing spent this month yet.'),
+              if (cats.isEmpty) const T('Nothing spent this month yet.'),
               for (final c in cats)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      Expanded(child: Text(c.key.label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
+                      Expanded(child: Text(tr(c.key.label), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
                       Text(Money.format(c.value), style: Grimoire.figure(13)),
                     ]),
                     const SizedBox(height: 5),
@@ -97,8 +98,8 @@ class ExpensesScreen extends StatelessWidget {
             color: Grimoire.slip,
             padding: const EdgeInsets.all(24),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('The Expense Scroll', style: Grimoire.display(22)),
-              Text('NEWEST FIRST', style: Grimoire.label()),
+              T('The Expense Scroll', style: Grimoire.display(22)),
+              T('NEWEST FIRST', style: Grimoire.label()),
               const SizedBox(height: 14),
               for (final e in s.expenses.where((e) => e.status != ExpenseStatus.pending)) ...[
                 _ExpenseRow(expense: e),
@@ -148,13 +149,13 @@ class _PendingRow extends StatelessWidget {
               FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: Grimoire.forest),
                 onPressed: () => decide(true),
-                child: const Text('APPROVE'),
+                child: const T('APPROVE'),
               ),
               const SizedBox(width: 6),
-              TextButton(onPressed: () => decide(false), child: const Text('REJECT')),
+              TextButton(onPressed: () => decide(false), child: const T('REJECT')),
             ] else ...[
               const SizedBox(width: 10),
-              Text('WAITING FOR OWNER', style: Grimoire.label(color: Grimoire.onGoldWash)),
+              T('WAITING FOR OWNER', style: Grimoire.label(color: Grimoire.onGoldWash)),
             ],
           ]),
         ],
@@ -255,25 +256,25 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('NEW ENTRY', style: Grimoire.label(color: Grimoire.gold)),
-            Text('Add an Expense', style: Grimoire.display(28)),
+            T('NEW ENTRY', style: Grimoire.label(color: Grimoire.gold)),
+            T('Add an Expense', style: Grimoire.display(28)),
             const SizedBox(height: 16),
             TextField(
               controller: _amount,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               style: Grimoire.figure(28, color: Grimoire.oxblood),
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(labelText: 'AMOUNT PAID (ETB, VAT INCLUDED)', fillColor: Grimoire.oxbloodWash),
+              decoration: InputDecoration(labelText: tr('AMOUNT PAID (ETB, VAT INCLUDED)'), fillColor: Grimoire.oxbloodWash),
             ),
             const SizedBox(height: 12),
-            TextField(controller: _title, decoration: const InputDecoration(labelText: 'WHAT FOR')),
+            TextField(controller: _title, decoration: InputDecoration(labelText: tr('WHAT FOR'))),
             const SizedBox(height: 14),
-            Text('CATEGORY', style: Grimoire.label()),
+            T('CATEGORY', style: Grimoire.label()),
             const SizedBox(height: 6),
             Wrap(spacing: 6, runSpacing: 6, children: [
               for (final c in ExpenseCategory.values)
                 ChoiceChip(
-                  label: Text(c.label),
+                  label: Text(tr(c.label)),
                   selected: _category == c,
                   showCheckmark: false,
                   onSelected: (_) => setState(() => _category = c),
@@ -284,9 +285,9 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
               Expanded(
                 child: DropdownButtonFormField<int?>(
                   initialValue: _floor,
-                  decoration: const InputDecoration(labelText: 'WHERE'),
+                  decoration: InputDecoration(labelText: tr('WHERE')),
                   items: [
-                    const DropdownMenuItem<int?>(value: null, child: Text('Whole building')),
+                    const DropdownMenuItem<int?>(value: null, child: T('Whole building')),
                     for (var f = 1; f <= (s.building?.floorCount ?? 10); f++)
                       DropdownMenuItem<int?>(value: f, child: Text('Floor $f')),
                   ],
@@ -297,11 +298,11 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
               Expanded(
                 child: DropdownButtonFormField<String>(
                   initialValue: _paidFrom,
-                  decoration: const InputDecoration(labelText: 'PAID FROM'),
+                  decoration: InputDecoration(labelText: tr('PAID FROM')),
                   items: const [
-                    DropdownMenuItem(value: 'Bank account', child: Text('Bank account')),
-                    DropdownMenuItem(value: 'Cash box', child: Text('Cash box')),
-                    DropdownMenuItem(value: 'Telebirr', child: Text('Telebirr')),
+                    DropdownMenuItem(value: 'Bank account', child: T('Bank account')),
+                    DropdownMenuItem(value: 'Cash box', child: T('Cash box')),
+                    DropdownMenuItem(value: 'Telebirr', child: T('Telebirr')),
                   ],
                   onChanged: (v) => setState(() => _paidFrom = v ?? _paidFrom),
                 ),
@@ -313,7 +314,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
               onChanged: (v) => setState(() => _vatInvoice = v ?? false),
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
-              title: const Text('VAT invoice received'),
+              title: const T('VAT invoice received'),
               subtitle: Text(
                 amount != null && _vatInvoice
                     ? 'Input VAT ${Money.format(Money.vatInsideGross(amount, s.rules.vatRate))} can offset VAT owed'

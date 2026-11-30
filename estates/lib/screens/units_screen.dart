@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../domain/ledger_math.dart';
 import '../models/invoice.dart';
 import '../models/money.dart';
@@ -30,9 +31,9 @@ class UnitsScreen extends StatelessWidget {
           title: 'Floors & Units',
           actions: [
             if (s.role.canWrite)
-              OutlinedButton(onPressed: () => showTenantImport(context), child: const Text('IMPORT TENANTS')),
+              OutlinedButton(onPressed: () => showTenantImport(context), child: const T('IMPORT TENANTS')),
             if (s.role.canWrite)
-              FilledButton(onPressed: () => showAddUnitDialog(context), child: const Text('+ ADD UNIT')),
+              FilledButton(onPressed: () => showAddUnitDialog(context), child: const T('+ ADD UNIT')),
           ],
         ),
         const SizedBox(height: 16),
@@ -84,7 +85,7 @@ class _FloorRow extends StatelessWidget {
           width: 92,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Floor $floor', style: Grimoire.display(16)),
-            Text(commercial ? 'COMMERCIAL' : 'RESIDENTIAL', style: Grimoire.label(size: 9)),
+            Text(tr(commercial ? 'COMMERCIAL' : 'RESIDENTIAL'), style: Grimoire.label(size: 9)),
           ]),
         ),
         Expanded(
@@ -196,16 +197,16 @@ class _UnitDetail extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 14),
             child: Wrap(spacing: 8, runSpacing: 8, children: [
               if (lease == null)
-                FilledButton(onPressed: () => showLeaseForm(context, unit: unit), child: const Text('SIGN A LEASE'))
+                FilledButton(onPressed: () => showLeaseForm(context, unit: unit), child: const T('SIGN A LEASE'))
               else ...[
-                OutlinedButton(onPressed: () => showLeaseForm(context, unit: unit, lease: lease), child: const Text('EDIT LEASE')),
-                OutlinedButton(onPressed: () => confirmEndLease(context, lease), child: const Text('MOVE-OUT')),
+                OutlinedButton(onPressed: () => showLeaseForm(context, unit: unit, lease: lease), child: const T('EDIT LEASE')),
+                OutlinedButton(onPressed: () => confirmEndLease(context, lease), child: const T('MOVE-OUT')),
                 if (!s.hasOpeningBalance(lease.id))
-                  OutlinedButton(onPressed: () => showOpeningBalanceDialog(context, lease), child: const Text('OPENING BALANCE')),
+                  OutlinedButton(onPressed: () => showOpeningBalanceDialog(context, lease), child: const T('OPENING BALANCE')),
               ],
               if (balance > 0)
-                OutlinedButton(onPressed: () => showReminderFor(context, unit.id), child: const Text('REMIND')),
-              TextButton(onPressed: () => _editUnit(context, s, unit), child: const Text('EDIT UNIT')),
+                OutlinedButton(onPressed: () => showReminderFor(context, unit.id), child: const T('REMIND')),
+              TextButton(onPressed: () => _editUnit(context, s, unit), child: const T('EDIT UNIT')),
             ]),
           ),
         if (lease == null)
@@ -239,13 +240,13 @@ class _UnitDetail extends StatelessWidget {
           if (s.role.canWrite && owing.isNotEmpty)
             FilledButton(
               onPressed: () => showRecordPaymentSheet(context, preselect: owing.first),
-              child: const Text('RECORD PAYMENT'),
+              child: const T('RECORD PAYMENT'),
             ),
         ],
         const SizedBox(height: 22),
-        Text('Invoices', style: Grimoire.display(22)),
+        T('Invoices', style: Grimoire.display(22)),
         const SizedBox(height: 8),
-        if (views.isEmpty) const Text('No invoices yet.'),
+        if (views.isEmpty) const T('No invoices yet.'),
         for (final v in views) ...[
           LedgerRow(
             color: Grimoire.slipLow,
@@ -266,9 +267,9 @@ class _UnitDetail extends StatelessWidget {
           const SizedBox(height: 6),
         ],
         const SizedBox(height: 16),
-        Text('Payment History', style: Grimoire.display(22)),
+        T('Payment History', style: Grimoire.display(22)),
         const SizedBox(height: 8),
-        if (payments.isEmpty) const Text('No payments recorded.'),
+        if (payments.isEmpty) const T('No payments recorded.'),
         for (final p in payments) ...[
           LedgerRow(
             color: Grimoire.slip,
@@ -289,13 +290,13 @@ class _UnitDetail extends StatelessWidget {
                   style: Grimoire.figure(14, color: p.amount < 0 ? Grimoire.oxblood : Grimoire.forest)),
               if (!p.isReversal && !reversed.contains(p.id))
                 IconButton(
-                  tooltip: 'Send a receipt',
+                  tooltip: tr('Send a receipt'),
                   icon: const Icon(Icons.receipt_outlined, size: 20),
                   onPressed: () => showReceiptFor(context, p),
                 ),
               if (s.role.canWrite && !p.isReversal && !reversed.contains(p.id))
                 IconButton(
-                  tooltip: 'Reverse this payment',
+                  tooltip: tr('Reverse this payment'),
                   icon: const Icon(Icons.undo, size: 20),
                   onPressed: () => _reverse(context, s, p),
                 ),
@@ -318,12 +319,12 @@ class _UnitDetail extends StatelessWidget {
           backgroundColor: Grimoire.parchment,
           title: Text('Unit ${unit.label}', style: Grimoire.display(22)),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: desc, decoration: const InputDecoration(labelText: 'DESCRIPTION (E.G. OFFICE, 120 M²)')),
+            TextField(controller: desc, decoration: InputDecoration(labelText: tr('DESCRIPTION (E.G. OFFICE, 120 M²)'))),
             const SizedBox(height: 12),
             SegmentedButton<UnitUse>(
               segments: const [
-                ButtonSegment(value: UnitUse.commercial, label: Text('Commercial')),
-                ButtonSegment(value: UnitUse.residential, label: Text('Home')),
+                ButtonSegment(value: UnitUse.commercial, label: T('Commercial')),
+                ButtonSegment(value: UnitUse.residential, label: T('Home')),
               ],
               selected: {use},
               onSelectionChanged: (v) => setLocal(() {
@@ -335,13 +336,13 @@ class _UnitDetail extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               value: vat,
               onChanged: (v) => setLocal(() => vat = v),
-              title: const Text('Charge VAT on this unit'),
-              subtitle: const Text('Only applies when the owner is VAT-registered.'),
+              title: const T('Charge VAT on this unit'),
+              subtitle: const T('Only applies when the owner is VAT-registered.'),
             ),
           ]),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('SAVE')),
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const T('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const T('SAVE')),
           ],
         ),
       ),
@@ -375,13 +376,13 @@ class _UnitDetail extends StatelessWidget {
       builder: (c) => AlertDialog(
         title: Text('Reverse ${Money.format(p.amount)}?'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('The original entry stays in the ledger. A reversal entry cancels it, and both appear in the audit scroll.'),
+          const T('The original entry stays in the ledger. A reversal entry cancels it, and both appear in the audit scroll.'),
           const SizedBox(height: 12),
-          TextField(controller: reason, decoration: const InputDecoration(labelText: 'REASON (REQUIRED)')),
+          TextField(controller: reason, decoration: InputDecoration(labelText: tr('REASON (REQUIRED)'))),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(c, reason.text.trim().isNotEmpty), child: const Text('REVERSE')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const T('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(c, reason.text.trim().isNotEmpty), child: const T('REVERSE')),
         ],
       ),
     );

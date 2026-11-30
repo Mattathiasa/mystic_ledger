@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../../theme/estates_theme.dart';
 import '../../widgets/grimoire_widgets.dart';
 
@@ -102,8 +103,8 @@ class _SignInScreenState extends State<SignInScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('ESTATES', style: Grimoire.label(size: 12, color: Grimoire.gold)),
-                Text('Mystic Ledger', style: Grimoire.display(44)),
+                T('ESTATES', style: Grimoire.label(size: 12, color: Grimoire.gold)),
+                T('Mystic Ledger', style: Grimoire.display(44)),
                 const SizedBox(height: 12),
                 const Observation('One ledger for the whole building — every birr in, every birr out, seen by all who hold a key.'),
                 const SizedBox(height: 28),
@@ -114,13 +115,13 @@ class _SignInScreenState extends State<SignInScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(_creating ? 'Create an Account' : 'Sign In', style: Grimoire.display(24)),
+                      Text(tr(_creating ? 'Create an Account' : 'Sign In'), style: Grimoire.display(24)),
                       const SizedBox(height: 16),
                       if (_creating) ...[
                         TextField(
                           controller: _name,
                           textCapitalization: TextCapitalization.words,
-                          decoration: const InputDecoration(labelText: 'YOUR NAME'),
+                          decoration: InputDecoration(labelText: tr('YOUR NAME')),
                         ),
                         const SizedBox(height: 10),
                       ],
@@ -128,7 +129,7 @@ class _SignInScreenState extends State<SignInScreen> {
                         controller: _email,
                         keyboardType: TextInputType.emailAddress,
                         autofillHints: const [AutofillHints.email],
-                        decoration: const InputDecoration(labelText: 'EMAIL'),
+                        decoration: InputDecoration(labelText: tr('EMAIL')),
                       ),
                       const SizedBox(height: 10),
                       TextField(
@@ -136,7 +137,7 @@ class _SignInScreenState extends State<SignInScreen> {
                         obscureText: true,
                         autofillHints: const [AutofillHints.password],
                         onSubmitted: (_) => _submit(),
-                        decoration: const InputDecoration(labelText: 'PASSWORD'),
+                        decoration: InputDecoration(labelText: tr('PASSWORD')),
                       ),
                       if (_error != null) ...[
                         const SizedBox(height: 10),
@@ -154,19 +155,21 @@ class _SignInScreenState extends State<SignInScreen> {
                             _creating = !_creating;
                             _error = null;
                           }),
-                          child: Text(_creating ? 'I have an account' : 'Create an account'),
+                          child: Text(tr(_creating ? 'I have an account' : 'Create an account')),
                         ),
                         const Spacer(),
-                        if (!_creating) TextButton(onPressed: _busy ? null : _resetPassword, child: const Text('Forgot password')),
+                        if (!_creating) TextButton(onPressed: _busy ? null : _resetPassword, child: const T('Forgot password')),
                       ]),
                     ],
                   ),
                 ),
+                const SizedBox(height: 12),
+                const Center(child: LanguageButton(color: Grimoire.gold)),
                 if (widget.onExploreDemo != null) ...[
                   const SizedBox(height: 20),
                   TextButton(
                     onPressed: widget.onExploreDemo,
-                    child: Text('EXPLORE THE SAMPLE BUILDING', style: Grimoire.label(size: 11, color: Grimoire.gold)),
+                    child: T('EXPLORE THE SAMPLE BUILDING', style: Grimoire.label(size: 11, color: Grimoire.gold)),
                   ),
                 ],
               ],

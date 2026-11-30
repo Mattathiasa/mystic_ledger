@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../domain/ledger_math.dart';
 import '../domain/messages.dart';
 import '../models/invoice.dart';
@@ -97,7 +98,7 @@ class _RemindersList extends StatelessWidget {
       controller: scroll,
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
       children: [
-        Text('Reminders', style: Grimoire.display(28)),
+        T('Reminders', style: Grimoire.display(28)),
         Text('${units.length} UNITS OWE · MOST LATE FIRST', style: Grimoire.label()),
         const SizedBox(height: 14),
         if (units.isEmpty) const Observation('Nobody owes anything. Nothing to send.'),

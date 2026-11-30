@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../domain/ethiopian_calendar.dart';
 import '../domain/tax_rules.dart';
 import '../models/building.dart';
@@ -46,14 +47,14 @@ class AdminScreen extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _sectionTitle('Deadlines', 'Filing and payment dates from your accountant'),
             if (s.deadlines.isEmpty)
-              const Text('None yet. Ask the accountant for the VAT and rental-tax filing dates and add them here — '
+              const T('None yet. Ask the accountant for the VAT and rental-tax filing dates and add them here — '
                   'the app does not guess them.'),
             for (final d in [...s.openDeadlines, ...s.deadlines.where((d) => d.done)]) ...[
               DeadlineRow(deadline: d),
               const SizedBox(height: 6),
             ],
             if (s.role.canWrite)
-              TextButton(onPressed: () => showDeadlineForm(context), child: const Text('+ ADD DEADLINE')),
+              TextButton(onPressed: () => showDeadlineForm(context), child: const T('+ ADD DEADLINE')),
           ]),
         ),
         const SizedBox(height: 20),
@@ -63,14 +64,14 @@ class AdminScreen extends StatelessWidget {
             color: Grimoire.slip,
             padding: const EdgeInsets.all(24),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Members', style: Grimoire.display(22)),
+              T('Members', style: Grimoire.display(22)),
               const SizedBox(height: 6),
               Text('${s.members.length} members · '
                   '${s.members.where((m) => m.role.name == 'owner').length} owners'),
               const SizedBox(height: 12),
               OutlinedButton(
                 onPressed: () => EstatesShell.goTo(context, 'Members & Audit'),
-                child: const Text('INVITE & MANAGE MEMBERS'),
+                child: const T('INVITE & MANAGE MEMBERS'),
               ),
             ]),
           ),
@@ -140,28 +141,28 @@ class _BuildingSectionState extends State<_BuildingSection> {
       padding: const EdgeInsets.all(24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _sectionTitle('The Building', 'Name, VAT and approvals'),
-        TextField(controller: _name, enabled: on, decoration: const InputDecoration(labelText: 'BUILDING NAME')),
+        TextField(controller: _name, enabled: on, decoration: InputDecoration(labelText: tr('BUILDING NAME'))),
         const SizedBox(height: 10),
-        TextField(controller: _city, enabled: on, decoration: const InputDecoration(labelText: 'CITY')),
+        TextField(controller: _city, enabled: on, decoration: InputDecoration(labelText: tr('CITY'))),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           value: _vat,
           onChanged: on ? (v) => setState(() => _vat = v) : null,
-          title: const Text('The owner is VAT-registered'),
-          subtitle: const Text('When off, no invoice carries VAT. Applies to invoices issued from now on.'),
+          title: const T('The owner is VAT-registered'),
+          subtitle: const T('When off, no invoice carries VAT. Applies to invoices issued from now on.'),
         ),
         TextField(
           controller: _threshold,
           enabled: on,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            labelText: 'EXPENSES NEEDING OWNER APPROVAL FROM (ETB)',
-            helperText: '0 means every expense from finance needs approval',
+          decoration: InputDecoration(
+            labelText: tr('EXPENSES NEEDING OWNER APPROVAL FROM (ETB)'),
+            helperText: tr('0 means every expense from finance needs approval'),
           ),
         ),
         if (on) ...[
           const SizedBox(height: 14),
-          FilledButton(onPressed: _busy ? null : _save, child: Text(_busy ? 'SAVING…' : 'SAVE')),
+          FilledButton(onPressed: _busy ? null : _save, child: Text(tr(_busy ? 'SAVING…' : 'SAVE'))),
         ],
       ]),
     );
@@ -249,8 +250,8 @@ Future<bool> _confirm(BuildContext context, String title, String body) async =>
         title: Text(title),
         content: Text(body),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('CONFIRM')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const T('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const T('CONFIRM')),
         ],
       ),
     ) ==
@@ -377,13 +378,13 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
         Wrap(spacing: 12, runSpacing: 12, children: [
           SizedBox(
             width: 320,
-            child: TextField(controller: _label, enabled: on, decoration: const InputDecoration(labelText: 'NAME / LAW REFERENCE')),
+            child: TextField(controller: _label, enabled: on, decoration: InputDecoration(labelText: tr('NAME / LAW REFERENCE'))),
           ),
           pctField(_company, 'COMPANY RATE'),
           pctField(_vat, 'VAT RATE'),
         ]),
         const SizedBox(height: 18),
-        Text('INDIVIDUAL BRACKETS (ANNUAL, PER CO-OWNER)', style: Grimoire.label()),
+        T('INDIVIDUAL BRACKETS (ANNUAL, PER CO-OWNER)', style: Grimoire.label()),
         const SizedBox(height: 8),
         for (var i = 0; i < _rows.length; i++)
           Padding(
@@ -398,20 +399,20 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
               ),
               Expanded(
                 child: i == _rows.length - 1
-                    ? Text('and above', style: Grimoire.label(size: 10))
+                    ? T('and above', style: Grimoire.label(size: 10))
                     : TextField(
                         controller: _rows[i].upTo,
                         enabled: on,
                         keyboardType: TextInputType.number,
                         onChanged: (_) => setState(() {}),
-                        decoration: const InputDecoration(labelText: 'UP TO (ETB)'),
+                        decoration: InputDecoration(labelText: tr('UP TO (ETB)')),
                       ),
               ),
               const SizedBox(width: 10),
               pctField(_rows[i].rate, 'RATE'),
               if (on && _rows.length > 1)
                 IconButton(
-                  tooltip: 'Remove bracket',
+                  tooltip: tr('Remove bracket'),
                   icon: const Icon(Icons.close),
                   onPressed: () => setState(() => _rows.removeAt(i).dispose()),
                 ),
@@ -420,7 +421,7 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
         if (on)
           TextButton(
             onPressed: () => setState(() => _rows.insert(_rows.length - 1, _BracketRow(const Bracket(0, 0)))),
-            child: const Text('+ ADD BRACKET'),
+            child: const T('+ ADD BRACKET'),
           ),
         if (_error != null) ...[
           const SizedBox(height: 8),
@@ -429,7 +430,7 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
         if (on) ...[
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            FilledButton(onPressed: _busy ? null : _save, child: Text(_busy ? 'SAVING…' : 'SAVE RATES')),
+            FilledButton(onPressed: _busy ? null : _save, child: Text(tr(_busy ? 'SAVING…' : 'SAVE RATES'))),
             if (!isDefault)
               OutlinedButton(
                 onPressed: _busy
@@ -444,7 +445,7 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
                           if (context.mounted) showResult(context, '$e');
                         }
                       },
-                child: const Text('RESET TO THE LAW'),
+                child: const T('RESET TO THE LAW'),
               ),
           ]),
         ],
@@ -483,8 +484,8 @@ class _OwnershipSection extends StatelessWidget {
         _sectionTitle('Ownership', 'Decides which rental tax rule applies'),
         SegmentedButton<OwnershipType>(
           segments: const [
-            ButtonSegment(value: OwnershipType.company, label: Text('A company')),
-            ButtonSegment(value: OwnershipType.individuals, label: Text('Co-owners')),
+            ButtonSegment(value: OwnershipType.company, label: T('A company')),
+            ButtonSegment(value: OwnershipType.individuals, label: T('Co-owners')),
           ],
           emptySelectionAllowed: true,
           selected: {if (b.ownership != OwnershipType.unset) b.ownership},
@@ -506,9 +507,9 @@ class _OwnershipSection extends StatelessWidget {
               final edited = await showCoOwnerEditor(context, b.coOwners);
               if (edited != null) await state.setOwnership(OwnershipType.individuals, edited);
             },
-            child: const Text('EDIT CO-OWNERS & SHARES'),
+            child: const T('EDIT CO-OWNERS & SHARES'),
           ),
-        if (b.ownership == OwnershipType.unset) const Text('Not set yet — the Tax Center shows no estimate until it is.'),
+        if (b.ownership == OwnershipType.unset) const T('Not set yet — the Tax Center shows no estimate until it is.'),
       ]),
     );
   }

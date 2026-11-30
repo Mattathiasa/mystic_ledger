@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../domain/ethiopian_calendar.dart';
 import '../domain/reports.dart';
 import '../models/expense.dart';
@@ -52,7 +53,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           title: 'Reports',
           actions: [
             IconButton(
-              tooltip: 'Previous month',
+              tooltip: tr('Previous month'),
               onPressed: () => setState(() => _month = DateTime(m.year, m.month - 1, 1)),
               icon: const Icon(Icons.chevron_left),
             ),
@@ -61,7 +62,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
               child: Text('${monthName(m.month)} ${m.year}', style: Grimoire.display(20)),
             ),
             IconButton(
-              tooltip: 'Next month',
+              tooltip: tr('Next month'),
               onPressed: isCurrent ? null : () => setState(() => _month = DateTime(m.year, m.month + 1, 1)),
               icon: const Icon(Icons.chevron_right),
             ),
@@ -93,7 +94,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           Slip(
             padding: const EdgeInsets.all(24),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Statement', style: Grimoire.display(22)),
+              T('Statement', style: Grimoire.display(22)),
               const SizedBox(height: 12),
               _line('Rent invoiced (before VAT)', r.rentInvoiced),
               _line('VAT charged', r.vatInvoiced),
@@ -110,9 +111,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
             color: Grimoire.slip,
             padding: const EdgeInsets.all(24),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Expenses by Category', style: Grimoire.display(22)),
+              T('Expenses by Category', style: Grimoire.display(22)),
               const SizedBox(height: 12),
-              if (cats.isEmpty) const Text('No approved expenses this month.'),
+              if (cats.isEmpty) const T('No approved expenses this month.'),
               for (final c in cats) _line(c.key.label, c.value),
             ]),
           ),
@@ -123,7 +124,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           tiltDegrees: -0.3,
           padding: const EdgeInsets.all(22),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Export for the Accountant', style: Grimoire.display(22, color: Grimoire.onGoldWash)),
+            T('Export for the Accountant', style: Grimoire.display(22, color: Grimoire.onGoldWash)),
             const SizedBox(height: 4),
             const Text(
               'Each button copies a table for this month. Paste it into Excel or Google Sheets; numbers stay numbers.',
@@ -133,15 +134,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
             Wrap(spacing: 8, runSpacing: 8, children: [
               FilledButton(
                 onPressed: () => export('Rent roll', rentRollCsv(s.invoiceViews, m.year, m.month)),
-                child: const Text('RENT ROLL'),
+                child: const T('RENT ROLL'),
               ),
               FilledButton(
                 onPressed: () => export('Payments', paymentsCsv(s.payments, unitLabels, m.year, m.month)),
-                child: const Text('PAYMENTS'),
+                child: const T('PAYMENTS'),
               ),
               FilledButton(
                 onPressed: () => export('Expenses', expensesCsv(s.expenses, m.year, m.month)),
-                child: const Text('EXPENSES'),
+                child: const T('EXPENSES'),
               ),
             ]),
           ]),
