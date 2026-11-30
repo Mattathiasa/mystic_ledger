@@ -7,6 +7,7 @@ import '../data/estates_repository.dart';
 import '../domain/invoice_generator.dart';
 import '../domain/ledger_math.dart';
 import '../domain/tax_rules.dart';
+import '../domain/unit_plan.dart';
 import '../models/audit_entry.dart';
 import '../models/building.dart';
 import '../models/expense.dart';
@@ -292,6 +293,76 @@ class EstatesState extends ChangeNotifier {
     }
     return repo.updateOwnership(type, owners);
   }
+
+  // ── Units and leases ────────────────────────────────────────────────────
+
+  Future<void> addUnit({required int floor, required UnitUse use, String description = ''}) {
+    _require(role.canWrite);
+    final onFloor = units.where((u) => u.floor == floor).length;
+    var n = onFloor + 1;
+    while (units.any((u) => u.label == unitLabel(floor, n))) {
+      n++;
+    }
+    final unit = Unit(
+      id: 'f${floor}n${n}_${DateTime.now().millisecondsSinceEpoch}',
+      floor: floor,
+      label: unitLabel(floor, n),
+      use: use,
+      description: description.isNotEmpty ? description : (use == UnitUse.commercial ? 'Shop / office' : 'Apartment'),
+    );
+    return repo.saveUnit(unit, summary: 'added unit ${unit.label} (${use.name})');
+  }
+
+  Future<void> updateUnit(Unit unit) {
+    _require(role.canWrite);
+    return repo.saveUnit(unit, summary: 'updated unit ${unit.label}');
+  }
+
+  /// Leases on [unitId] other than [exceptId], for overlap checks.
+  List<Lease> leasesFor(String unitId, {String? exceptId}) =>
+      leases.where((l) => l.unitId == unitId && l.id != exceptId).toList()
+        ..sort((a, b) => b.start.compareTo(a.start));
+
+  /// Returns a message explaining why [lease] can't be saved, or null.
+  String? leaseProblem(Lease lease) {
+    if (lease.tenantName.trim().isEmpty) return 'Enter the tenant\'s name.';
+    if (lease.monthlyRent <= 0) return 'Enter the monthly rent.';
+    if (lease.dueDay < 1 || lease.dueDay > 31) return 'The due day must be between 1 and 31.';
+    final e = lease.end;
+    if (e != null && e.isBefore(lease.start)) return 'The lease cannot end before it starts.';
+    for (final other in leasesFor(lease.unitId, exceptId: lease.id)) {
+      if (lease.overlaps(other)) {
+        return 'This overlaps ${other.tenantName}\'s lease on the same unit. End that lease first.';
+      }
+    }
+    return null;
+  }
+
+  Future<void> saveLease(Lease lease, {required bool isNew}) {
+    _require(role.canWrite);
+    final problem = leaseProblem(lease);
+    if (problem != null) throw ArgumentError(problem);
+    final label = unit(lease.unitId)?.label ?? lease.unitId;
+    return repo.saveLease(
+      lease,
+      summary: isNew
+          ? 'signed a lease for $label with ${lease.tenantName} at ${Money.format(lease.monthlyRent)}/month'
+          : 'updated the lease for $label (${lease.tenantName})',
+    );
+  }
+
+  /// Move-out: the lease ends on [lastDay]. Invoices already issued stay.
+  Future<void> endLease(Lease lease, DateTime lastDay) {
+    _require(role.canWrite);
+    if (lastDay.isBefore(lease.start)) throw ArgumentError('The lease cannot end before it starts.');
+    final label = unit(lease.unitId)?.label ?? lease.unitId;
+    return repo.saveLease(
+      lease.copyWith(end: lastDay),
+      summary: 'ended the lease for $label (${lease.tenantName}) on ${lastDay.year}-${lastDay.month}-${lastDay.day}',
+    );
+  }
+
+  String newLeaseId() => repo.newId();
 
   Future<Invite> createInvite(MemberRole role, {String note = ''}) {
     _require(this.role.canManage);

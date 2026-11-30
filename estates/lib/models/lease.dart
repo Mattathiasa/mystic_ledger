@@ -29,6 +29,37 @@ class Lease {
     this.deposit = 0,
   });
 
+  /// [clearEnd] reopens an ended lease (e.g. a move-out entered by mistake).
+  Lease copyWith({
+    String? tenantName,
+    String? tenantPhone,
+    Santim? monthlyRent,
+    int? dueDay,
+    DateTime? start,
+    DateTime? end,
+    bool clearEnd = false,
+    Santim? deposit,
+  }) =>
+      Lease(
+        id: id,
+        unitId: unitId,
+        tenantName: tenantName ?? this.tenantName,
+        tenantPhone: tenantPhone ?? this.tenantPhone,
+        monthlyRent: monthlyRent ?? this.monthlyRent,
+        dueDay: dueDay ?? this.dueDay,
+        start: start ?? this.start,
+        end: clearEnd ? null : (end ?? this.end),
+        deposit: deposit ?? this.deposit,
+      );
+
+  /// True when the two leases share at least one day.
+  bool overlaps(Lease other) {
+    final aEnd = end, bEnd = other.end;
+    final aStartsAfterB = bEnd != null && dateOnly(start).isAfter(dateOnly(bEnd));
+    final bStartsAfterA = aEnd != null && dateOnly(other.start).isAfter(dateOnly(aEnd));
+    return !aStartsAfterB && !bStartsAfterA;
+  }
+
   /// True when any day of [year]/[month] falls inside the lease.
   bool coversMonth(int year, int month) {
     final first = DateTime(year, month, 1);

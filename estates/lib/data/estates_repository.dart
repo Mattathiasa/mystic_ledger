@@ -50,6 +50,12 @@ abstract class EstatesRepository {
 
   Future<void> updateOwnership(OwnershipType type, List<CoOwner> coOwners);
 
+  // ── Units and leases (owner/finance) ────────────────────────────────────
+
+  Future<void> saveUnit(Unit unit, {required String summary});
+
+  Future<void> saveLease(Lease lease, {required String summary});
+
   // ── Members (owners only; the rules enforce it) ─────────────────────────
 
   /// Creates a one-time invite code for [role].

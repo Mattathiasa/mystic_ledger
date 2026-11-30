@@ -1,6 +1,6 @@
 import 'firestore_codec.dart';
 
-enum AuditKind { payment, reversal, expense, approval, invoice, member, setting }
+enum AuditKind { payment, reversal, expense, approval, invoice, member, setting, lease }
 
 /// One line of the write-once audit scroll.
 ///

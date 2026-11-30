@@ -180,7 +180,7 @@ service cloud.firestore {
           )
           && data().actorUid == request.auth.uid
           && data().at == request.time
-          && data().kind in ['payment', 'reversal', 'expense', 'approval', 'invoice', 'member', 'setting']
+          && data().kind in ['payment', 'reversal', 'expense', 'approval', 'invoice', 'member', 'setting', 'lease']
           && isShortString(data().summary);
         allow update, delete: if false;
       }

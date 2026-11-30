@@ -150,6 +150,20 @@ class DemoEstatesRepository implements EstatesRepository {
   }
 
   @override
+  Future<void> saveUnit(Unit unit, {required String summary}) async {
+    final exists = _units.items.any((u) => u.id == unit.id);
+    _units.put(exists ? [for (final u in _units.items) u.id == unit.id ? unit : u] : [..._units.items, unit]);
+    _log(AuditKind.setting, summary, 'units/${unit.id}');
+  }
+
+  @override
+  Future<void> saveLease(Lease lease, {required String summary}) async {
+    final exists = _leases.items.any((l) => l.id == lease.id);
+    _leases.put(exists ? [for (final l in _leases.items) l.id == lease.id ? lease : l] : [..._leases.items, lease]);
+    _log(AuditKind.lease, summary, 'leases/${lease.id}');
+  }
+
+  @override
   Future<Invite> createInvite(MemberRole role, {String note = ''}) async {
     final now = DateTime.now();
     final invite = Invite(

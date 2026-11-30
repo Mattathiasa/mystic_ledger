@@ -262,7 +262,7 @@ class _AuditRow extends StatelessWidget {
       AuditKind.expense => (Grimoire.oxbloodWash, Grimoire.oxblood),
       AuditKind.reversal => (Grimoire.ink, Grimoire.parchment),
       AuditKind.approval => (Grimoire.goldWash, Grimoire.onGoldWash),
-      AuditKind.invoice || AuditKind.member || AuditKind.setting => (Grimoire.slipHighest, Grimoire.inkSoft),
+      AuditKind.invoice || AuditKind.member || AuditKind.setting || AuditKind.lease => (Grimoire.slipHighest, Grimoire.inkSoft),
     };
     final t = entry.at;
     final time = '${shortDate(t).toUpperCase()} ${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';

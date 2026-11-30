@@ -10,6 +10,7 @@ import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/grimoire_widgets.dart';
 import 'invoices_screen.dart';
+import 'lease_form.dart';
 
 class UnitsScreen extends StatelessWidget {
   const UnitsScreen({super.key});
@@ -25,6 +26,10 @@ class UnitsScreen extends StatelessWidget {
         PageHeader(
           eyebrow: 'The building · ${s.building?.floorCount ?? 0} floors · ${s.units.length} units',
           title: 'Floors & Units',
+          actions: [
+            if (s.role.canWrite)
+              FilledButton(onPressed: () => showAddUnitDialog(context), child: const Text('+ ADD UNIT')),
+          ],
         ),
         const SizedBox(height: 16),
         Wrap(spacing: 18, runSpacing: 8, children: [
@@ -182,8 +187,21 @@ class _UnitDetail extends StatelessWidget {
           if (status != null) Stamp.forStatus(status),
         ]),
         const SizedBox(height: 16),
+        if (s.role.canWrite)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Wrap(spacing: 8, runSpacing: 8, children: [
+              if (lease == null)
+                FilledButton(onPressed: () => showLeaseForm(context, unit: unit), child: const Text('SIGN A LEASE'))
+              else ...[
+                OutlinedButton(onPressed: () => showLeaseForm(context, unit: unit, lease: lease), child: const Text('EDIT LEASE')),
+                OutlinedButton(onPressed: () => confirmEndLease(context, lease), child: const Text('MOVE-OUT')),
+              ],
+              TextButton(onPressed: () => _editUnit(context, s, unit), child: const Text('EDIT UNIT')),
+            ]),
+          ),
         if (lease == null)
-          const Observation('This unit stands empty. Add a lease to start invoicing it.')
+          const Observation('This unit stands empty. Sign a lease to start invoicing it.')
         else ...[
           Align(
             alignment: Alignment.centerLeft,
@@ -272,6 +290,55 @@ class _UnitDetail extends StatelessWidget {
         ],
       ],
     );
+  }
+
+  Future<void> _editUnit(BuildContext context, EstatesState s, Unit unit) async {
+    final desc = TextEditingController(text: unit.description);
+    var use = unit.use;
+    var vat = unit.chargesVat;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, setLocal) => AlertDialog(
+          backgroundColor: Grimoire.parchment,
+          title: Text('Unit ${unit.label}', style: Grimoire.display(22)),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: desc, decoration: const InputDecoration(labelText: 'DESCRIPTION (E.G. OFFICE, 120 M²)')),
+            const SizedBox(height: 12),
+            SegmentedButton<UnitUse>(
+              segments: const [
+                ButtonSegment(value: UnitUse.commercial, label: Text('Commercial')),
+                ButtonSegment(value: UnitUse.residential, label: Text('Home')),
+              ],
+              selected: {use},
+              onSelectionChanged: (v) => setLocal(() {
+                use = v.first;
+                vat = use == UnitUse.commercial;
+              }),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: vat,
+              onChanged: (v) => setLocal(() => vat = v),
+              title: const Text('Charge VAT on this unit'),
+              subtitle: const Text('Only applies when the owner is VAT-registered.'),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('SAVE')),
+          ],
+        ),
+      ),
+    );
+    final text = desc.text.trim();
+    desc.dispose();
+    if (ok != true) return;
+    try {
+      await s.updateUnit(unit.copyWith(description: text, use: use, chargesVat: vat));
+    } catch (e) {
+      if (context.mounted) showResult(context, '$e');
+    }
   }
 
   Widget _kv(String k, String v, {bool bold = false}) => Padding(

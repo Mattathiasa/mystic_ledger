@@ -215,6 +215,24 @@ class FirestoreEstatesRepository implements EstatesRepository {
   }
 
   @override
+  Future<void> saveUnit(Unit unit, {required String summary}) async {
+    final batch = _db.batch()
+      ..set(_col('units').doc(unit.id), unit.toMap())
+      ..set(_col('audit').doc('unit_${unit.id}_${DateTime.now().millisecondsSinceEpoch}'),
+          _audit(AuditKind.setting, summary, 'units/${unit.id}'));
+    await batch.commit();
+  }
+
+  @override
+  Future<void> saveLease(Lease lease, {required String summary}) async {
+    final batch = _db.batch()
+      ..set(_col('leases').doc(lease.id), lease.toMap())
+      ..set(_col('audit').doc('lease_${lease.id}_${DateTime.now().millisecondsSinceEpoch}'),
+          _audit(AuditKind.lease, summary, 'leases/${lease.id}'));
+    await batch.commit();
+  }
+
+  @override
   Future<Invite> createInvite(MemberRole role, {String note = ''}) async {
     final building = await _building.get();
     final now = DateTime.now();

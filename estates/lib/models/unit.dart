@@ -24,6 +24,15 @@ class Unit {
     bool? chargesVat,
   }) : chargesVat = chargesVat ?? (use == UnitUse.commercial);
 
+  Unit copyWith({String? description, UnitUse? use, bool? chargesVat}) => Unit(
+        id: id,
+        floor: floor,
+        label: label,
+        use: use ?? this.use,
+        description: description ?? this.description,
+        chargesVat: chargesVat ?? this.chargesVat,
+      );
+
   Map<String, Object?> toMap() => {
         'floor': floor,
         'label': label,
