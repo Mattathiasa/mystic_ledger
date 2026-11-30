@@ -1,0 +1,274 @@
+// Security-rules tests for Estates. They run against the local Firestore
+// emulator — nothing touches a real project.
+//
+//   cd estates/rules_test && npm install && npm test
+//
+// Every promise the README makes about the ledger has a test here:
+// roles, write-once money, the audit entry that must accompany each money
+// write, approvals, closed months and one-time invites.
+
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import {
+  initializeTestEnvironment,
+  assertFails,
+  assertSucceeds,
+} from '@firebase/rules-unit-testing';
+import {
+  doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, Timestamp,
+} from 'firebase/firestore';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const B = 'tower';
+const path = (...p) => ['buildings', B, ...p].join('/');
+const ts = (y, m, d) => Timestamp.fromDate(new Date(Date.UTC(y, m - 1, d)));
+
+let env;
+
+before(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-estates',
+    firestore: { rules: readFileSync(join(here, '..', 'firestore.rules'), 'utf8') },
+  });
+});
+
+after(async () => { await env?.cleanup(); });
+
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'buildings', B), {
+      name: 'Test Tower', city: 'Addis Ababa', floorCount: 10, ownership: 'unset', coOwners: [],
+      vatRegistered: true, approvalThreshold: 3000000, createdBy: 'owner', closedThrough: null,
+    });
+    for (const [uid, role] of [['owner', 'owner'], ['fin', 'finance'], ['stake', 'stakeholder']]) {
+      await setDoc(doc(db, path('members', uid)), { uid, name: uid, email: `${uid}@x.et`, role, note: '' });
+    }
+    await setDoc(doc(db, path('invoices', 'L1_202612')), {
+      number: 'INV-202612-3-02', leaseId: 'L1', unitId: 'u', unitLabel: '3-02', tenantName: 'T',
+      year: 2026, month: 12, rent: 8300000, vat: 1245000, dueDate: ts(2026, 12, 1), issuedAt: ts(2026, 12, 1),
+      voided: false, kind: 'rent',
+    });
+    await setDoc(doc(db, path('payments', 'p0')), {
+      unitId: 'u', allocations: { L1_202612: 100 }, amount: 100, method: 'cash', reference: '',
+      receivedOn: ts(2026, 12, 2), recordedBy: 'fin', recordedByName: 'fin', recordedAt: ts(2026, 12, 2),
+      reversesPaymentId: null, note: '',
+    });
+    await setDoc(doc(db, path('audit', 'a0')), {
+      at: ts(2026, 12, 2), actorUid: 'fin', actorName: 'fin', kind: 'payment', summary: 'x', ref: 'payments/p0',
+    });
+  });
+});
+
+const as = (uid) => env.authenticatedContext(uid).firestore();
+const audit = (uid, kind, summary = 'test entry') => ({
+  at: serverTimestamp(), actorUid: uid, actorName: uid, kind, summary, ref: 'x',
+});
+const payment = (uid, extra = {}) => ({
+  unitId: 'u', allocations: { L1_202612: 5000000 }, amount: 5000000, method: 'bank', reference: 'FT1',
+  receivedOn: ts(2026, 12, 5), recordedBy: uid, recordedByName: uid, recordedAt: serverTimestamp(),
+  reversesPaymentId: null, note: '', ...extra,
+});
+const expense = (uid, amount, status, extra = {}) => ({
+  title: 'Diesel', category: 'fuel', amount, inputVat: 0, floor: null, paidFrom: 'Cash box',
+  spentOn: ts(2026, 12, 5), status, createdBy: uid, createdByName: uid, createdAt: serverTimestamp(),
+  decidedBy: null, decidedByName: null, decidedAt: null, ...extra,
+});
+
+describe('reading', () => {
+  it('members of any role can read the building and its ledger', async () => {
+    for (const uid of ['owner', 'fin', 'stake']) {
+      await assertSucceeds(getDoc(doc(as(uid), 'buildings', B)));
+      await assertSucceeds(getDoc(doc(as(uid), path('payments', 'p0'))));
+    }
+  });
+
+  it('signed-in strangers and signed-out users cannot', async () => {
+    await assertFails(getDoc(doc(as('stranger'), 'buildings', B)));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), path('payments', 'p0'))));
+  });
+});
+
+describe('payments', () => {
+  it('finance records a payment together with its audit entry', async () => {
+    const db = as('fin');
+    const b = writeBatch(db);
+    b.set(doc(db, path('payments', 'p1')), payment('fin'));
+    b.set(doc(db, path('audit', 'payment_p1')), audit('fin', 'payment'));
+    await assertSucceeds(b.commit());
+  });
+
+  it('a payment without its audit entry is refused', async () => {
+    await assertFails(setDoc(doc(as('fin'), path('payments', 'p2')), payment('fin')));
+  });
+
+  it('a stakeholder cannot record a payment', async () => {
+    const db = as('stake');
+    const b = writeBatch(db);
+    b.set(doc(db, path('payments', 'p3')), payment('stake'));
+    b.set(doc(db, path('audit', 'payment_p3')), audit('stake', 'payment'));
+    await assertFails(b.commit());
+  });
+
+  it('nobody can record a payment in someone else\'s name', async () => {
+    const db = as('fin');
+    const b = writeBatch(db);
+    b.set(doc(db, path('payments', 'p4')), payment('fin', { recordedBy: 'owner' }));
+    b.set(doc(db, path('audit', 'payment_p4')), audit('fin', 'payment'));
+    await assertFails(b.commit());
+  });
+
+  it('payments are never edited or deleted — not even by an owner', async () => {
+    await assertFails(updateDoc(doc(as('owner'), path('payments', 'p0')), { amount: 1 }));
+    await assertFails(deleteDoc(doc(as('owner'), path('payments', 'p0'))));
+  });
+
+  it('a negative amount is only allowed as a reversal', async () => {
+    const db = as('fin');
+    const bad = writeBatch(db);
+    bad.set(doc(db, path('payments', 'p5')), payment('fin', { amount: -100, allocations: { L1_202612: -100 } }));
+    bad.set(doc(db, path('audit', 'payment_p5')), audit('fin', 'reversal'));
+    await assertFails(bad.commit());
+
+    const ok = writeBatch(db);
+    ok.set(doc(db, path('payments', 'p6')),
+      payment('fin', { amount: -100, allocations: { L1_202612: -100 }, reversesPaymentId: 'p0', note: 'entered twice' }));
+    ok.set(doc(db, path('audit', 'payment_p6')), audit('fin', 'reversal'));
+    await assertSucceeds(ok.commit());
+  });
+});
+
+describe('expenses and approvals', () => {
+  const add = async (uid, id, amount, status) => {
+    const db = as(uid);
+    const b = writeBatch(db);
+    b.set(doc(db, path('expenses', id)), expense(uid, amount, status));
+    b.set(doc(db, path('audit', `expense_${id}`)), audit(uid, 'expense'));
+    return b.commit();
+  };
+
+  it('finance may self-approve only below the threshold', async () => {
+    await assertSucceeds(add('fin', 'e1', 1850000, 'approved')); // 18,500 < 30,000
+    await assertFails(add('fin', 'e2', 4600000, 'approved'));    // 46,000 ≥ 30,000
+    await assertSucceeds(add('fin', 'e3', 4600000, 'pending'));
+  });
+
+  it('only an owner decides a pending expense, once, with an audit entry', async () => {
+    await assertSucceeds(add('fin', 'e4', 4600000, 'pending'));
+    const decide = (uid, auditId = 'decision_e4') => {
+      const db = as(uid);
+      const b = writeBatch(db);
+      b.update(doc(db, path('expenses', 'e4')), {
+        status: 'approved', decidedBy: uid, decidedByName: uid, decidedAt: serverTimestamp(),
+      });
+      b.set(doc(db, path('audit', auditId)), audit(uid, 'approval'));
+      return b.commit();
+    };
+    await assertFails(decide('fin'));
+    await assertSucceeds(decide('owner'));
+    await assertFails(decide('owner', 'decision_e4_again')); // no longer pending
+  });
+});
+
+describe('invoices', () => {
+  const issue = (id, data, auditId = 'issue_1') => {
+    const db = as('fin');
+    const b = writeBatch(db);
+    b.set(doc(db, path('invoices', id)), {
+      number: 'n', leaseId: 'L2', unitId: 'u2', unitLabel: '4-01', tenantName: 'T', year: 2026, month: 12,
+      rent: 2200000, vat: 0, dueDate: ts(2026, 12, 5), issuedAt: serverTimestamp(), voided: false, kind: 'rent',
+      issueAuditId: auditId, ...data,
+    });
+    b.set(doc(db, path('audit', auditId)), audit('fin', 'invoice'));
+    return b.commit();
+  };
+
+  it('ids must be <leaseId>_<yyyymm>, so a month cannot be invoiced twice', async () => {
+    await assertFails(issue('random-id', {}));
+    await assertSucceeds(issue('L2_202612', {}));
+    await assertFails(issue('L2_202612', {}, 'issue_2')); // already exists → would be an update
+  });
+
+  it('one opening balance per lease, with no VAT', async () => {
+    await assertSucceeds(issue('L2_opening', { kind: 'opening' }));
+    await assertFails(issue('L3_opening', { leaseId: 'L3', kind: 'opening', vat: 100 }, 'issue_3'));
+  });
+
+  it('an invoice can be voided but never edited otherwise', async () => {
+    await assertFails(updateDoc(doc(as('fin'), path('invoices', 'L1_202612')), { rent: 1 }));
+    await assertSucceeds(updateDoc(doc(as('fin'), path('invoices', 'L1_202612')), { voided: true }));
+  });
+});
+
+describe('closed months', () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      updateDoc(doc(ctx.firestore(), 'buildings', B), { closedThrough: ts(2026, 11, 30) }));
+  });
+
+  it('refuses a payment dated in a closed month, accepts one after it', async () => {
+    const db = as('fin');
+    const late = writeBatch(db);
+    late.set(doc(db, path('payments', 'p7')), payment('fin', { receivedOn: ts(2026, 11, 20) }));
+    late.set(doc(db, path('audit', 'payment_p7')), audit('fin', 'payment'));
+    await assertFails(late.commit());
+
+    const ok = writeBatch(db);
+    ok.set(doc(db, path('payments', 'p8')), payment('fin', { receivedOn: ts(2026, 12, 1) }));
+    ok.set(doc(db, path('audit', 'payment_p8')), audit('fin', 'payment'));
+    await assertSucceeds(ok.commit());
+  });
+
+  it('only an owner changes settings such as closing months', async () => {
+    await assertFails(updateDoc(doc(as('fin'), 'buildings', B), { closedThrough: ts(2026, 12, 31) }));
+    await assertSucceeds(updateDoc(doc(as('owner'), 'buildings', B), { closedThrough: ts(2026, 10, 31) }));
+  });
+});
+
+describe('the audit scroll', () => {
+  it('cannot be edited or deleted', async () => {
+    await assertFails(updateDoc(doc(as('owner'), path('audit', 'a0')), { summary: 'nothing happened' }));
+    await assertFails(deleteDoc(doc(as('owner'), path('audit', 'a0'))));
+  });
+
+  it('entries cannot be written in someone else\'s name', async () => {
+    await assertFails(setDoc(doc(as('fin'), path('audit', 'fake')), { ...audit('fin', 'setting'), actorUid: 'owner' }));
+  });
+});
+
+describe('invites', () => {
+  const later = Timestamp.fromDate(new Date(Date.now() + 3 * 864e5));
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'invites', 'ABCDEFGHJK'), {
+      buildingId: B, buildingName: 'Test Tower', role: 'finance', note: 'Accountant', createdBy: 'owner',
+      createdByName: 'owner', createdAt: Timestamp.now(), expiresAt: later, usedBy: null, usedAt: null,
+    }));
+  });
+
+  const join = (uid, role = 'finance') => {
+    const db = as(uid);
+    const b = writeBatch(db);
+    b.update(doc(db, 'invites', 'ABCDEFGHJK'), { usedBy: uid, usedAt: serverTimestamp() });
+    b.set(doc(db, path('members', uid)), { uid, name: uid, email: '', role, note: 'Accountant', inviteCode: 'ABCDEFGHJK' });
+    b.set(doc(db, path('audit', `join_${uid}`)), audit(uid, 'member'));
+    b.set(doc(db, 'userBuildings', uid), { buildingId: B });
+    return b.commit();
+  };
+
+  it('a new user joins once, with exactly the invite\'s role', async () => {
+    await assertFails(join('newbie', 'owner')); // can't upgrade the role
+    await assertSucceeds(join('newbie'));
+    await assertFails(join('second')); // already used
+  });
+
+  it('only owners create invites; codes cannot be listed', async () => {
+    const inv = {
+      buildingId: B, buildingName: 'Test Tower', role: 'stakeholder', note: '', createdBy: 'fin',
+      createdByName: 'fin', createdAt: serverTimestamp(), expiresAt: later, usedBy: null, usedAt: null,
+    };
+    await assertFails(setDoc(doc(as('fin'), 'invites', 'ZZZZZZZZZZ'), inv));
+    await assertSucceeds(setDoc(doc(as('owner'), 'invites', 'YYYYYYYYYY'), { ...inv, createdBy: 'owner' }));
+  });
+});

@@ -11,3 +11,8 @@ build/
 # Firebase config generated per developer machine
 android/app/google-services.json
 ios/Runner/GoogleService-Info.plist
+
+# rules tests
+rules_test/node_modules/
+firebase-debug.log
+firestore-debug.log

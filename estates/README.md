@@ -27,6 +27,21 @@ The sample building matches the design canvas. On the **Members & Audit**
 page, tap a member to see the app as an owner, finance member or
 stakeholder. Nothing is saved in sample mode.
 
+## Test the security rules
+
+All the security is in `firestore.rules`. The suite in `rules_test/` checks
+it against the local Firestore emulator: roles, write-once payments, audit
+entries, approvals, closed months and one-time invites. It needs Java and
+Node, and never touches a real project.
+
+```bash
+cd estates/rules_test
+npm install
+npm test
+```
+
+Run it after every change to `firestore.rules`, before deploying.
+
 ## Rules the code keeps
 
 | Rule | Where |
