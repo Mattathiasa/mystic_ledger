@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../domain/ethiopian_calendar.dart';
 import '../domain/tax_rules.dart';
 import '../models/building.dart';
 import '../models/money.dart';
@@ -24,7 +25,7 @@ class TaxScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(24, 28, 24, 40),
       children: [
         PageHeader(
-          eyebrow: 'Fiscal year from ${shortDate(fy)} ${fy.year} · ETB',
+          eyebrow: 'Fiscal year from ${EthiopianDate.fromGregorian(fy)} (${shortDate(fy)} ${fy.year}) · ETB',
           title: 'The Tax Chamber',
         ),
         const SizedBox(height: 18),

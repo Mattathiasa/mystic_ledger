@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../domain/ethiopian_calendar.dart';
 import '../domain/ledger_math.dart';
 import '../models/audit_entry.dart';
 import '../models/building.dart';
@@ -28,7 +29,8 @@ class OverviewScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(24, 28, 24, 40),
       children: [
         PageHeader(
-          eyebrow: 'Current observations · ${monthName(today.month)} ${today.year} · ETB',
+          eyebrow: 'Current observations · ${monthName(today.month)} ${today.year} · '
+              '${EthiopianDate.fromGregorian(today)} · ETB',
           title: 'The Building Ledger',
           actions: [
             if (s.role.canWrite)

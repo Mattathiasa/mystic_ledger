@@ -1,4 +1,5 @@
 import '../models/building.dart';
+import 'ethiopian_calendar.dart';
 import '../models/money.dart';
 
 /// One slice of a progressive schedule. [upTo] is inclusive, in santim;
@@ -21,8 +22,8 @@ class TaxRules {
   final BasisPoints companyRentalRate;
   final BasisPoints vatRate;
 
-  /// First day of the fiscal year (Ethiopian FY starts Hamle 1, around 8 July
-  /// in the Gregorian calendar — confirm the exact date each year).
+  /// First day of the fiscal year in the Gregorian calendar, for reference.
+  /// [fiscalYearStart] computes Hamle 1 exactly instead.
   final int fiscalYearStartMonth;
   final int fiscalYearStartDay;
 
@@ -71,13 +72,10 @@ class TaxRules {
   Santim companyRentalTax(Santim annualTaxable) =>
       annualTaxable <= 0 ? 0 : Money.percentOf(annualTaxable, companyRentalRate);
 
-  /// Start of the fiscal year that contains [day].
-  DateTime fiscalYearStart(DateTime day) {
-    final thisYear = DateTime(day.year, fiscalYearStartMonth, fiscalYearStartDay);
-    return day.isBefore(thisYear)
-        ? DateTime(day.year - 1, fiscalYearStartMonth, fiscalYearStartDay)
-        : thisYear;
-  }
+  /// Start of the fiscal year that contains [day]: Hamle 1 in the Ethiopian
+  /// calendar, computed exactly (it is 8 July in recent years). The
+  /// month/day fields above are kept for display and older callers.
+  DateTime fiscalYearStart(DateTime day) => ethiopianFiscalYearStart(day);
 }
 
 class OwnerTax {
