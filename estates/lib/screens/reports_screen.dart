@@ -47,7 +47,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
       padding: const EdgeInsets.fromLTRB(24, 28, 24, 40),
       children: [
         PageHeader(
-          eyebrow: 'Monthly statement · from ${EthiopianDate.fromGregorian(m)}',
+          eyebrow: 'Monthly statement · from ${EthiopianDate.fromGregorian(m)}'
+              '${s.isClosed(DateTime(m.year, m.month + 1, 0)) ? ' · closed — figures are final' : ''}',
           title: 'Reports',
           actions: [
             IconButton(

@@ -334,10 +334,12 @@ class RecordPaymentSheetState extends State<RecordPaymentSheet> {
             const SizedBox(height: 10),
             TextButton.icon(
               onPressed: () async {
+                final closed = s.closedThrough;
+                final first = closed == null ? DateTime(2020) : DateTime(closed.year, closed.month, closed.day + 1);
                 final d = await showDatePicker(
                   context: context,
-                  initialDate: receivedOn,
-                  firstDate: DateTime(2020),
+                  initialDate: receivedOn.isBefore(first) ? first : receivedOn,
+                  firstDate: first,
                   lastDate: DateTime.now(),
                 );
                 if (d != null) setState(() => receivedOn = d);

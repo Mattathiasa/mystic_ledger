@@ -284,6 +284,15 @@ class FirestoreEstatesRepository implements EstatesRepository {
   }
 
   @override
+  Future<void> setClosedThrough(DateTime? lastDay, {required String summary}) async {
+    final batch = _db.batch()
+      ..update(_building, {'closedThrough': lastDay})
+      ..set(_col('audit').doc('close_${DateTime.now().millisecondsSinceEpoch}'),
+          _audit(AuditKind.setting, summary, 'buildings/$buildingId'));
+    await batch.commit();
+  }
+
+  @override
   Future<void> updateOwnership(OwnershipType type, List<CoOwner> coOwners) async {
     final batch = _db.batch();
     batch.update(_building, {

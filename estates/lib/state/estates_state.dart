@@ -218,6 +218,7 @@ class EstatesState extends ChangeNotifier {
 
   Future<int> issueInvoices(int year, int month, String periodLabel) async {
     _require(role.canWrite);
+    _requireOpen(DateTime(year, month + 1, 0), 'invoices for this month');
     final list = invoicesToIssue(year, month);
     await repo.issueInvoices(list, summary: 'issued ${list.length} rent invoices for $periodLabel');
     return list.length;
@@ -235,6 +236,7 @@ class EstatesState extends ChangeNotifier {
     required DateTime receivedOn,
   }) {
     _require(role.canWrite);
+    _requireOpen(receivedOn, 'a payment');
     final open = owingFor(unitId);
     if (open.isEmpty) throw ArgumentError('This unit owes nothing');
     final allocations = allocateOldestFirst(open, amount);
@@ -280,6 +282,7 @@ class EstatesState extends ChangeNotifier {
     int? floor,
   }) {
     _require(role.canWrite);
+    _requireOpen(spentOn, 'an expense');
     final b = building!;
     final needsApproval = role != MemberRole.owner && amount >= b.approvalThreshold;
     return repo.addExpense(Expense(
@@ -300,6 +303,7 @@ class EstatesState extends ChangeNotifier {
 
   Future<void> decideExpense(Expense e, {required bool approve}) {
     _require(role.canApprove);
+    _requireOpen(e.spentOn, 'a decision on this expense');
     return repo.decideExpense(e, approve: approve);
   }
 
@@ -462,6 +466,45 @@ class EstatesState extends ChangeNotifier {
       throw StateError('A building needs at least one owner');
     }
     return repo.removeMember(member);
+  }
+
+  // ── Closing months ──────────────────────────────────────────────────────
+
+  DateTime? get closedThrough => building?.closedThrough;
+
+  bool isClosed(DateTime day) => building?.isClosed(day) ?? false;
+
+  /// Closes every month up to and including [year]/[month]. Only months
+  /// that have ended can be closed.
+  Future<void> closeMonth(int year, int month) {
+    _require(role.canManage);
+    final lastDay = DateTime(year, month + 1, 0);
+    if (!lastDay.isBefore(DateTime(today.year, today.month, today.day))) {
+      throw ArgumentError('${monthName3(month)} $year has not ended yet');
+    }
+    final pending = expenses.where((e) => e.status == ExpenseStatus.pending && !e.spentOn.isAfter(lastDay)).length;
+    if (pending > 0) {
+      throw ArgumentError('Decide the $pending pending expense${pending == 1 ? '' : 's'} in or before ${monthName3(month)} first');
+    }
+    return repo.setClosedThrough(lastDay, summary: 'closed the books through ${monthName3(month)} $year');
+  }
+
+  /// Reopens the latest closed month (one at a time, so it is deliberate).
+  Future<void> reopenLastMonth() {
+    _require(role.canManage);
+    final c = closedThrough;
+    if (c == null) return Future.value();
+    // Earlier months stay closed; only the latest one opens.
+    final previous = DateTime(c.year, c.month, 0);
+    return repo.setClosedThrough(previous, summary: 'reopened ${monthName3(c.month)} ${c.year}');
+  }
+
+  void _requireOpen(DateTime day, String what) {
+    final c = closedThrough;
+    if (c != null && isClosed(day)) {
+      throw ArgumentError('The books are closed through ${monthName3(c.month)} ${c.day}, ${c.year} — '
+          'an owner must reopen that month before $what dated ${monthName3(day.month)} ${day.day} can be recorded.');
+    }
   }
 
   void _require(bool allowed) {

@@ -51,6 +51,9 @@ abstract class EstatesRepository {
 
   Future<void> updateOwnership(OwnershipType type, List<CoOwner> coOwners);
 
+  /// Closes the books through [lastDay] (null reopens everything).
+  Future<void> setClosedThrough(DateTime? lastDay, {required String summary});
+
   // ── Units and leases (owner/finance) ────────────────────────────────────
 
   Future<void> saveUnit(Unit unit, {required String summary});

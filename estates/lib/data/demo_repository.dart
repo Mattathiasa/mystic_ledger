@@ -144,6 +144,13 @@ class DemoEstatesRepository implements EstatesRepository {
   }
 
   @override
+  Future<void> setClosedThrough(DateTime? lastDay, {required String summary}) async {
+    final b = _building.items.first;
+    _building.put([lastDay == null ? b.copyWith(reopenAll: true) : b.copyWith(closedThrough: lastDay)]);
+    _log(AuditKind.setting, summary, 'buildings/demo');
+  }
+
+  @override
   Future<void> updateOwnership(OwnershipType type, List<CoOwner> coOwners) async {
     _building.put([_building.items.first.copyWith(ownership: type, coOwners: coOwners)]);
     _log(AuditKind.setting, 'set ownership to ${type.name}', 'buildings/demo');

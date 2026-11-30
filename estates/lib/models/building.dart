@@ -36,6 +36,16 @@ class Building {
   final Santim approvalThreshold;
   final String createdBy;
 
+  /// Last day of the latest closed month, or null. Nothing dated on or before
+  /// it can be added or changed (the rules enforce it), so reported figures
+  /// stay put.
+  final DateTime? closedThrough;
+
+  bool isClosed(DateTime day) {
+    final c = closedThrough;
+    return c != null && !dateOnly(day).isAfter(dateOnly(c));
+  }
+
   const Building({
     required this.id,
     required this.name,
@@ -46,12 +56,19 @@ class Building {
     required this.vatRegistered,
     required this.approvalThreshold,
     required this.createdBy,
+    this.closedThrough,
   });
 
   bool get coOwnerSharesValid =>
       coOwners.fold<int>(0, (s, o) => s + o.shareBps) == 10000;
 
-  Building copyWith({OwnershipType? ownership, List<CoOwner>? coOwners}) => Building(
+  Building copyWith({
+    OwnershipType? ownership,
+    List<CoOwner>? coOwners,
+    DateTime? closedThrough,
+    bool reopenAll = false,
+  }) =>
+      Building(
         id: id,
         name: name,
         city: city,
@@ -61,6 +78,7 @@ class Building {
         vatRegistered: vatRegistered,
         approvalThreshold: approvalThreshold,
         createdBy: createdBy,
+        closedThrough: reopenAll ? null : (closedThrough ?? this.closedThrough),
       );
 
   Map<String, Object?> toMap() => {
@@ -72,6 +90,7 @@ class Building {
         'vatRegistered': vatRegistered,
         'approvalThreshold': approvalThreshold,
         'createdBy': createdBy,
+        'closedThrough': closedThrough,
       };
 
   factory Building.fromMap(String id, Map<String, Object?> m) => Building(
@@ -86,5 +105,6 @@ class Building {
         vatRegistered: m['vatRegistered'] == true,
         approvalThreshold: readInt(m['approvalThreshold']),
         createdBy: readString(m['createdBy']),
+        closedThrough: readDateOrNull(m['closedThrough']),
       );
 }

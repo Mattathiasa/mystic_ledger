@@ -36,6 +36,11 @@ service cloud.firestore {
       function canWrite() { return isMember() && role() in ['owner', 'finance']; }
       function isOwner() { return isMember() && role() == 'owner'; }
       function invitePath(code) { return /databases/$(database)/documents/invites/$(code); }
+      // Last closed day; entries dated on or before it are refused.
+      function closedThrough() {
+        let bd = get(/databases/$(database)/documents/buildings/$(b)).data;
+        return ('closedThrough' in bd && bd.closedThrough != null) ? bd.closedThrough : timestamp.date(2000, 1, 1);
+      }
       function threshold() { return get(/databases/$(database)/documents/buildings/$(b)).data.approvalThreshold; }
 
       // ── The building itself ──────────────────────────────────────────────
@@ -114,6 +119,7 @@ service cloud.firestore {
           && data().vat is int && data().vat >= 0
           && data().year is int && data().month is int && data().month >= 1 && data().month <= 12
           && data().voided == false
+          && data().dueDate is timestamp && data().dueDate > closedThrough()
           && (
             // Monthly rent: <leaseId>_<yyyymm>, so a month can't be invoiced twice.
             ((!('kind' in data()) || data().kind == 'rent')
@@ -125,6 +131,7 @@ service cloud.firestore {
           && getAfter(auditPath(data().issueAuditId)).data.kind == 'invoice'
           && getAfter(auditPath(data().issueAuditId)).data.at == request.time;
         allow update: if canWrite()
+          && resource.data.dueDate > closedThrough()
           && data().diff(resource.data).affectedKeys().hasOnly(['voided'])
           && resource.data.voided == false && data().voided == true;
         allow delete: if false;
@@ -139,6 +146,7 @@ service cloud.firestore {
           && data().allocations is map
           && data().method in ['bank', 'telebirr', 'cash', 'cheque']
           && data().receivedOn is timestamp
+          && data().receivedOn > closedThrough()
           && data().recordedBy == request.auth.uid
           && data().recordedAt == request.time
           && optString('reference', 100) && optString('note', 500)
@@ -154,6 +162,7 @@ service cloud.firestore {
           && data().inputVat is int && data().inputVat >= 0 && data().inputVat < data().amount
           && isShortString(data().title)
           && data().spentOn is timestamp
+          && data().spentOn > closedThrough()
           && data().createdBy == request.auth.uid
           && data().createdAt == request.time
           && (
@@ -165,6 +174,7 @@ service cloud.firestore {
         // Only the decision fields change, only once, only by an owner.
         allow update: if isOwner()
           && resource.data.status == 'pending'
+          && resource.data.spentOn > closedThrough()
           && data().status in ['approved', 'rejected']
           && data().diff(resource.data).affectedKeys()
                .hasOnly(['status', 'decidedBy', 'decidedByName', 'decidedAt'])
