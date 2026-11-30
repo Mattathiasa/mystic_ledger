@@ -116,7 +116,8 @@ cached for a week.
 | 3 · Units & leases, move-outs, opening balances, CSV import | done |
 | 4 · Collections: month-start invoice prompt, pay several months at once, fill a payment from a bank SMS, reminders and receipts via SMS/WhatsApp | done |
 | 5 · Reports & CSV exports, closing months, accountant's deadlines, Ethiopian calendar, Admin page with editable tax rates | done (rates & dates still need the accountant's sign-off) |
-| 6 · Release: Amharic UI, dark mode, offline, pagination, App Check, hosting, Play Store | next |
+| 6a · Offline use, web hosting config, security-rules test suite | done |
+| 6b · Amharic UI, dark mode, App Check, Play Store build | after the first successful `flutter analyze` / `flutter test` / `npm test` |
 
 ## Admin page (owners)
 
