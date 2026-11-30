@@ -59,7 +59,16 @@ service cloud.firestore {
       allow update: if isOwner()
         && !data().diff(resource.data).affectedKeys().hasAny(['createdBy'])
         && data().ownership in ['unset', 'company', 'individuals']
-        && data().coOwners is list;
+        && data().coOwners is list
+        && isShortString(data().name)
+        && data().vatRegistered is bool
+        && data().approvalThreshold is int && data().approvalThreshold >= 0
+        && (!('taxRules' in data()) || data().taxRules == null
+            || (data().taxRules.companyRentalRate is int && data().taxRules.companyRentalRate >= 0
+                && data().taxRules.companyRentalRate <= 10000
+                && data().taxRules.vatRate is int && data().taxRules.vatRate >= 0 && data().taxRules.vatRate <= 10000
+                && data().taxRules.brackets is list && data().taxRules.brackets.size() > 0
+                && data().taxRules.brackets.size() <= 20));
       allow delete: if false;
 
       // ── Members ──────────────────────────────────────────────────────────

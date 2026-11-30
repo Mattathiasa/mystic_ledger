@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../domain/tax_rules.dart';
 import '../models/audit_entry.dart';
 import '../models/building.dart';
 import '../models/expense.dart';
@@ -280,6 +281,32 @@ class FirestoreEstatesRepository implements EstatesRepository {
         _col('audit').doc('remove_${member.uid}_${DateTime.now().millisecondsSinceEpoch}'),
         _audit(AuditKind.member, 'removed ${member.name} (${member.role.label})', 'members/${member.uid}'),
       );
+    await batch.commit();
+  }
+
+  @override
+  Future<void> updateSettings({
+    String? name,
+    String? city,
+    bool? vatRegistered,
+    Santim? approvalThreshold,
+    TaxRules? taxRules,
+    bool resetTaxRules = false,
+    required String summary,
+  }) async {
+    final changes = <String, Object?>{
+      if (name != null) 'name': name,
+      if (city != null) 'city': city,
+      if (vatRegistered != null) 'vatRegistered': vatRegistered,
+      if (approvalThreshold != null) 'approvalThreshold': approvalThreshold,
+      if (taxRules != null) 'taxRules': taxRules.toMap(),
+      if (resetTaxRules) 'taxRules': null,
+    };
+    if (changes.isEmpty) return;
+    final batch = _db.batch()
+      ..update(_building, changes)
+      ..set(_col('audit').doc('settings_${DateTime.now().millisecondsSinceEpoch}'),
+          _audit(AuditKind.setting, summary, 'buildings/$buildingId'));
     await batch.commit();
   }
 

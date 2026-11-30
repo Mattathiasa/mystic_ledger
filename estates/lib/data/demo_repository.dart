@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../domain/invoice_generator.dart';
+import '../domain/tax_rules.dart';
 import '../models/audit_entry.dart';
 import '../models/building.dart';
 import '../models/expense.dart';
@@ -141,6 +142,29 @@ class DemoEstatesRepository implements EstatesRepository {
       '${approve ? 'approved' : 'rejected'} "${expense.title}" −${Money.format(expense.amount)}',
       'expenses/${expense.id}',
     );
+  }
+
+  @override
+  Future<void> updateSettings({
+    String? name,
+    String? city,
+    bool? vatRegistered,
+    Santim? approvalThreshold,
+    TaxRules? taxRules,
+    bool resetTaxRules = false,
+    required String summary,
+  }) async {
+    _building.put([
+      _building.items.first.copyWith(
+        name: name,
+        city: city,
+        vatRegistered: vatRegistered,
+        approvalThreshold: approvalThreshold,
+        taxRules: taxRules,
+        defaultTaxRules: resetTaxRules,
+      ),
+    ]);
+    _log(AuditKind.setting, summary, 'buildings/demo');
   }
 
   @override

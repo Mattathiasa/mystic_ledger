@@ -114,4 +114,33 @@ void main() {
       expect(Money.parse('-5'), isNull);
     });
   });
+
+  group('configurable rates', () {
+    test('round-trips through a map', () {
+      final back = TaxRules.fromMap(rules.toMap());
+      expect(back.sameRatesAs(rules), isTrue);
+      expect(back.individualRentalTax(Money.birr(7930000)), Money.birr(2750900));
+    });
+
+    test('the built-in rates are coherent', () {
+      expect(rules.problem, isNull);
+    });
+
+    test('incoherent rates are refused with a reason', () {
+      expect(rules.copyWith(vatRate: 12000).problem, contains('VAT'));
+      expect(
+        rules.copyWith(individualRentalBrackets: const [Bracket(2400000, 0), Bracket(1000000, 1500), Bracket(null, 3500)]).problem,
+        contains('Bracket 2'),
+      );
+      expect(rules.copyWith(individualRentalBrackets: const [Bracket(2400000, 0)]).problem, contains('open-ended'));
+    });
+
+    test('a building with custom rates uses them', () {
+      final custom = rules.copyWith(companyRentalRate: 2500);
+      final b = _building(OwnershipType.company).copyWith(taxRules: custom);
+      expect(b.effectiveTaxRules.companyRentalRate, 2500);
+      expect(b.copyWith(defaultTaxRules: true).effectiveTaxRules.companyRentalRate, 3000);
+      expect(Building.fromMap('b', b.toMap()).effectiveTaxRules.companyRentalRate, 2500);
+    });
+  });
 }

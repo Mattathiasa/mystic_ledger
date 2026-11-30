@@ -26,7 +26,7 @@ import '../models/unit.dart';
 /// show (balances, statuses, summaries) in one place, so two screens can
 /// never disagree about a number.
 class EstatesState extends ChangeNotifier {
-  EstatesState(this.repo, {this.rules = TaxRules.ethiopia2025, DateTime Function()? clock})
+  EstatesState(this.repo, {DateTime Function()? clock})
       : _clock = clock ?? DateTime.now {
     _subs.addAll([
       repo.watchBuilding().listen((v) => _set(() => building = v), onError: _fail),
@@ -51,7 +51,8 @@ class EstatesState extends ChangeNotifier {
   }
 
   final EstatesRepository repo;
-  final TaxRules rules;
+  /// The building's rates (set in Admin), or the built-in defaults.
+  TaxRules get rules => building?.effectiveTaxRules ?? TaxRules.ethiopia2025;
   final DateTime Function() _clock;
   final List<StreamSubscription<Object?>> _subs = [];
 
@@ -466,6 +467,49 @@ class EstatesState extends ChangeNotifier {
       throw StateError('A building needs at least one owner');
     }
     return repo.removeMember(member);
+  }
+
+  // ── Admin settings ──────────────────────────────────────────────────────
+
+  Future<void> updateBuildingDetails({
+    required String name,
+    required String city,
+    required bool vatRegistered,
+    required Santim approvalThreshold,
+  }) {
+    _require(role.canManage);
+    final b = building!;
+    if (name.trim().isEmpty) throw ArgumentError('The building needs a name.');
+    if (approvalThreshold < 0) throw ArgumentError('The approval limit cannot be negative.');
+    final changed = <String>[
+      if (name.trim() != b.name) 'name',
+      if (city.trim() != b.city) 'city',
+      if (vatRegistered != b.vatRegistered) vatRegistered ? 'VAT registration on' : 'VAT registration off',
+      if (approvalThreshold != b.approvalThreshold) 'approval limit ${Money.format(approvalThreshold)}',
+    ];
+    if (changed.isEmpty) return Future.value();
+    return repo.updateSettings(
+      name: name.trim(),
+      city: city.trim(),
+      vatRegistered: vatRegistered,
+      approvalThreshold: approvalThreshold,
+      summary: 'changed building settings: ${changed.join(', ')}',
+    );
+  }
+
+  /// Saves custom rates, or (null) returns to the built-in law.
+  Future<void> setTaxRules(TaxRules? next) {
+    _require(role.canManage);
+    if (next == null) {
+      return repo.updateSettings(resetTaxRules: true, summary: 'reset tax rates to ${TaxRules.ethiopia2025.label}');
+    }
+    final problem = next.problem;
+    if (problem != null) throw ArgumentError(problem);
+    return repo.updateSettings(
+      taxRules: next.copyWith(label: next.label.trim().isEmpty ? 'Custom rates' : next.label.trim()),
+      summary: 'changed tax rates: company ${next.companyRentalRate / 100}%, VAT ${next.vatRate / 100}%, '
+          '${next.individualRentalBrackets.length} individual brackets',
+    );
   }
 
   // ── Closing months ──────────────────────────────────────────────────────

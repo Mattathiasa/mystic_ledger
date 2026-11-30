@@ -1,0 +1,497 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../domain/ethiopian_calendar.dart';
+import '../domain/tax_rules.dart';
+import '../models/building.dart';
+import '../models/money.dart';
+import '../state/estates_state.dart';
+import '../theme/estates_theme.dart';
+import '../widgets/grimoire_widgets.dart';
+import 'shell.dart';
+import 'tax_screen.dart';
+
+/// Every building setting in one place. Owners edit; everyone else sees the
+/// same settings read-only, so stakeholders know which rules the numbers
+/// follow.
+class AdminScreen extends StatelessWidget {
+  const AdminScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<EstatesState>();
+    final b = s.building;
+    if (b == null) return const Center(child: CircularProgressIndicator());
+    final canEdit = s.role.canManage;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(24, 28, 24, 40),
+      children: [
+        PageHeader(
+          eyebrow: canEdit ? 'Owner settings' : 'Settings · read-only for your role',
+          title: 'Admin',
+        ),
+        const SizedBox(height: 20),
+        ResponsiveGrid(minItemWidth: 380, children: [
+          _BuildingSection(key: ValueKey('b${b.name}${b.city}${b.vatRegistered}${b.approvalThreshold}'), building: b, canEdit: canEdit),
+          _BooksSection(state: s, canEdit: canEdit),
+        ]),
+        const SizedBox(height: 20),
+        _TaxRatesSection(key: ValueKey(b.taxRules?.toMap().toString() ?? 'default'), state: s, canEdit: canEdit),
+        const SizedBox(height: 20),
+        ResponsiveGrid(minItemWidth: 380, children: [
+          _OwnershipSection(state: s, canEdit: canEdit),
+          Slip(
+            color: Grimoire.slip,
+            padding: const EdgeInsets.all(24),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Members', style: Grimoire.display(22)),
+              const SizedBox(height: 6),
+              Text('${s.members.length} members · '
+                  '${s.members.where((m) => m.role.name == 'owner').length} owners'),
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: () => EstatesShell.goTo(context, 'Members & Audit'),
+                child: const Text('INVITE & MANAGE MEMBERS'),
+              ),
+            ]),
+          ),
+        ]),
+      ],
+    );
+  }
+}
+
+Widget _sectionTitle(String title, String subtitle) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: Grimoire.display(22)),
+        Text(subtitle.toUpperCase(), style: Grimoire.label(size: 9)),
+        const SizedBox(height: 14),
+      ],
+    );
+
+// ── Building ────────────────────────────────────────────────────────────────
+
+class _BuildingSection extends StatefulWidget {
+  const _BuildingSection({super.key, required this.building, required this.canEdit});
+  final Building building;
+  final bool canEdit;
+
+  @override
+  State<_BuildingSection> createState() => _BuildingSectionState();
+}
+
+class _BuildingSectionState extends State<_BuildingSection> {
+  late final _name = TextEditingController(text: widget.building.name);
+  late final _city = TextEditingController(text: widget.building.city);
+  late final _threshold = TextEditingController(text: Money.format(widget.building.approvalThreshold));
+  late bool _vat = widget.building.vatRegistered;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _city.dispose();
+    _threshold.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final s = context.read<EstatesState>();
+    final threshold = _threshold.text.trim() == '0' ? 0 : Money.parse(_threshold.text);
+    if (threshold == null) {
+      showResult(context, 'The approval limit must be an amount.');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await s.updateBuildingDetails(name: _name.text, city: _city.text, vatRegistered: _vat, approvalThreshold: threshold);
+      if (mounted) showResult(context, 'Building settings saved');
+    } catch (e) {
+      if (mounted) showResult(context, e is ArgumentError ? '${e.message}' : '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final on = widget.canEdit;
+    return Slip(
+      padding: const EdgeInsets.all(24),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _sectionTitle('The Building', 'Name, VAT and approvals'),
+        TextField(controller: _name, enabled: on, decoration: const InputDecoration(labelText: 'BUILDING NAME')),
+        const SizedBox(height: 10),
+        TextField(controller: _city, enabled: on, decoration: const InputDecoration(labelText: 'CITY')),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: _vat,
+          onChanged: on ? (v) => setState(() => _vat = v) : null,
+          title: const Text('The owner is VAT-registered'),
+          subtitle: const Text('When off, no invoice carries VAT. Applies to invoices issued from now on.'),
+        ),
+        TextField(
+          controller: _threshold,
+          enabled: on,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(
+            labelText: 'EXPENSES NEEDING OWNER APPROVAL FROM (ETB)',
+            helperText: '0 means every expense from finance needs approval',
+          ),
+        ),
+        if (on) ...[
+          const SizedBox(height: 14),
+          FilledButton(onPressed: _busy ? null : _save, child: Text(_busy ? 'SAVING…' : 'SAVE')),
+        ],
+      ]),
+    );
+  }
+}
+
+// ── Books (closing months) ──────────────────────────────────────────────────
+
+class _BooksSection extends StatelessWidget {
+  const _BooksSection({required this.state, required this.canEdit});
+  final EstatesState state;
+  final bool canEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = state;
+    final c = s.closedThrough;
+    final today = s.today;
+    // The next month that could be closed: the one after the closed month,
+    // as long as it has ended.
+    final candidate = c == null ? DateTime(today.year, today.month - 1, 1) : DateTime(c.year, c.month + 1, 1);
+    final candidateEnded = DateTime(candidate.year, candidate.month + 1, 0).isBefore(DateTime(today.year, today.month, today.day));
+
+    Future<void> run(Future<void> Function() action, String done) async {
+      try {
+        await action();
+        if (context.mounted) showResult(context, done);
+      } catch (e) {
+        if (context.mounted) showResult(context, e is ArgumentError ? '${e.message}' : '$e');
+      }
+    }
+
+    return Slip(
+      color: Grimoire.slip,
+      padding: const EdgeInsets.all(24),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _sectionTitle('The Books', 'Closing finished months'),
+        Text(
+          c == null
+              ? 'No month is closed. Every entry can still be added or reversed in any month.'
+              : 'Closed through ${monthName(c.month)} ${c.day}, ${c.year} '
+                  '(${EthiopianDate.fromGregorian(c)}). Nothing dated on or before it can be added or changed.',
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Close a month once the accountant has its figures. It keeps reports from shifting after they were shared.',
+          style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Grimoire.inkSoft),
+        ),
+        if (canEdit) ...[
+          const SizedBox(height: 14),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            FilledButton(
+              onPressed: candidateEnded
+                  ? () async {
+                      final ok = await _confirm(context, 'Close ${monthName(candidate.month)} ${candidate.year}?',
+                          'Payments, expenses and invoices dated in it (and before) will be locked.');
+                      if (ok) {
+                        await run(() => s.closeMonth(candidate.year, candidate.month),
+                            '${monthName(candidate.month)} closed');
+                      }
+                    }
+                  : null,
+              child: Text('CLOSE ${monthName(candidate.month).toUpperCase()} ${candidate.year}'),
+            ),
+            if (c != null)
+              OutlinedButton(
+                onPressed: () async {
+                  final ok = await _confirm(context, 'Reopen ${monthName(c.month)} ${c.year}?',
+                      'Entries in that month can be changed again. The reopening is written to the audit scroll.');
+                  if (ok) await run(s.reopenLastMonth, '${monthName(c.month)} reopened');
+                },
+                child: Text('REOPEN ${monthName(c.month).toUpperCase()}'),
+              ),
+          ]),
+        ],
+      ]),
+    );
+  }
+}
+
+Future<bool> _confirm(BuildContext context, String title, String body) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('CONFIRM')),
+        ],
+      ),
+    ) ==
+    true;
+
+// ── Tax rates ───────────────────────────────────────────────────────────────
+
+class _BracketRow {
+  _BracketRow(Bracket b)
+      : upTo = TextEditingController(text: b.upTo == null ? '' : Money.format(b.upTo!)),
+        rate = TextEditingController(text: _pct(b.rate));
+  final TextEditingController upTo, rate;
+  void dispose() {
+    upTo.dispose();
+    rate.dispose();
+  }
+}
+
+String _pct(int bps) => bps % 100 == 0 ? '${bps ~/ 100}' : (bps / 100).toString();
+
+int? _bps(String text) {
+  final v = double.tryParse(text.replaceAll('%', '').trim());
+  return v == null ? null : (v * 100).round();
+}
+
+class _TaxRatesSection extends StatefulWidget {
+  const _TaxRatesSection({super.key, required this.state, required this.canEdit});
+  final EstatesState state;
+  final bool canEdit;
+
+  @override
+  State<_TaxRatesSection> createState() => _TaxRatesSectionState();
+}
+
+class _TaxRatesSectionState extends State<_TaxRatesSection> {
+  late TaxRules _start = widget.state.rules;
+  late final _label = TextEditingController(text: _start.label);
+  late final _company = TextEditingController(text: _pct(_start.companyRentalRate));
+  late final _vat = TextEditingController(text: _pct(_start.vatRate));
+  late final List<_BracketRow> _rows = [for (final b in _start.individualRentalBrackets) _BracketRow(b)];
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _label.dispose();
+    _company.dispose();
+    _vat.dispose();
+    for (final r in _rows) {
+      r.dispose();
+    }
+    super.dispose();
+  }
+
+  TaxRules? _read() {
+    final company = _bps(_company.text), vat = _bps(_vat.text);
+    if (company == null || vat == null) {
+      setState(() => _error = 'Rates must be numbers, e.g. 30 or 15.');
+      return null;
+    }
+    final brackets = <Bracket>[];
+    for (var i = 0; i < _rows.length; i++) {
+      final r = _rows[i];
+      final rate = _bps(r.rate.text);
+      final last = i == _rows.length - 1;
+      final up = last ? null : Money.parse(r.upTo.text);
+      if (rate == null || (!last && up == null)) {
+        setState(() => _error = 'Bracket ${i + 1}: fill in the amount and the rate.');
+        return null;
+      }
+      brackets.add(Bracket(up, rate));
+    }
+    return _start.copyWith(label: _label.text, companyRentalRate: company, vatRate: vat, individualRentalBrackets: brackets);
+  }
+
+  Future<void> _save() async {
+    final next = _read();
+    if (next == null) return;
+    final problem = next.problem;
+    if (problem != null) {
+      setState(() => _error = problem);
+      return;
+    }
+    final ok = await _confirm(context, 'Use these tax rates?',
+        'Every estimate in the Tax Center will be recalculated with them. VAT on invoices already issued does not change.');
+    if (!ok || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.state.setTaxRules(next);
+      if (mounted) showResult(context, 'Tax rates saved');
+    } catch (e) {
+      if (mounted) setState(() => _error = e is ArgumentError ? '${e.message}' : '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final on = widget.canEdit;
+    final isDefault = widget.state.building?.taxRules == null;
+    Widget pctField(TextEditingController c, String label) => SizedBox(
+          width: 150,
+          child: TextField(
+            controller: c,
+            enabled: on,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: label, suffixText: '%'),
+          ),
+        );
+
+    return Slip(
+      padding: const EdgeInsets.all(24),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _sectionTitle('Tax Rates', isDefault ? 'Built-in: ${TaxRules.ethiopia2025.label}' : 'Custom rates set by an owner'),
+        const Text(
+          'Change these only when the law changes or your accountant says so. Every change is written to the audit scroll.',
+          style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Grimoire.inkSoft),
+        ),
+        const SizedBox(height: 14),
+        Wrap(spacing: 12, runSpacing: 12, children: [
+          SizedBox(
+            width: 320,
+            child: TextField(controller: _label, enabled: on, decoration: const InputDecoration(labelText: 'NAME / LAW REFERENCE')),
+          ),
+          pctField(_company, 'COMPANY RATE'),
+          pctField(_vat, 'VAT RATE'),
+        ]),
+        const SizedBox(height: 18),
+        Text('INDIVIDUAL BRACKETS (ANNUAL, PER CO-OWNER)', style: Grimoire.label()),
+        const SizedBox(height: 8),
+        for (var i = 0; i < _rows.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(children: [
+              SizedBox(
+                width: 110,
+                child: Text(
+                  i == 0 ? 'From 0' : 'Above ${_rows[i - 1].upTo.text.isEmpty ? '…' : _rows[i - 1].upTo.text}',
+                  style: Grimoire.figure(13, weight: FontWeight.w500),
+                ),
+              ),
+              Expanded(
+                child: i == _rows.length - 1
+                    ? Text('and above', style: Grimoire.label(size: 10))
+                    : TextField(
+                        controller: _rows[i].upTo,
+                        enabled: on,
+                        keyboardType: TextInputType.number,
+                        onChanged: (_) => setState(() {}),
+                        decoration: const InputDecoration(labelText: 'UP TO (ETB)'),
+                      ),
+              ),
+              const SizedBox(width: 10),
+              pctField(_rows[i].rate, 'RATE'),
+              if (on && _rows.length > 1)
+                IconButton(
+                  tooltip: 'Remove bracket',
+                  icon: const Icon(Icons.close),
+                  onPressed: () => setState(() => _rows.removeAt(i).dispose()),
+                ),
+            ]),
+          ),
+        if (on)
+          TextButton(
+            onPressed: () => setState(() => _rows.insert(_rows.length - 1, _BracketRow(const Bracket(0, 0)))),
+            child: const Text('+ ADD BRACKET'),
+          ),
+        if (_error != null) ...[
+          const SizedBox(height: 8),
+          Text(_error!, style: const TextStyle(color: Grimoire.oxblood, fontWeight: FontWeight.w600)),
+        ],
+        if (on) ...[
+          const SizedBox(height: 12),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            FilledButton(onPressed: _busy ? null : _save, child: Text(_busy ? 'SAVING…' : 'SAVE RATES')),
+            if (!isDefault)
+              OutlinedButton(
+                onPressed: _busy
+                    ? null
+                    : () async {
+                        final ok = await _confirm(context, 'Go back to the built-in rates?',
+                            '${TaxRules.ethiopia2025.label}. Your custom rates will be replaced.');
+                        if (!ok) return;
+                        try {
+                          await widget.state.setTaxRules(null);
+                        } catch (e) {
+                          if (context.mounted) showResult(context, '$e');
+                        }
+                      },
+                child: const Text('RESET TO THE LAW'),
+              ),
+          ]),
+        ],
+      ]),
+    );
+  }
+}
+
+// ── Ownership ───────────────────────────────────────────────────────────────
+
+class _OwnershipSection extends StatelessWidget {
+  const _OwnershipSection({required this.state, required this.canEdit});
+  final EstatesState state;
+  final bool canEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = state.building!;
+    Future<void> set(OwnershipType t) async {
+      try {
+        var owners = b.coOwners;
+        if (t == OwnershipType.individuals && !b.coOwnerSharesValid) {
+          final edited = await showCoOwnerEditor(context, b.coOwners);
+          if (edited == null) return;
+          owners = edited;
+        }
+        await state.setOwnership(t, t == OwnershipType.company ? const [] : owners);
+      } catch (e) {
+        if (context.mounted) showResult(context, '$e');
+      }
+    }
+
+    return Slip(
+      padding: const EdgeInsets.all(24),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _sectionTitle('Ownership', 'Decides which rental tax rule applies'),
+        SegmentedButton<OwnershipType>(
+          segments: const [
+            ButtonSegment(value: OwnershipType.company, label: Text('A company')),
+            ButtonSegment(value: OwnershipType.individuals, label: Text('Co-owners')),
+          ],
+          emptySelectionAllowed: true,
+          selected: {if (b.ownership != OwnershipType.unset) b.ownership},
+          onSelectionChanged: canEdit ? (sel) => sel.isEmpty ? null : set(sel.first) : null,
+        ),
+        const SizedBox(height: 12),
+        if (b.ownership == OwnershipType.individuals)
+          for (final o in b.coOwners)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(children: [
+                Expanded(child: Text(o.name)),
+                Text('${(o.shareBps / 100).toStringAsFixed(o.shareBps % 100 == 0 ? 0 : 2)}%', style: Grimoire.figure(13)),
+              ]),
+            ),
+        if (canEdit && b.ownership == OwnershipType.individuals)
+          TextButton(
+            onPressed: () async {
+              final edited = await showCoOwnerEditor(context, b.coOwners);
+              if (edited != null) await state.setOwnership(OwnershipType.individuals, edited);
+            },
+            child: const Text('EDIT CO-OWNERS & SHARES'),
+          ),
+        if (b.ownership == OwnershipType.unset) const Text('Not set yet — the Tax Center shows no estimate until it is.'),
+      ]),
+    );
+  }
+}

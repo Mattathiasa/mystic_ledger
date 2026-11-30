@@ -5,6 +5,7 @@ import '../models/member.dart';
 import '../session/session.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
+import 'admin_screen.dart';
 import 'expenses_screen.dart';
 import 'invoices_screen.dart';
 import 'members_screen.dart';
@@ -28,6 +29,7 @@ final _destinations = <_Dest>[
   _Dest('Tax Center', Icons.account_balance_outlined, () => const TaxScreen()),
   _Dest('Reports', Icons.summarize_outlined, () => const ReportsScreen()),
   _Dest('Members & Audit', Icons.group_outlined, () => const MembersScreen()),
+  _Dest('Admin', Icons.tune_outlined, () => const AdminScreen()),
 ];
 
 /// Navigation shell. Wide screens (stakeholders on a laptop) get the sidebar

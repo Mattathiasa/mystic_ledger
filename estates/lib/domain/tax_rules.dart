@@ -1,6 +1,7 @@
 import '../models/building.dart';
-import 'ethiopian_calendar.dart';
+import '../models/firestore_codec.dart';
 import '../models/money.dart';
+import 'ethiopian_calendar.dart';
 
 /// One slice of a progressive schedule. [upTo] is inclusive, in santim;
 /// null means "and above".
@@ -53,6 +54,80 @@ class TaxRules {
     fiscalYearStartMonth: 7,
     fiscalYearStartDay: 8,
   );
+
+  // ── Stored per building, so the owner can update rates when the law
+  //    changes (Admin → Tax rates) without a new app release. ─────────────
+
+  Map<String, Object?> toMap() => {
+        'label': label,
+        'companyRentalRate': companyRentalRate,
+        'vatRate': vatRate,
+        'brackets': [
+          for (final b in individualRentalBrackets) {'upTo': b.upTo, 'rate': b.rate},
+        ],
+      };
+
+  static TaxRules fromMap(Map<String, Object?> m) => TaxRules(
+        label: readString(m['label'], 'Custom rates'),
+        companyRentalRate: readInt(m['companyRentalRate'], ethiopia2025.companyRentalRate),
+        vatRate: readInt(m['vatRate'], ethiopia2025.vatRate),
+        individualRentalBrackets: [
+          for (final b in (m['brackets'] as List?) ?? const [])
+            Bracket(
+              (b as Map)['upTo'] == null ? null : readInt(b['upTo']),
+              readInt(b['rate']),
+            ),
+        ],
+        fiscalYearStartMonth: 7,
+        fiscalYearStartDay: 8,
+      );
+
+  TaxRules copyWith({
+    String? label,
+    BasisPoints? companyRentalRate,
+    BasisPoints? vatRate,
+    List<Bracket>? individualRentalBrackets,
+  }) =>
+      TaxRules(
+        label: label ?? this.label,
+        companyRentalRate: companyRentalRate ?? this.companyRentalRate,
+        vatRate: vatRate ?? this.vatRate,
+        individualRentalBrackets: individualRentalBrackets ?? this.individualRentalBrackets,
+        fiscalYearStartMonth: fiscalYearStartMonth,
+        fiscalYearStartDay: fiscalYearStartDay,
+      );
+
+  /// Why these rates can't be used, or null when they are coherent.
+  String? get problem {
+    bool rateOk(int r) => r >= 0 && r <= 10000;
+    if (!rateOk(companyRentalRate)) return 'The company rate must be between 0% and 100%.';
+    if (!rateOk(vatRate)) return 'The VAT rate must be between 0% and 100%.';
+    final b = individualRentalBrackets;
+    if (b.isEmpty) return 'Add at least one bracket.';
+    if (b.last.upTo != null) return 'The last bracket must be open-ended ("and above").';
+    var prev = 0;
+    for (var i = 0; i < b.length; i++) {
+      if (!rateOk(b[i].rate)) return 'Bracket ${i + 1}: the rate must be between 0% and 100%.';
+      final up = b[i].upTo;
+      if (i < b.length - 1) {
+        if (up == null) return 'Only the last bracket can be open-ended.';
+        if (up <= prev) return 'Bracket ${i + 1} must end above ${Money.format(prev)}.';
+        prev = up;
+      }
+    }
+    return null;
+  }
+
+  /// Same numbers as [other] (the label is ignored).
+  bool sameRatesAs(TaxRules other) {
+    if (companyRentalRate != other.companyRentalRate || vatRate != other.vatRate) return false;
+    final a = individualRentalBrackets, b = other.individualRentalBrackets;
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].upTo != b[i].upTo || a[i].rate != b[i].rate) return false;
+    }
+    return true;
+  }
 
   /// Progressive tax on one person's annual taxable rental income.
   Santim individualRentalTax(Santim annualTaxable) {

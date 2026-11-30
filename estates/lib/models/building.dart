@@ -1,3 +1,4 @@
+import '../domain/tax_rules.dart';
 import 'firestore_codec.dart';
 import 'money.dart';
 
@@ -41,6 +42,12 @@ class Building {
   /// stay put.
   final DateTime? closedThrough;
 
+  /// Rates the owner set in Admin; null means the built-in
+  /// [TaxRules.ethiopia2025].
+  final TaxRules? taxRules;
+
+  TaxRules get effectiveTaxRules => taxRules ?? TaxRules.ethiopia2025;
+
   bool isClosed(DateTime day) {
     final c = closedThrough;
     return c != null && !dateOnly(day).isAfter(dateOnly(c));
@@ -57,26 +64,34 @@ class Building {
     required this.approvalThreshold,
     required this.createdBy,
     this.closedThrough,
+    this.taxRules,
   });
 
   bool get coOwnerSharesValid =>
       coOwners.fold<int>(0, (s, o) => s + o.shareBps) == 10000;
 
   Building copyWith({
+    String? name,
+    String? city,
     OwnershipType? ownership,
     List<CoOwner>? coOwners,
+    bool? vatRegistered,
+    Santim? approvalThreshold,
     DateTime? closedThrough,
     bool reopenAll = false,
+    TaxRules? taxRules,
+    bool defaultTaxRules = false,
   }) =>
       Building(
         id: id,
-        name: name,
-        city: city,
+        name: name ?? this.name,
+        city: city ?? this.city,
         floorCount: floorCount,
         ownership: ownership ?? this.ownership,
         coOwners: coOwners ?? this.coOwners,
-        vatRegistered: vatRegistered,
-        approvalThreshold: approvalThreshold,
+        vatRegistered: vatRegistered ?? this.vatRegistered,
+        approvalThreshold: approvalThreshold ?? this.approvalThreshold,
+        taxRules: defaultTaxRules ? null : (taxRules ?? this.taxRules),
         createdBy: createdBy,
         closedThrough: reopenAll ? null : (closedThrough ?? this.closedThrough),
       );
@@ -91,6 +106,7 @@ class Building {
         'approvalThreshold': approvalThreshold,
         'createdBy': createdBy,
         'closedThrough': closedThrough,
+        'taxRules': taxRules?.toMap(),
       };
 
   factory Building.fromMap(String id, Map<String, Object?> m) => Building(
@@ -106,5 +122,6 @@ class Building {
         approvalThreshold: readInt(m['approvalThreshold']),
         createdBy: readString(m['createdBy']),
         closedThrough: readDateOrNull(m['closedThrough']),
+        taxRules: m['taxRules'] is Map ? TaxRules.fromMap(Map<String, Object?>.from(m['taxRules'] as Map)) : null,
       );
 }

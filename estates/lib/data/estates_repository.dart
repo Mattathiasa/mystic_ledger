@@ -1,3 +1,4 @@
+import '../domain/tax_rules.dart';
 import '../models/audit_entry.dart';
 import '../models/building.dart';
 import '../models/expense.dart';
@@ -5,6 +6,7 @@ import '../models/invite.dart';
 import '../models/invoice.dart';
 import '../models/lease.dart';
 import '../models/member.dart';
+import '../models/money.dart';
 import '../models/payment.dart';
 import '../models/unit.dart';
 
@@ -50,6 +52,18 @@ abstract class EstatesRepository {
   Future<void> decideExpense(Expense expense, {required bool approve});
 
   Future<void> updateOwnership(OwnershipType type, List<CoOwner> coOwners);
+
+  /// Owner settings from the Admin page. Only the given fields change;
+  /// [resetTaxRules] goes back to the built-in rates.
+  Future<void> updateSettings({
+    String? name,
+    String? city,
+    bool? vatRegistered,
+    Santim? approvalThreshold,
+    TaxRules? taxRules,
+    bool resetTaxRules = false,
+    required String summary,
+  });
 
   /// Closes the books through [lastDay] (null reopens everything).
   Future<void> setClosedThrough(DateTime? lastDay, {required String summary});
