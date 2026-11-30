@@ -1,11 +1,14 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../data/building_setup.dart';
+import '../../domain/unit_plan.dart';
+import '../../models/money.dart';
+import '../../models/unit.dart';
 import '../../theme/estates_theme.dart';
 import '../../widgets/grimoire_widgets.dart';
 
-/// Shown to a signed-in user who is not in any building yet.
-/// (Creating a building and joining with an invite code come next.)
+/// Shown to a signed-in user who is not in any building yet: set one up.
 class OnboardingScreen extends StatelessWidget {
   const OnboardingScreen({super.key, required this.user, required this.onReady});
 
@@ -15,26 +18,236 @@ class OnboardingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('WELCOME, ${(user.displayName ?? user.email ?? '').toUpperCase()}', style: Grimoire.label(color: Grimoire.gold)),
-              Text('No Building Yet', style: Grimoire.display(36)),
-              const SizedBox(height: 12),
-              const Observation('You are not a member of any building. Ask the owner for an invite code.'),
-              const SizedBox(height: 20),
-              Row(children: [
-                FilledButton(onPressed: onReady, child: const Text('CHECK AGAIN')),
-                const SizedBox(width: 8),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('WELCOME, ${BuildingSetup.displayName(user).toUpperCase()}', style: Grimoire.label(color: Grimoire.gold)),
+                Text('Open a Ledger', style: Grimoire.display(40)),
+                const SizedBox(height: 12),
+                const Observation('Describe the building once. Every floor and unit is written into the ledger for you.'),
+                const SizedBox(height: 24),
+                SetupWizard(user: user, onCreated: onReady),
+                const SizedBox(height: 16),
                 TextButton(onPressed: FirebaseAuth.instance.signOut, child: const Text('Sign out')),
               ]),
-            ]),
+            ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _PlanRow {
+  _PlanRow({int from = 1, int to = 1, int units = 4, this.use = UnitUse.residential})
+      : from = TextEditingController(text: '$from'),
+        to = TextEditingController(text: '$to'),
+        units = TextEditingController(text: '$units');
+  final TextEditingController from, to, units;
+  UnitUse use;
+
+  FloorPlan? get plan {
+    final f = int.tryParse(from.text.trim()), t = int.tryParse(to.text.trim()), u = int.tryParse(units.text.trim());
+    if (f == null || t == null || u == null) return null;
+    return FloorPlan(fromFloor: f, toFloor: t, unitsPerFloor: u, use: use);
+  }
+
+  void dispose() {
+    from.dispose();
+    to.dispose();
+    units.dispose();
+  }
+}
+
+class SetupWizard extends StatefulWidget {
+  const SetupWizard({super.key, required this.user, required this.onCreated});
+  final User user;
+  final VoidCallback onCreated;
+
+  @override
+  State<SetupWizard> createState() => _SetupWizardState();
+}
+
+class _SetupWizardState extends State<SetupWizard> {
+  final _name = TextEditingController();
+  final _city = TextEditingController(text: 'Addis Ababa');
+  final _threshold = TextEditingController(text: '30,000');
+  // Starts as the building on the design canvas: 1–3 commercial, 4–10 homes.
+  final List<_PlanRow> _rows = [
+    _PlanRow(from: 1, to: 3, units: 4, use: UnitUse.commercial),
+    _PlanRow(from: 4, to: 10, units: 6, use: UnitUse.residential),
+  ];
+  bool _vat = true;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _city.dispose();
+    _threshold.dispose();
+    for (final r in _rows) {
+      r.dispose();
+    }
+    super.dispose();
+  }
+
+  List<FloorPlan>? get _plans {
+    final out = <FloorPlan>[];
+    for (final r in _rows) {
+      final p = r.plan;
+      if (p == null) return null;
+      out.add(p);
+    }
+    return out;
+  }
+
+  Future<void> _create() async {
+    final plans = _plans;
+    final problem = _name.text.trim().isEmpty
+        ? 'Give the building a name.'
+        : plans == null
+            ? 'Every floor group needs numbers.'
+            : validatePlans(plans);
+    final threshold = Money.parse(_threshold.text) ?? 0;
+    if (problem != null) {
+      setState(() => _error = problem);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await BuildingSetup().createBuilding(
+        user: widget.user,
+        name: _name.text,
+        city: _city.text,
+        plans: plans!,
+        vatRegistered: _vat,
+        approvalThreshold: threshold,
+      );
+      widget.onCreated();
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = 'Could not create the building: $e';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final plans = _plans;
+    final valid = plans != null && validatePlans(plans) == null;
+    final total = valid ? plans!.fold<int>(0, (s, p) => s + p.unitCount) : 0;
+
+    return Slip(
+      color: Grimoire.slip,
+      raised: true,
+      padding: const EdgeInsets.all(22),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('The Building', style: Grimoire.display(22)),
+        const SizedBox(height: 12),
+        TextField(controller: _name, decoration: const InputDecoration(labelText: 'BUILDING NAME')),
+        const SizedBox(height: 10),
+        TextField(controller: _city, decoration: const InputDecoration(labelText: 'CITY')),
+        const SizedBox(height: 20),
+        Text('Floors & Units', style: Grimoire.display(22)),
+        Text('GROUP FLOORS THAT HAVE THE SAME LAYOUT', style: Grimoire.label(size: 9)),
+        const SizedBox(height: 10),
+        for (var i = 0; i < _rows.length; i++) ...[
+          _planEditor(i),
+          const SizedBox(height: 8),
+        ],
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: () => setState(() {
+              final last = _rows.last.plan;
+              final next = (last?.toFloor ?? 0) + 1;
+              _rows.add(_PlanRow(from: next, to: next));
+            }),
+            child: const Text('+ ADD FLOOR GROUP'),
+          ),
+        ),
+        Text(
+          valid ? '$total UNITS ACROSS ${plans!.fold<int>(0, (s, p) => s + p.floorCount)} FLOORS' : (plans == null ? '' : validatePlans(plans)!.toUpperCase()),
+          style: Grimoire.label(color: valid ? Grimoire.forest : Grimoire.oxblood),
+        ),
+        const SizedBox(height: 18),
+        Text('Money Rules', style: Grimoire.display(22)),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: _vat,
+          onChanged: (v) => setState(() => _vat = v),
+          title: const Text('The owner is VAT-registered'),
+          subtitle: const Text('Commercial units will be invoiced with 15% VAT. Homes never are.'),
+        ),
+        TextField(
+          controller: _threshold,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(
+            labelText: 'EXPENSES NEEDING OWNER APPROVAL FROM (ETB)',
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Who legally owns the building (company or individuals) is set later in the Tax Center.',
+          style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Grimoire.inkSoft),
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: 10),
+          Text(_error!, style: const TextStyle(color: Grimoire.oxblood, fontWeight: FontWeight.w600)),
+        ],
+        const SizedBox(height: 16),
+        FilledButton(
+          onPressed: _busy || !valid ? null : _create,
+          child: Text(_busy ? 'WRITING THE LEDGER…' : 'OPEN THE LEDGER'),
+        ),
+      ]),
+    );
+  }
+
+  Widget _planEditor(int i) {
+    final r = _rows[i];
+    Widget num(TextEditingController c, String label) => SizedBox(
+          width: 86,
+          child: TextField(
+            controller: c,
+            keyboardType: TextInputType.number,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(labelText: label),
+          ),
+        );
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(color: Grimoire.parchment, borderRadius: BorderRadius.circular(12)),
+      child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        num(r.from, 'FROM'),
+        num(r.to, 'TO'),
+        num(r.units, 'UNITS'),
+        SegmentedButton<UnitUse>(
+          segments: const [
+            ButtonSegment(value: UnitUse.commercial, label: Text('Commercial')),
+            ButtonSegment(value: UnitUse.residential, label: Text('Homes')),
+          ],
+          selected: {r.use},
+          onSelectionChanged: (s) => setState(() => r.use = s.first),
+        ),
+        if (_rows.length > 1)
+          IconButton(
+            tooltip: 'Remove this group',
+            icon: const Icon(Icons.close),
+            onPressed: () => setState(() => _rows.removeAt(i).dispose()),
+          ),
+      ]),
     );
   }
 }
