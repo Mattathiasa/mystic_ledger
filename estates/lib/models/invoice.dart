@@ -3,6 +3,10 @@ import 'money.dart';
 
 enum InvoiceStatus { paid, partial, due, overdue, voided }
 
+/// rent: the monthly charge. opening: what a tenant already owed on the day
+/// the building started using Estates (arrears carried in from paper/Excel).
+enum InvoiceKind { rent, opening }
+
 /// A rent charge for one lease and one month.
 ///
 /// The document id is deterministic (`<leaseId>_<yyyymm>`), so issuing the
@@ -37,7 +41,15 @@ class Invoice {
     required this.dueDate,
     required this.issuedAt,
     this.voided = false,
+    this.kind = InvoiceKind.rent,
   });
+
+  final InvoiceKind kind;
+
+  bool get isOpening => kind == InvoiceKind.opening;
+
+  /// One opening balance per lease, so it can't be entered twice.
+  static String openingIdFor(String leaseId) => '${leaseId}_opening';
 
   Santim get total => rent + vat;
 
@@ -59,6 +71,7 @@ class Invoice {
         'dueDate': dueDate,
         'issuedAt': issuedAt,
         'voided': voided,
+        'kind': kind.name,
       };
 
   factory Invoice.fromMap(String id, Map<String, Object?> m) => Invoice(
@@ -75,5 +88,6 @@ class Invoice {
         dueDate: readDate(m['dueDate']),
         issuedAt: readDate(m['issuedAt']),
         voided: m['voided'] == true,
+        kind: readEnum(InvoiceKind.values, m['kind'], InvoiceKind.rent),
       );
 }

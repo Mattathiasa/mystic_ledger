@@ -196,6 +196,8 @@ class _UnitDetail extends StatelessWidget {
               else ...[
                 OutlinedButton(onPressed: () => showLeaseForm(context, unit: unit, lease: lease), child: const Text('EDIT LEASE')),
                 OutlinedButton(onPressed: () => confirmEndLease(context, lease), child: const Text('MOVE-OUT')),
+                if (!s.hasOpeningBalance(lease.id))
+                  OutlinedButton(onPressed: () => showOpeningBalanceDialog(context, lease), child: const Text('OPENING BALANCE')),
               ],
               TextButton(onPressed: () => _editUnit(context, s, unit), child: const Text('EDIT UNIT')),
             ]),
@@ -244,7 +246,8 @@ class _UnitDetail extends StatelessWidget {
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${monthName(v.invoice.month)} rent', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text(v.invoice.isOpening ? 'Opening balance' : '${monthName(v.invoice.month)} rent',
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
                   Text('DUE ${shortDate(v.invoice.dueDate).toUpperCase()} · PAID ${Money.format(v.paid)}',
                       style: Grimoire.label(size: 9, weight: FontWeight.w500)),
                 ]),

@@ -35,9 +35,10 @@ abstract class EstatesRepository {
   /// A fresh document id for a payment or expense about to be created.
   String newId();
 
-  /// Writes [invoices] (already built by `invoicesForMonth`). Existing ids are
-  /// skipped by the caller; the rules refuse overwrites anyway.
-  Future<void> issueInvoices(List<Invoice> invoices, {required String periodLabel});
+  /// Writes [invoices] (built by `invoicesForMonth` or
+  /// `openingBalanceInvoice`) with one audit line, [summary]. Existing ids
+  /// are skipped by the caller; the rules refuse overwrites anyway.
+  Future<void> issueInvoices(List<Invoice> invoices, {required String summary});
 
   Future<void> recordPayment(Payment payment, {required String summary});
 

@@ -86,11 +86,11 @@ class DemoEstatesRepository implements EstatesRepository {
   // ── Writes ──────────────────────────────────────────────────────────────
 
   @override
-  Future<void> issueInvoices(List<Invoice> invoices, {required String periodLabel}) async {
+  Future<void> issueInvoices(List<Invoice> invoices, {required String summary}) async {
     if (invoices.isEmpty) return;
     final existing = {for (final i in _invoices.items) i.id};
     _invoices.put([..._invoices.items, ...invoices.where((i) => !existing.contains(i.id))]);
-    _log(AuditKind.invoice, 'issued ${invoices.length} rent invoices for $periodLabel', 'invoices');
+    _log(AuditKind.invoice, summary, 'invoices');
   }
 
   @override

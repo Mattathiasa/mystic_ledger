@@ -111,7 +111,7 @@ class FirestoreEstatesRepository implements EstatesRepository {
   String newId() => _col('payments').doc().id;
 
   @override
-  Future<void> issueInvoices(List<Invoice> invoices, {required String periodLabel}) async {
+  Future<void> issueInvoices(List<Invoice> invoices, {required String summary}) async {
     if (invoices.isEmpty) return;
     final auditId = 'issue_${DateTime.now().millisecondsSinceEpoch}_$currentUid';
     // Firestore batches hold 500 writes; one building's month is far below.
@@ -125,7 +125,7 @@ class FirestoreEstatesRepository implements EstatesRepository {
     }
     batch.set(
       _col('audit').doc(auditId),
-      _audit(AuditKind.invoice, 'issued ${invoices.length} rent invoices for $periodLabel', 'invoices'),
+      _audit(AuditKind.invoice, summary, 'invoices'),
     );
     await batch.commit();
   }

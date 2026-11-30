@@ -163,7 +163,7 @@ class EstatesState extends ChangeNotifier {
 
   /// Rent (before VAT) invoiced since the fiscal year began.
   Santim get fiscalYearRent => _invoices
-      .where((i) => !i.voided && !i.dueDate.isBefore(fiscalYearStart))
+      .where((i) => !i.voided && !i.isOpening && !i.dueDate.isBefore(fiscalYearStart))
       .fold<int>(0, (s, i) => s + i.rent);
 
   /// Approved expenses since the fiscal year began, excluding recoverable VAT.
@@ -211,7 +211,7 @@ class EstatesState extends ChangeNotifier {
   Future<int> issueInvoices(int year, int month, String periodLabel) async {
     _require(role.canWrite);
     final list = invoicesToIssue(year, month);
-    await repo.issueInvoices(list, periodLabel: periodLabel);
+    await repo.issueInvoices(list, summary: 'issued ${list.length} rent invoices for $periodLabel');
     return list.length;
   }
 
@@ -363,6 +363,21 @@ class EstatesState extends ChangeNotifier {
   }
 
   String newLeaseId() => repo.newId();
+
+  bool hasOpeningBalance(String leaseId) => _invoices.any((i) => i.id == Invoice.openingIdFor(leaseId));
+
+  /// Records what [lease]'s tenant already owed before Estates was used.
+  Future<void> addOpeningBalance(Lease lease, Santim amount) {
+    _require(role.canWrite);
+    if (hasOpeningBalance(lease.id)) throw StateError('This lease already has an opening balance.');
+    final u = unit(lease.unitId);
+    if (u == null) throw StateError('Unknown unit');
+    final inv = openingBalanceInvoice(lease: lease, unit: u, amount: amount, today: today);
+    return repo.issueInvoices(
+      [inv],
+      summary: 'recorded an opening balance of ${Money.format(amount)} owed by ${lease.tenantName} (${u.label})',
+    );
+  }
 
   Future<Invite> createInvite(MemberRole role, {String note = ''}) {
     _require(this.role.canManage);

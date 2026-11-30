@@ -264,3 +264,45 @@ Future<void> showAddUnitDialog(BuildContext context) async {
     if (context.mounted) showResult(context, '$e');
   }
 }
+
+/// Arrears from before Estates: entered once per lease.
+Future<void> showOpeningBalanceDialog(BuildContext context, Lease lease) async {
+  final s = context.read<EstatesState>();
+  final amount = TextEditingController();
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      backgroundColor: Grimoire.parchment,
+      title: Text('Opening Balance', style: Grimoire.display(22)),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('What ${lease.tenantName} already owed on the day you started using Estates, VAT included. '
+            'It is recorded once, shows as owed today, and does not count as this month\'s rent.'),
+        const SizedBox(height: 12),
+        TextField(
+          controller: amount,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          style: Grimoire.figure(22, color: Grimoire.oxblood),
+          decoration: const InputDecoration(labelText: 'AMOUNT OWED (ETB)'),
+        ),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('RECORD')),
+      ],
+    ),
+  );
+  final value = Money.parse(amount.text);
+  amount.dispose();
+  if (ok != true) return;
+  if (value == null) {
+    if (context.mounted) showResult(context, 'Enter an amount above zero.');
+    return;
+  }
+  try {
+    await s.addOpeningBalance(lease, value);
+    if (context.mounted) showResult(context, 'Opening balance of ${Money.format(value)} recorded');
+  } catch (e) {
+    if (context.mounted) showResult(context, '$e');
+  }
+}

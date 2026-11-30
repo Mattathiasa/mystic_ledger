@@ -114,8 +114,14 @@ service cloud.firestore {
           && data().vat is int && data().vat >= 0
           && data().year is int && data().month is int && data().month >= 1 && data().month <= 12
           && data().voided == false
-          && id == data().leaseId + '_' + string(data().year)
-                  + (data().month < 10 ? '0' : '') + string(data().month)
+          && (
+            // Monthly rent: <leaseId>_<yyyymm>, so a month can't be invoiced twice.
+            ((!('kind' in data()) || data().kind == 'rent')
+              && id == data().leaseId + '_' + string(data().year)
+                      + (data().month < 10 ? '0' : '') + string(data().month))
+            // Opening balance: one per lease.
+            || (data().kind == 'opening' && id == data().leaseId + '_opening' && data().vat == 0)
+          )
           && getAfter(auditPath(data().issueAuditId)).data.kind == 'invoice'
           && getAfter(auditPath(data().issueAuditId)).data.at == request.time;
         allow update: if canWrite()

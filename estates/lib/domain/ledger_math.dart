@@ -100,7 +100,9 @@ MonthSummary summarizeMonth({
 }) {
   var expected = 0, collected = 0, owing = 0, overdue = 0, count = 0;
   for (final v in invoices) {
-    if (!v.invoice.isFor(year, month) || v.invoice.voided) continue;
+    // Opening balances are old debt, not this month's rent: they show in
+    // "who owes" but not in this month's expected/collected figures.
+    if (!v.invoice.isFor(year, month) || v.invoice.voided || v.invoice.isOpening) continue;
     count++;
     expected += v.invoice.total;
     // Overpayment never counts as more than the invoice: credit is a

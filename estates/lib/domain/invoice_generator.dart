@@ -53,3 +53,31 @@ List<Invoice> invoicesForMonth({
   }
   return out;
 }
+
+/// The debt a tenant carried in when the building started using Estates.
+///
+/// No VAT is added: the amount is taken as the total already owed (any VAT
+/// on those old months was charged on the old paperwork).
+Invoice openingBalanceInvoice({
+  required Lease lease,
+  required Unit unit,
+  required Santim amount,
+  required DateTime today,
+}) {
+  if (amount <= 0) throw ArgumentError('An opening balance must be more than zero.');
+  return Invoice(
+    id: Invoice.openingIdFor(lease.id),
+    number: 'OPEN-${unit.label}',
+    leaseId: lease.id,
+    unitId: unit.id,
+    unitLabel: unit.label,
+    tenantName: lease.tenantName,
+    year: today.year,
+    month: today.month,
+    rent: amount,
+    vat: 0,
+    dueDate: DateTime(today.year, today.month, today.day),
+    issuedAt: today,
+    kind: InvoiceKind.opening,
+  );
+}
