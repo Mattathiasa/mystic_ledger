@@ -26,15 +26,25 @@ class EstatesState extends ChangeNotifier {
   EstatesState(this.repo, {this.rules = TaxRules.ethiopia2025, DateTime Function()? clock})
       : _clock = clock ?? DateTime.now {
     _subs.addAll([
-      repo.watchBuilding().listen((v) => _set(() => building = v)),
-      repo.watchMembers().listen((v) => _set(() => members = v)),
-      repo.watchUnits().listen((v) => _set(() => units = [...v]..sort(_byLabel))),
-      repo.watchLeases().listen((v) => _set(() => leases = v)),
-      repo.watchInvoices().listen((v) => _set(() => _invoices = v)),
-      repo.watchPayments().listen((v) => _set(() => payments = v)),
-      repo.watchExpenses().listen((v) => _set(() => expenses = [...v]..sort((a, b) => b.spentOn.compareTo(a.spentOn)))),
-      repo.watchAudit().listen((v) => _set(() => audit = [...v]..sort((a, b) => b.at.compareTo(a.at)))),
+      repo.watchBuilding().listen((v) => _set(() => building = v), onError: _fail),
+      repo.watchMembers().listen((v) => _set(() => members = v), onError: _fail),
+      repo.watchUnits().listen((v) => _set(() => units = [...v]..sort(_byLabel)), onError: _fail),
+      repo.watchLeases().listen((v) => _set(() => leases = v), onError: _fail),
+      repo.watchInvoices().listen((v) => _set(() => _invoices = v), onError: _fail),
+      repo.watchPayments().listen((v) => _set(() => payments = v), onError: _fail),
+      repo.watchExpenses().listen((v) => _set(() => expenses = [...v]..sort((a, b) => b.spentOn.compareTo(a.spentOn))),
+          onError: _fail),
+      repo.watchAudit().listen((v) => _set(() => audit = [...v]..sort((a, b) => b.at.compareTo(a.at))), onError: _fail),
     ]);
+  }
+
+  /// First error from any stream (typically permission-denied after the
+  /// member was removed). The shell shows it instead of spinning forever.
+  Object? loadError;
+
+  void _fail(Object error) {
+    loadError ??= error;
+    notifyListeners();
   }
 
   final EstatesRepository repo;

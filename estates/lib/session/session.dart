@@ -1,0 +1,44 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../data/demo_repository.dart';
+import '../data/estates_repository.dart';
+import '../screens/shell.dart';
+import '../state/estates_state.dart';
+
+/// What the shell may do about the session itself (not the building):
+/// sign out of Firebase, or leave the sample building.
+class SessionControls {
+  const SessionControls({this.signOut, this.exitDemo});
+
+  final Future<void> Function()? signOut;
+  final VoidCallback? exitDemo;
+
+  static const none = SessionControls();
+}
+
+/// One open building: its repository, its live state and the shell.
+class BuildingSession extends StatelessWidget {
+  const BuildingSession({super.key, required this.repository, this.controls = SessionControls.none});
+
+  /// The in-memory sample building.
+  factory BuildingSession.demo({Key? key, VoidCallback? onExit}) => BuildingSession(
+        key: key,
+        repository: DemoEstatesRepository(),
+        controls: SessionControls(exitDemo: onExit),
+      );
+
+  final EstatesRepository repository;
+  final SessionControls controls;
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiProvider(
+      providers: [
+        Provider<SessionControls>.value(value: controls),
+        ChangeNotifierProvider<EstatesState>(create: (_) => EstatesState(repository)),
+      ],
+      child: const EstatesShell(),
+    );
+  }
+}

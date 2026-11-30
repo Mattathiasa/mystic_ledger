@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/member.dart';
+import '../session/session.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import 'expenses_screen.dart';
@@ -52,6 +53,8 @@ class _EstatesShellState extends State<EstatesShell> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<EstatesState>();
+    final loadError = state.loadError;
+    if (loadError != null && !state.ready) return _LoadProblem(error: loadError);
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final body = KeyedSubtree(key: ValueKey(_index), child: _destinations[_index].builder());
 
@@ -186,7 +189,61 @@ class _Sidebar extends StatelessWidget {
               ),
             ),
           ),
+          const _SessionButton(),
         ],
+      ),
+    );
+  }
+}
+
+/// "Sign out" in real mode, "Leave sample" when the demo was opened from the
+/// sign-in screen, nothing when the app runs without Firebase.
+class _SessionButton extends StatelessWidget {
+  const _SessionButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final controls = context.read<SessionControls>();
+    final signOut = controls.signOut;
+    final exitDemo = controls.exitDemo;
+    if (signOut == null && exitDemo == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: TextButton.icon(
+        onPressed: signOut != null ? () => signOut() : exitDemo,
+        icon: const Icon(Icons.logout, size: 18),
+        label: Text(signOut != null ? 'SIGN OUT' : 'LEAVE SAMPLE', style: Grimoire.label(size: 11, color: Grimoire.gold)),
+      ),
+    );
+  }
+}
+
+/// Shown when the building's data can't be read (e.g. the member was removed).
+class _LoadProblem extends StatelessWidget {
+  const _LoadProblem({required this.error});
+  final Object error;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text('The ledger is closed to you', style: Grimoire.display(28), textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              Text(
+                '$error'.contains('permission-denied')
+                    ? 'You are no longer a member of this building, or your role was changed. Ask an owner.'
+                    : 'Could not load the building: $error',
+                textAlign: TextAlign.center,
+              ),
+              const _SessionButton(),
+            ]),
+          ),
+        ),
       ),
     );
   }
