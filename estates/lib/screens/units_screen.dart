@@ -10,6 +10,7 @@ import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/grimoire_widgets.dart';
 import 'invoices_screen.dart';
+import 'import_screen.dart';
 import 'lease_form.dart';
 
 class UnitsScreen extends StatelessWidget {
@@ -27,6 +28,8 @@ class UnitsScreen extends StatelessWidget {
           eyebrow: 'The building · ${s.building?.floorCount ?? 0} floors · ${s.units.length} units',
           title: 'Floors & Units',
           actions: [
+            if (s.role.canWrite)
+              OutlinedButton(onPressed: () => showTenantImport(context), child: const Text('IMPORT TENANTS')),
             if (s.role.canWrite)
               FilledButton(onPressed: () => showAddUnitDialog(context), child: const Text('+ ADD UNIT')),
           ],

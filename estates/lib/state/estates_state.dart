@@ -7,6 +7,7 @@ import '../data/estates_repository.dart';
 import '../domain/invoice_generator.dart';
 import '../domain/ledger_math.dart';
 import '../domain/tax_rules.dart';
+import '../domain/tenant_import.dart';
 import '../domain/unit_plan.dart';
 import '../models/audit_entry.dart';
 import '../models/building.dart';
@@ -379,6 +380,54 @@ class EstatesState extends ChangeNotifier {
     );
   }
 
+  // ── Tenant import ───────────────────────────────────────────────────────
+
+  /// Matches parsed rows to units and says which can be imported.
+  List<ImportCheck> checkImport(ImportParse parse) {
+    final byLabel = {for (final u in units) u.label.toUpperCase(): u};
+    return [
+      for (final row in parse.rows)
+        () {
+          final u = byLabel[row.unitLabel];
+          if (u == null) return ImportCheck(row, null, 'No unit ${row.unitLabel} in this building');
+          final active = activeLeaseFor(u.id);
+          if (active != null) return ImportCheck(row, u, '${u.label} already has a lease (${active.tenantName})');
+          return ImportCheck(row, u, null);
+        }(),
+    ];
+  }
+
+  /// Creates a lease (and opening balance) for every row that checked out.
+  /// Returns how many leases were created. Stops at the first failure so the
+  /// user can see where it stopped; rows already saved stay saved.
+  Future<int> applyImport(List<ImportCheck> checks) async {
+    _require(role.canWrite);
+    var done = 0;
+    for (final c in checks.where((c) => c.ok)) {
+      final row = c.row;
+      final lease = Lease(
+        id: repo.newId(),
+        unitId: c.unit!.id,
+        tenantName: row.tenantName,
+        tenantPhone: row.phone,
+        monthlyRent: row.rent,
+        dueDay: row.dueDay,
+        start: row.start,
+        deposit: row.deposit,
+      );
+      final problem = leaseProblem(lease);
+      if (problem != null) throw ArgumentError('Line ${row.line}: $problem');
+      await repo.saveLease(lease, summary: 'imported a lease for ${c.unit!.label} with ${row.tenantName}');
+      if (row.openingBalance > 0) {
+        final inv = openingBalanceInvoice(lease: lease, unit: c.unit!, amount: row.openingBalance, today: today);
+        await repo.issueInvoices([inv],
+            summary: 'imported an opening balance of ${Money.format(row.openingBalance)} for ${c.unit!.label}');
+      }
+      done++;
+    }
+    return done;
+  }
+
   Future<Invite> createInvite(MemberRole role, {String note = ''}) {
     _require(this.role.canManage);
     return repo.createInvite(role, note: note);
@@ -410,4 +459,12 @@ class EstatesState extends ChangeNotifier {
     }
     super.dispose();
   }
+}
+
+class ImportCheck {
+  const ImportCheck(this.row, this.unit, this.problem);
+  final ImportRow row;
+  final Unit? unit;
+  final String? problem;
+  bool get ok => problem == null && unit != null;
 }
