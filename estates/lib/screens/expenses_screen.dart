@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/expense.dart';
-import '../models/member.dart';
 import '../models/money.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';

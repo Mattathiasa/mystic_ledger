@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mystic_ledger_estates/data/demo_repository.dart';
 import 'package:mystic_ledger_estates/models/invite.dart';
-import 'package:mystic_ledger_estates/models/member.dart';
 import 'package:mystic_ledger_estates/state/estates_state.dart';
 
 Future<void> _settle() => Future<void>.delayed(Duration.zero);

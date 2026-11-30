@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mystic_ledger_estates/data/demo_repository.dart';
 import 'package:mystic_ledger_estates/models/building.dart';
 import 'package:mystic_ledger_estates/models/expense.dart';
-import 'package:mystic_ledger_estates/models/member.dart';
 import 'package:mystic_ledger_estates/models/money.dart';
 import 'package:mystic_ledger_estates/models/payment.dart';
 import 'package:mystic_ledger_estates/state/estates_state.dart';

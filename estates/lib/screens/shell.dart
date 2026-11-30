@@ -4,7 +4,6 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../models/member.dart';
 import '../session/session.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';

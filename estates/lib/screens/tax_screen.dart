@@ -94,7 +94,7 @@ class TaxScreen extends StatelessWidget {
                 GoldFigure(amount: est.total, caption: 'ESTIMATED TAX SO FAR · FLAT ${s.rules.companyRentalRate ~/ 100}%'),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 460),
-                  child: Observation('A company pays one flat rate on its taxable rental income. '
+                  child: const Observation('A company pays one flat rate on its taxable rental income. '
                       'Dividends to shareholders are taxed separately.'),
                 ),
               ])
