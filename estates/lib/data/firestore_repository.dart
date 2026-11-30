@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/audit_entry.dart';
 import '../models/building.dart';
 import '../models/expense.dart';
+import '../models/invite.dart';
 import '../models/invoice.dart';
 import '../models/lease.dart';
 import '../models/member.dart';
@@ -210,6 +211,57 @@ class FirestoreEstatesRepository implements EstatesRepository {
         'expenses/${expense.id}',
       ),
     );
+    await batch.commit();
+  }
+
+  @override
+  Future<Invite> createInvite(MemberRole role, {String note = ''}) async {
+    final building = await _building.get();
+    final now = DateTime.now();
+    final invite = Invite(
+      code: Invite.newCode(),
+      buildingId: buildingId,
+      buildingName: (building.data()?['name'] as String?) ?? '',
+      role: role,
+      note: note.trim(),
+      createdBy: currentUid,
+      createdByName: currentName,
+      createdAt: now,
+      expiresAt: now.add(Invite.validity),
+    );
+    final batch = _db.batch()
+      ..set(_db.collection('invites').doc(invite.code), {
+        ...invite.toMap(),
+        'createdAt': FieldValue.serverTimestamp(),
+      })
+      ..set(
+        _col('audit').doc('invite_${invite.code}'),
+        _audit(AuditKind.member, 'created a ${role.label} invite${note.trim().isEmpty ? '' : ' for ${note.trim()}'}',
+            'invites/${invite.code}'),
+      );
+    await batch.commit();
+    return invite;
+  }
+
+  @override
+  Future<void> changeRole(Member member, MemberRole role) async {
+    final batch = _db.batch()
+      ..update(_col('members').doc(member.uid), {'role': role.name})
+      ..set(
+        _col('audit').doc('role_${member.uid}_${DateTime.now().millisecondsSinceEpoch}'),
+        _audit(AuditKind.member, 'changed ${member.name} from ${member.role.label} to ${role.label}', 'members/${member.uid}'),
+      );
+    await batch.commit();
+  }
+
+  @override
+  Future<void> removeMember(Member member) async {
+    final batch = _db.batch()
+      ..delete(_col('members').doc(member.uid))
+      ..set(
+        _col('audit').doc('remove_${member.uid}_${DateTime.now().millisecondsSinceEpoch}'),
+        _audit(AuditKind.member, 'removed ${member.name} (${member.role.label})', 'members/${member.uid}'),
+      );
     await batch.commit();
   }
 

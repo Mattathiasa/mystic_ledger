@@ -240,6 +240,14 @@ class _LoadProblem extends StatelessWidget {
                     : 'Could not load the building: $error',
                 textAlign: TextAlign.center,
               ),
+              if (context.read<SessionControls>().forgetBuilding != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: FilledButton(
+                    onPressed: () => context.read<SessionControls>().forgetBuilding!(),
+                    child: const Text('JOIN OR OPEN ANOTHER BUILDING'),
+                  ),
+                ),
               const _SessionButton(),
             ]),
           ),

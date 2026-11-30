@@ -28,8 +28,13 @@ class OnboardingScreen extends StatelessWidget {
                 Text('WELCOME, ${BuildingSetup.displayName(user).toUpperCase()}', style: Grimoire.label(color: Grimoire.gold)),
                 Text('Open a Ledger', style: Grimoire.display(40)),
                 const SizedBox(height: 12),
-                const Observation('Describe the building once. Every floor and unit is written into the ledger for you.'),
+                const Observation('Joining a building someone already set up? Use the code they sent you. '
+                    'Setting up your own? Describe it once and every unit is written for you.'),
                 const SizedBox(height: 24),
+                _JoinCard(user: user, onJoined: onReady),
+                const SizedBox(height: 24),
+                Text('— OR SET UP A NEW BUILDING —', style: Grimoire.label()),
+                const SizedBox(height: 12),
                 SetupWizard(user: user, onCreated: onReady),
                 const SizedBox(height: 16),
                 TextButton(onPressed: FirebaseAuth.instance.signOut, child: const Text('Sign out')),
@@ -38,6 +43,73 @@ class OnboardingScreen extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _JoinCard extends StatefulWidget {
+  const _JoinCard({required this.user, required this.onJoined});
+  final User user;
+  final VoidCallback onJoined;
+
+  @override
+  State<_JoinCard> createState() => _JoinCardState();
+}
+
+class _JoinCardState extends State<_JoinCard> {
+  final _code = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _join() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await BuildingSetup().acceptInvite(user: widget.user, typedCode: _code.text);
+      widget.onJoined();
+    } on InviteProblem catch (e) {
+      setState(() => _error = e.message);
+    } catch (e) {
+      setState(() => _error = '$e'.contains('permission-denied')
+          ? 'That invite can no longer be used. Ask the owner for a new one.'
+          : 'Could not join: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Slip(
+      color: Grimoire.goldWash,
+      tiltDegrees: -0.4,
+      raised: true,
+      padding: const EdgeInsets.all(22),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('Join with an Invite Code', style: Grimoire.display(22, color: Grimoire.onGoldWash)),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _code,
+          textCapitalization: TextCapitalization.characters,
+          style: Grimoire.figure(20),
+          onSubmitted: (_) => _join(),
+          decoration: const InputDecoration(labelText: 'CODE, E.G. ABCDE-FGHJK', fillColor: Grimoire.parchment),
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: 8),
+          Text(_error!, style: const TextStyle(color: Grimoire.oxblood, fontWeight: FontWeight.w600)),
+        ],
+        const SizedBox(height: 12),
+        FilledButton(onPressed: _busy ? null : _join, child: Text(_busy ? 'JOINING…' : 'JOIN THE BUILDING')),
+      ]),
     );
   }
 }

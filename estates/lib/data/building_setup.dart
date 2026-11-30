@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../domain/unit_plan.dart';
 import '../models/building.dart';
+import '../models/invite.dart';
 import '../models/member.dart';
 import '../models/money.dart';
 
@@ -73,4 +74,55 @@ class BuildingSetup {
     }
     return ref.id;
   }
+
+  /// Joins the building behind [typedCode] with the invite's role.
+  ///
+  /// One batch: mark the invite used, create the membership, write the
+  /// audit entry and the pointer. The rules check the invite inside the same
+  /// write, so an invite can be used exactly once and only for its building
+  /// and role.
+  Future<String> acceptInvite({required User user, required String typedCode}) async {
+    final code = Invite.normalize(typedCode);
+    if (code.length < 8) throw const InviteProblem('That code is too short — check it and try again.');
+    final ref = _db.collection('invites').doc(code);
+    final snap = await ref.get();
+    final data = snap.data();
+    if (!snap.exists || data == null) throw const InviteProblem('No invite with that code.');
+    final invite = Invite.fromMap(code, data);
+    final problem = invite.problemAt(DateTime.now());
+    if (problem != null) throw InviteProblem(problem);
+
+    final b = _db.collection('buildings').doc(invite.buildingId);
+    final member = Member(
+      uid: user.uid,
+      name: displayName(user),
+      email: user.email ?? '',
+      role: invite.role,
+      note: invite.note,
+    );
+    final batch = _db.batch()
+      ..update(ref, {'usedBy': user.uid, 'usedAt': FieldValue.serverTimestamp()})
+      ..set(b.collection('members').doc(user.uid), {...member.toMap(), 'inviteCode': code})
+      ..set(b.collection('audit').doc('join_${user.uid}'), {
+        'at': FieldValue.serverTimestamp(),
+        'actorUid': user.uid,
+        'actorName': member.name,
+        'kind': 'member',
+        'summary': 'joined as ${invite.role.label} with an invite from ${invite.createdByName}',
+        'ref': 'members/${user.uid}',
+      })
+      ..set(_db.collection('userBuildings').doc(user.uid), {'buildingId': invite.buildingId});
+    await batch.commit();
+    return invite.buildingId;
+  }
+
+  /// Clears the user's pointer, e.g. after they were removed from a building.
+  Future<void> forgetBuilding(User user) => _db.collection('userBuildings').doc(user.uid).delete();
+}
+
+class InviteProblem implements Exception {
+  const InviteProblem(this.message);
+  final String message;
+  @override
+  String toString() => message;
 }

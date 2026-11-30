@@ -9,10 +9,14 @@ import '../state/estates_state.dart';
 /// What the shell may do about the session itself (not the building):
 /// sign out of Firebase, or leave the sample building.
 class SessionControls {
-  const SessionControls({this.signOut, this.exitDemo});
+  const SessionControls({this.signOut, this.exitDemo, this.forgetBuilding});
 
   final Future<void> Function()? signOut;
   final VoidCallback? exitDemo;
+
+  /// Drops the pointer to this building (used after being removed from it),
+  /// returning the user to onboarding.
+  final Future<void> Function()? forgetBuilding;
 
   static const none = SessionControls();
 }

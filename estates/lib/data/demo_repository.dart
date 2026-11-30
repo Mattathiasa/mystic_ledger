@@ -4,6 +4,7 @@ import '../domain/invoice_generator.dart';
 import '../models/audit_entry.dart';
 import '../models/building.dart';
 import '../models/expense.dart';
+import '../models/invite.dart';
 import '../models/invoice.dart';
 import '../models/lease.dart';
 import '../models/member.dart';
@@ -146,6 +147,39 @@ class DemoEstatesRepository implements EstatesRepository {
   Future<void> updateOwnership(OwnershipType type, List<CoOwner> coOwners) async {
     _building.put([_building.items.first.copyWith(ownership: type, coOwners: coOwners)]);
     _log(AuditKind.setting, 'set ownership to ${type.name}', 'buildings/demo');
+  }
+
+  @override
+  Future<Invite> createInvite(MemberRole role, {String note = ''}) async {
+    final now = DateTime.now();
+    final invite = Invite(
+      code: Invite.newCode(),
+      buildingId: 'demo',
+      buildingName: _building.items.first.name,
+      role: role,
+      note: note.trim(),
+      createdBy: currentUid,
+      createdByName: currentName,
+      createdAt: now,
+      expiresAt: now.add(Invite.validity),
+    );
+    _log(AuditKind.member, 'created a ${role.label} invite (sample — cannot be used)', 'invites/${invite.code}');
+    return invite;
+  }
+
+  @override
+  Future<void> changeRole(Member member, MemberRole role) async {
+    _members.put([
+      for (final m in _members.items)
+        m.uid == member.uid ? Member(uid: m.uid, name: m.name, email: m.email, role: role, note: m.note) : m,
+    ]);
+    _log(AuditKind.member, 'changed ${member.name} from ${member.role.label} to ${role.label}', 'members/${member.uid}');
+  }
+
+  @override
+  Future<void> removeMember(Member member) async {
+    _members.put([for (final m in _members.items) if (m.uid != member.uid) m]);
+    _log(AuditKind.member, 'removed ${member.name} (${member.role.label})', 'members/${member.uid}');
   }
 
   // ── Sample building ─────────────────────────────────────────────────────

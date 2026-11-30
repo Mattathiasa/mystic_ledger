@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../models/audit_entry.dart';
@@ -75,13 +76,14 @@ class MembersScreen extends StatelessWidget {
                       ]),
                     ),
                     _roleStamp(m.role),
+                    if (s.role.canManage && m.uid != s.repo.currentUid) _MemberMenu(member: m),
                   ]),
                 ),
                 const SizedBox(height: 8),
               ],
               if (s.role.canManage)
                 TextButton(
-                  onPressed: () => showResult(context, 'Inviting members arrives with sign-in (phase 2).'),
+                  onPressed: () => _invite(context, s),
                   child: const Text('+ INVITE MEMBER'),
                 ),
             ]),
@@ -104,11 +106,119 @@ class MembersScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _invite(BuildContext context, EstatesState s) async {
+    var role = MemberRole.stakeholder;
+    final note = TextEditingController();
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, setLocal) => AlertDialog(
+          backgroundColor: Grimoire.parchment,
+          title: Text('Invite a Member', style: Grimoire.display(24)),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('ROLE', style: Grimoire.label()),
+            const SizedBox(height: 6),
+            Wrap(spacing: 6, children: [
+              for (final r in MemberRole.values)
+                ChoiceChip(
+                  label: Text(r.label),
+                  selected: role == r,
+                  showCheckmark: false,
+                  onSelected: (_) => setLocal(() => role = r),
+                ),
+            ]),
+            const SizedBox(height: 12),
+            TextField(
+              controller: note,
+              decoration: const InputDecoration(labelText: 'NOTE (E.G. "30% SHARE", "ACCOUNTANT")'),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('CREATE CODE')),
+          ],
+        ),
+      ),
+    );
+    final noteText = note.text;
+    note.dispose();
+    if (go != true || !context.mounted) return;
+    try {
+      final invite = await s.createInvite(role, note: noteText);
+      if (!context.mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (c) => AlertDialog(
+          backgroundColor: Grimoire.parchment,
+          title: Text('Share this Code', style: Grimoire.display(24)),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SelectableText(invite.pretty, style: Grimoire.figure(30)),
+            const SizedBox(height: 8),
+            Text(
+              'Joins as ${invite.role.label}. Works once, until ${shortDate(invite.expiresAt)}. '
+              'They sign in to Estates, choose "Join with an invite code" and type it.',
+            ),
+          ]),
+          actions: [
+            TextButton(
+              onPressed: () => Clipboard.setData(ClipboardData(text: invite.pretty)),
+              child: const Text('COPY'),
+            ),
+            FilledButton(onPressed: () => Navigator.pop(c), child: const Text('DONE')),
+          ],
+        ),
+      );
+    } catch (e) {
+      if (context.mounted) showResult(context, 'Could not create the invite: $e');
+    }
+  }
+
   Widget _roleStamp(MemberRole r) => switch (r) {
         MemberRole.owner => const Stamp('Owner', background: Grimoire.goldWash, foreground: Grimoire.onGoldWash),
         MemberRole.finance => const Stamp('Finance', background: Grimoire.forestWash, foreground: Grimoire.onForestWash),
         MemberRole.stakeholder => const Stamp('Stakeholder', background: Grimoire.slipHighest, foreground: Grimoire.inkSoft),
       };
+}
+
+class _MemberMenu extends StatelessWidget {
+  const _MemberMenu({required this.member});
+  final Member member;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.read<EstatesState>();
+    return PopupMenuButton<String>(
+      tooltip: 'Change ${member.name}',
+      icon: const Icon(Icons.more_vert, color: Grimoire.inkSoft),
+      onSelected: (choice) async {
+        try {
+          if (choice == 'remove') {
+            final ok = await showDialog<bool>(
+              context: context,
+              builder: (c) => AlertDialog(
+                title: Text('Remove ${member.name}?'),
+                content: const Text('They lose access at once. Their past entries stay in the ledger and the audit scroll.'),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+                  FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('REMOVE')),
+                ],
+              ),
+            );
+            if (ok == true) await s.removeMember(member);
+          } else {
+            await s.changeRole(member, MemberRole.values.byName(choice));
+          }
+        } catch (e) {
+          if (context.mounted) showResult(context, '$e');
+        }
+      },
+      itemBuilder: (_) => [
+        for (final r in MemberRole.values)
+          if (r != member.role) PopupMenuItem(value: r.name, child: Text('Make ${r.label}')),
+        const PopupMenuItem(value: 'remove', child: Text('Remove from building')),
+      ],
+    );
+  }
 }
 
 class _RoleCard extends StatelessWidget {

@@ -1,6 +1,7 @@
 import '../models/audit_entry.dart';
 import '../models/building.dart';
 import '../models/expense.dart';
+import '../models/invite.dart';
 import '../models/invoice.dart';
 import '../models/lease.dart';
 import '../models/member.dart';
@@ -48,4 +49,13 @@ abstract class EstatesRepository {
   Future<void> decideExpense(Expense expense, {required bool approve});
 
   Future<void> updateOwnership(OwnershipType type, List<CoOwner> coOwners);
+
+  // ── Members (owners only; the rules enforce it) ─────────────────────────
+
+  /// Creates a one-time invite code for [role].
+  Future<Invite> createInvite(MemberRole role, {String note = ''});
+
+  Future<void> changeRole(Member member, MemberRole role);
+
+  Future<void> removeMember(Member member);
 }

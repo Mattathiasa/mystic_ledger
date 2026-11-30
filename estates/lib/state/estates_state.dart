@@ -10,6 +10,7 @@ import '../domain/tax_rules.dart';
 import '../models/audit_entry.dart';
 import '../models/building.dart';
 import '../models/expense.dart';
+import '../models/invite.dart';
 import '../models/invoice.dart';
 import '../models/lease.dart';
 import '../models/member.dart';
@@ -290,6 +291,26 @@ class EstatesState extends ChangeNotifier {
       throw ArgumentError('Co-owner shares must add up to 100%');
     }
     return repo.updateOwnership(type, owners);
+  }
+
+  Future<Invite> createInvite(MemberRole role, {String note = ''}) {
+    _require(this.role.canManage);
+    return repo.createInvite(role, note: note);
+  }
+
+  Future<void> changeRole(Member member, MemberRole role) {
+    _require(this.role.canManage);
+    if (member.uid == repo.currentUid) throw StateError('You cannot change your own role');
+    return repo.changeRole(member, role);
+  }
+
+  Future<void> removeMember(Member member) {
+    _require(role.canManage);
+    if (member.uid == repo.currentUid) throw StateError('You cannot remove yourself');
+    if (member.role == MemberRole.owner && members.where((m) => m.role == MemberRole.owner).length <= 1) {
+      throw StateError('A building needs at least one owner');
+    }
+    return repo.removeMember(member);
   }
 
   void _require(bool allowed) {

@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../data/building_setup.dart';
 import '../../data/firestore_repository.dart';
 import '../../session/session.dart';
 import '../../theme/estates_theme.dart';
@@ -67,7 +68,13 @@ class _AuthGateState extends State<AuthGate> {
                 currentUid: user.uid,
                 currentName: user.displayName?.isNotEmpty == true ? user.displayName! : (user.email ?? 'Member'),
               ),
-              controls: SessionControls(signOut: FirebaseAuth.instance.signOut),
+              controls: SessionControls(
+                signOut: FirebaseAuth.instance.signOut,
+                forgetBuilding: () async {
+                  await BuildingSetup().forgetBuilding(user);
+                  _reload();
+                },
+              ),
             );
           },
         );
