@@ -1,5 +1,5 @@
 # Uncomment this line to define a global platform for your project
-# platform :ios, '12.0'
+# platform :ios, '15.0'
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
@@ -40,5 +40,63 @@ end
 post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
+    # firebase_auth 4.x includes <Firebase/Firebase.h> (a non-modular header)
+    # inside its framework module, which newer Xcode rejects. Allow it for the
+    # pods (this is how older Xcode behaved).
+    target.build_configurations.each do |config|
+      config.build_settings['CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES'] = 'YES'
+    end
   end
+
+  # BoringSSL-GRPC 0.0.32 (pinned by the Firebase iOS SDK 10.x that
+  # cloud_firestore 4.x pulls in) ships the malformed compiler flag
+  # `-GCC_WARN_INHIBIT_ALL_WARNINGS`. Current clang tokenizes that as the
+  # standalone `-G` option and aborts with:
+  #   Error (Xcode): unsupported option '-G' for target 'x86_64-apple-ios15.0-simulator'
+  # Strip it from every BoringSSL source file after CocoaPods generates the
+  # Pods project, so the fix survives future `pod install` runs.
+  # gRPC-Core / gRPC-C++ 1.62.5 (Firebase iOS SDK 10.x) use the deprecated
+  # `Traits::template CallSeqFactory(...)` form (template keyword without a
+  # template argument list), which current clang rejects:
+  #   Parse Issue (Xcode): A template argument list is expected after a name
+  #   prefixed by the template keyword ... basic_seq.h:102
+  # Upstream gRPC removed the redundant `template` keyword; do the same after
+  # every pod install in case the pods get re-fetched.
+  %w[
+    Pods/gRPC-Core/src/core/lib/promise/detail/basic_seq.h
+    Pods/gRPC-C++/src/core/lib/promise/detail/basic_seq.h
+  ].each do |path|
+    abs = File.join(__dir__, path)
+    next unless File.exist?(abs)
+    src = File.read(abs)
+    patched = src.gsub('Traits::template CallSeqFactory(', 'Traits::CallSeqFactory(')
+    File.write(abs, patched) if patched != src
+  end
+
+  installer.pods_project.targets.each do |target|
+    next unless target.name == 'BoringSSL-GRPC'
+    target.source_build_phase.files.each do |build_file|
+      flags = build_file.settings && build_file.settings['COMPILER_FLAGS']
+      next unless flags&.include?('-GCC_WARN_INHIBIT_ALL_WARNINGS')
+      build_file.settings['COMPILER_FLAGS'] =
+        flags.gsub('-GCC_WARN_INHIBIT_ALL_WARNINGS', '').squeeze(' ').strip
+    end
+  end
+end
+
+post_integrate do |installer|
+  # firebase_auth 4.x's public header includes <Firebase/Firebase.h> non-modularly.
+  # When the Runner target compiles GeneratedPluginRegistrant.m (which imports
+  # that header), clang module-verifies 'firebase_auth.FLTFirebaseAuthPlugin'
+  # and fails on newer Xcode. The override must live on the Runner target
+  # (pod-target overrides don't reach this compilation).
+  project_path = File.join(__dir__, 'Runner.xcodeproj')
+  project = Xcodeproj::Project.open(project_path)
+  project.native_targets.each do |target|
+    next unless target.name == 'Runner'
+    target.build_configurations.each do |config|
+      config.build_settings['CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES'] = 'YES'
+    end
+  end
+  project.save
 end
