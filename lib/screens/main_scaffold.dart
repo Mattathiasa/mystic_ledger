@@ -298,7 +298,7 @@ class _OfflineStrip extends StatelessWidget {
         }
         return Container(
           width: double.infinity,
-          color: MysticColors.tertiary.withOpacity(0.14),
+          color: MysticColors.tertiary.withValues(alpha: 0.14),
           padding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
           child: Row(
@@ -344,13 +344,13 @@ class _MysticBottomNav extends StatelessWidget {
         ),
         border: Border(
           top: BorderSide(
-            color: MysticColors.outlineVariant.withOpacity(0.5),
+            color: MysticColors.outlineVariant.withValues(alpha: 0.5),
             width: 1,
           ),
         ),
         boxShadow: [
           BoxShadow(
-            color: MysticColors.onSurface.withOpacity(0.06),
+            color: MysticColors.onSurface.withValues(alpha: 0.06),
             blurRadius: 40,
             offset: const Offset(0, -8),
           ),
@@ -408,7 +408,7 @@ class _NavItem extends StatelessWidget {
         transformAlignment: Alignment.center,
         decoration: BoxDecoration(
           color: active
-              ? MysticColors.primaryContainer.withOpacity(0.25)
+              ? MysticColors.primaryContainer.withValues(alpha: 0.25)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
         ),

@@ -55,7 +55,7 @@ class AccountDetailScreen extends StatelessWidget {
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1.5),
           child: Container(
-              height: 1.5, color: MysticColors.outlineVariant.withOpacity(0.5)),
+              height: 1.5, color: MysticColors.outlineVariant.withValues(alpha: 0.5)),
         ),
       ),
       body: Consumer<FinanceService>(
@@ -88,7 +88,7 @@ class AccountDetailScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(24),
                     boxShadow: [
                       BoxShadow(
-                        color: MysticColors.primary.withOpacity(0.3),
+                        color: MysticColors.primary.withValues(alpha: 0.3),
                         blurRadius: 20,
                         offset: const Offset(0, 8),
                       ),
@@ -99,7 +99,7 @@ class AccountDetailScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: MysticColors.onPrimary.withOpacity(0.15),
+                          color: MysticColors.onPrimary.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(account.icon,
@@ -113,7 +113,7 @@ class AccountDetailScreen extends StatelessWidget {
                             Text(account.typeLabel.toUpperCase(),
                                 style: labelStyle(9,
                                     letterSpacing: 1.5,
-                                    color: MysticColors.onPrimary.withOpacity(0.7))),
+                                    color: MysticColors.onPrimary.withValues(alpha: 0.7))),
                             const SizedBox(height: 4),
                             Text(
                               hidden
@@ -136,7 +136,7 @@ class AccountDetailScreen extends StatelessWidget {
                             hidden
                                 ? Icons.visibility_off_outlined
                                 : Icons.visibility_outlined,
-                            color: MysticColors.onPrimary.withOpacity(0.8),
+                            color: MysticColors.onPrimary.withValues(alpha: 0.8),
                             size: 20,
                           ),
                         ),
@@ -172,7 +172,7 @@ class AccountDetailScreen extends StatelessWidget {
                     color: MysticColors.surfaceContainerLow,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                        color: MysticColors.outlineVariant.withOpacity(0.15)),
+                        color: MysticColors.outlineVariant.withValues(alpha: 0.15)),
                   ),
                   child: Column(
                     children: txns.asMap().entries.map((e) {
@@ -184,7 +184,7 @@ class AccountDetailScreen extends StatelessWidget {
                         background: Container(
                           alignment: Alignment.centerRight,
                           padding: const EdgeInsets.only(right: 24),
-                          color: MysticColors.tertiary.withOpacity(0.15),
+                          color: MysticColors.tertiary.withValues(alpha: 0.15),
                           child: Icon(Icons.delete_outline,
                               color: MysticColors.tertiary, size: 24),
                         ),
@@ -253,7 +253,7 @@ class AccountDetailScreen extends StatelessWidget {
                     color: MysticColors.surfaceContainerLow,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                        color: MysticColors.outlineVariant.withOpacity(0.15)),
+                        color: MysticColors.outlineVariant.withValues(alpha: 0.15)),
                   ),
                   child: Column(
                     children: transfers.asMap().entries.map((e) {
@@ -316,7 +316,7 @@ class _SectionHeader extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           decoration: BoxDecoration(
-            color: color.withOpacity(0.1),
+            color: color.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(6),
           ),
           child: Text('$count',
@@ -363,7 +363,7 @@ class _EntryRow extends StatelessWidget {
             : BoxDecoration(
                 border: Border(
                   bottom: BorderSide(
-                      color: MysticColors.outlineVariant.withOpacity(0.2)),
+                      color: MysticColors.outlineVariant.withValues(alpha: 0.2)),
                 ),
               ),
         child: Row(
@@ -373,7 +373,7 @@ class _EntryRow extends StatelessWidget {
               height: 32,
               margin: const EdgeInsets.only(right: 10),
               decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
+                color: color.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(
@@ -393,7 +393,7 @@ class _EntryRow extends StatelessWidget {
                   Text(subtitle,
                       style: labelStyle(9,
                           letterSpacing: 0.3,
-                          color: MysticColors.onSurfaceVariant.withOpacity(0.6)),
+                          color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6)),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis),
                 ],
@@ -425,7 +425,7 @@ class _EmptyRow extends StatelessWidget {
       ),
       child: Text(message,
           style: bodyStyle(12,
-                  color: MysticColors.onSurfaceVariant.withOpacity(0.6))
+                  color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))
               .copyWith(fontStyle: FontStyle.italic)),
     );
   }

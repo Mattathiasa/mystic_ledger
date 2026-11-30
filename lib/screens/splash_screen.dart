@@ -130,7 +130,7 @@ class _JournalCover extends StatelessWidget {
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: MysticColors.primaryContainer.withOpacity(0.4),
+                    color: MysticColors.primaryContainer.withValues(alpha: 0.4),
                     blurRadius: 32,
                     spreadRadius: -4,
                   ),
@@ -146,7 +146,7 @@ class _JournalCover extends StatelessWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: MysticColors.primaryContainer.withOpacity(0.3),
+                        color: MysticColors.primaryContainer.withValues(alpha: 0.3),
                         width: 1,
                       ),
                     ),
@@ -162,7 +162,7 @@ class _JournalCover extends StatelessWidget {
                     width: 60,
                     height: 2,
                     decoration: BoxDecoration(
-                      color: MysticColors.primaryContainer.withOpacity(0.4),
+                      color: MysticColors.primaryContainer.withValues(alpha: 0.4),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -171,7 +171,7 @@ class _JournalCover extends StatelessWidget {
                     width: 32,
                     height: 2,
                     decoration: BoxDecoration(
-                      color: MysticColors.primaryContainer.withOpacity(0.4),
+                      color: MysticColors.primaryContainer.withValues(alpha: 0.4),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -226,7 +226,7 @@ class _OpenButton extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(8),
             side: BorderSide(
-              color: MysticColors.primaryFixed.withOpacity(0.5),
+              color: MysticColors.primaryFixed.withValues(alpha: 0.5),
               width: 1.5,
             ),
           ),
@@ -245,7 +245,7 @@ class _MetaRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = labelStyle(10,
         letterSpacing: 2.0,
-        color: MysticColors.outline.withOpacity(0.6));
+        color: MysticColors.outline.withValues(alpha: 0.6));
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -255,7 +255,7 @@ class _MetaRow extends StatelessWidget {
           width: 4,
           height: 4,
           decoration: BoxDecoration(
-            color: MysticColors.outline.withOpacity(0.4),
+            color: MysticColors.outline.withValues(alpha: 0.4),
             shape: BoxShape.circle,
           ),
         ),

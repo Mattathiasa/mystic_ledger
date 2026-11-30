@@ -96,10 +96,10 @@ class _AuthScreenState extends State<AuthScreen> {
               decoration: InputDecoration(
                 hintText: 'your@email.com',
                 hintStyle: bodyStyle(15).copyWith(
-                    color: MysticColors.onSurface.withOpacity(0.3)),
+                    color: MysticColors.onSurface.withValues(alpha: 0.3)),
                 enabledBorder: UnderlineInputBorder(
                   borderSide: BorderSide(
-                      color: MysticColors.outlineVariant.withOpacity(0.4)),
+                      color: MysticColors.outlineVariant.withValues(alpha: 0.4)),
                 ),
                 focusedBorder: UnderlineInputBorder(
                   borderSide: BorderSide(color: MysticColors.primary),
@@ -226,7 +226,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         style: labelStyle(10,
                             letterSpacing: 2.0,
                             color: MysticColors.onSurfaceVariant
-                                .withOpacity(0.6)),
+                                .withValues(alpha: 0.6)),
                       ),
                       const SizedBox(height: 40),
 
@@ -238,10 +238,10 @@ class _AuthScreenState extends State<AuthScreen> {
                           borderRadius: BorderRadius.circular(28),
                           border: Border.all(
                               color: MysticColors.outlineVariant
-                                  .withOpacity(0.15)),
+                                  .withValues(alpha: 0.15)),
                           boxShadow: [
                             BoxShadow(
-                              color: MysticColors.onSurface.withOpacity(0.05),
+                              color: MysticColors.onSurface.withValues(alpha: 0.05),
                               blurRadius: 24,
                               offset: const Offset(0, 8),
                             ),
@@ -334,11 +334,11 @@ class _AuthScreenState extends State<AuthScreen> {
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
                                   color: MysticColors.tertiary
-                                      .withOpacity(0.08),
+                                      .withValues(alpha: 0.08),
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(
                                       color: MysticColors.tertiary
-                                          .withOpacity(0.25)),
+                                          .withValues(alpha: 0.25)),
                                 ),
                                 child: Text(
                                   _error!,
@@ -463,14 +463,14 @@ class _FieldLabel extends StatelessWidget {
         text,
         style: labelStyle(9,
             letterSpacing: 1.5,
-            color: MysticColors.onSurfaceVariant.withOpacity(0.6)),
+            color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6)),
       );
 }
 
 class _HRule extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
-      Container(height: 1, color: MysticColors.outlineVariant.withOpacity(0.2));
+      Container(height: 1, color: MysticColors.outlineVariant.withValues(alpha: 0.2));
 }
 
 class _InputField extends StatelessWidget {
@@ -499,12 +499,12 @@ class _InputField extends StatelessWidget {
         border: InputBorder.none,
         hintText: hint,
         hintStyle: bodyStyle(16)
-            .copyWith(color: MysticColors.onSurface.withOpacity(0.25)),
+            .copyWith(color: MysticColors.onSurface.withValues(alpha: 0.25)),
         contentPadding: const EdgeInsets.only(bottom: 8),
         isDense: true,
         enabledBorder: UnderlineInputBorder(
           borderSide: BorderSide(
-              color: MysticColors.outlineVariant.withOpacity(0.3),
+              color: MysticColors.outlineVariant.withValues(alpha: 0.3),
               width: 1.5),
         ),
         focusedBorder: UnderlineInputBorder(
@@ -545,20 +545,20 @@ class _PasswordField extends StatelessWidget {
         border: InputBorder.none,
         hintText: '••••••••',
         hintStyle: bodyStyle(16)
-            .copyWith(color: MysticColors.onSurface.withOpacity(0.25)),
+            .copyWith(color: MysticColors.onSurface.withValues(alpha: 0.25)),
         contentPadding: const EdgeInsets.only(bottom: 8),
         isDense: true,
         suffixIcon: IconButton(
           icon: Icon(
             obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
             size: 18,
-            color: MysticColors.onSurfaceVariant.withOpacity(0.5),
+            color: MysticColors.onSurfaceVariant.withValues(alpha: 0.5),
           ),
           onPressed: onToggle,
         ),
         enabledBorder: UnderlineInputBorder(
           borderSide: BorderSide(
-              color: MysticColors.outlineVariant.withOpacity(0.3),
+              color: MysticColors.outlineVariant.withValues(alpha: 0.3),
               width: 1.5),
         ),
         focusedBorder: UnderlineInputBorder(
@@ -592,7 +592,7 @@ class _SubmitButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: MysticColors.primary.withOpacity(0.35),
+              color: MysticColors.primary.withValues(alpha: 0.35),
               blurRadius: 20,
               offset: const Offset(0, 8),
             ),
@@ -620,7 +620,7 @@ class _OrDivider extends StatelessWidget {
         Expanded(
           child: Container(
             height: 1,
-            color: MysticColors.outlineVariant.withOpacity(0.3),
+            color: MysticColors.outlineVariant.withValues(alpha: 0.3),
           ),
         ),
         Padding(
@@ -629,13 +629,13 @@ class _OrDivider extends StatelessWidget {
             L10n.t('OR'),
             style: labelStyle(9,
                 letterSpacing: 1.5,
-                color: MysticColors.onSurfaceVariant.withOpacity(0.5)),
+                color: MysticColors.onSurfaceVariant.withValues(alpha: 0.5)),
           ),
         ),
         Expanded(
           child: Container(
             height: 1,
-            color: MysticColors.outlineVariant.withOpacity(0.3),
+            color: MysticColors.outlineVariant.withValues(alpha: 0.3),
           ),
         ),
       ],
@@ -657,7 +657,7 @@ class _GoogleButton extends StatelessWidget {
           color: MysticColors.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: MysticColors.outlineVariant.withOpacity(0.3),
+            color: MysticColors.outlineVariant.withValues(alpha: 0.3),
           ),
         ),
         child: Row(
@@ -672,7 +672,7 @@ class _GoogleButton extends StatelessWidget {
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
+                    color: Colors.black.withValues(alpha: 0.1),
                     blurRadius: 4,
                   ),
                 ],

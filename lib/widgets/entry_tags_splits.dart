@@ -33,7 +33,7 @@ class TagsField extends StatelessWidget {
         Text(L10n.t('TAGS (OPTIONAL)'),
             style: labelStyle(9,
                 letterSpacing: 1.5,
-                color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
         const SizedBox(height: 12),
         if (tags.isNotEmpty) ...[
           Wrap(
@@ -61,11 +61,11 @@ class TagsField extends StatelessWidget {
                   isDense: true,
                   hintText: L10n.t('Add a tag…'),
                   hintStyle: bodyStyle(14,
-                          color: MysticColors.onSurface.withOpacity(0.25))
+                          color: MysticColors.onSurface.withValues(alpha: 0.25))
                       .copyWith(fontStyle: FontStyle.italic),
                   enabledBorder: UnderlineInputBorder(
                     borderSide: BorderSide(
-                        color: MysticColors.outlineVariant.withOpacity(0.3),
+                        color: MysticColors.outlineVariant.withValues(alpha: 0.3),
                         width: 1.5),
                   ),
                   focusedBorder: UnderlineInputBorder(
@@ -82,7 +82,7 @@ class TagsField extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
-                  color: MysticColors.primary.withOpacity(0.12),
+                  color: MysticColors.primary.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(Icons.add,
@@ -106,10 +106,10 @@ class _TagChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.only(left: 12, right: 4, top: 5, bottom: 5),
       decoration: BoxDecoration(
-        color: MysticColors.primary.withOpacity(0.1),
+        color: MysticColors.primary.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(20),
         border:
-            Border.all(color: MysticColors.primary.withOpacity(0.25)),
+            Border.all(color: MysticColors.primary.withValues(alpha: 0.25)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -126,7 +126,7 @@ class _TagChip extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.all(4),
               child: Icon(Icons.close,
-                  size: 13, color: MysticColors.primary.withOpacity(0.7)),
+                  size: 13, color: MysticColors.primary.withValues(alpha: 0.7)),
             ),
           ),
         ],
@@ -149,7 +149,7 @@ class SplitToggle extends StatelessWidget {
             size: 18,
             color: enabled
                 ? MysticColors.primary
-                : MysticColors.onSurfaceVariant.withOpacity(0.4)),
+                : MysticColors.onSurfaceVariant.withValues(alpha: 0.4)),
         const SizedBox(width: 12),
         Expanded(
           child: Text(L10n.t('Split across categories'),
@@ -157,8 +157,8 @@ class SplitToggle extends StatelessWidget {
         ),
         Switch(
           value: enabled,
-          activeTrackColor: MysticColors.primary.withOpacity(0.5),
-          activeColor: MysticColors.primary,
+          activeTrackColor: MysticColors.primary.withValues(alpha: 0.5),
+          activeThumbColor: MysticColors.primary,
           onChanged: onChanged,
         ),
       ],
@@ -192,12 +192,12 @@ class SplitEditor extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: MysticColors.surfaceContainerHigh.withOpacity(0.6),
+        color: MysticColors.surfaceContainerHigh.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
             color: balanced
-                ? MysticColors.secondary.withOpacity(0.35)
-                : MysticColors.tertiary.withOpacity(0.35)),
+                ? MysticColors.secondary.withValues(alpha: 0.35)
+                : MysticColors.tertiary.withValues(alpha: 0.35)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -217,10 +217,10 @@ class SplitEditor extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 10),
               decoration: BoxDecoration(
-                color: MysticColors.primary.withOpacity(0.08),
+                color: MysticColors.primary.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(12),
                 border:
-                    Border.all(color: MysticColors.primary.withOpacity(0.3)),
+                    Border.all(color: MysticColors.primary.withValues(alpha: 0.3)),
               ),
               child: Center(
                 child: Row(
@@ -344,11 +344,11 @@ class _SplitRow extends StatelessWidget {
               isDense: true,
               hintText: '0.00',
               hintStyle: bodyStyle(14,
-                      color: MysticColors.onSurface.withOpacity(0.2))
+                      color: MysticColors.onSurface.withValues(alpha: 0.2))
                   .copyWith(fontStyle: FontStyle.italic),
               enabledBorder: UnderlineInputBorder(
                 borderSide: BorderSide(
-                    color: MysticColors.outlineVariant.withOpacity(0.3),
+                    color: MysticColors.outlineVariant.withValues(alpha: 0.3),
                     width: 1.5),
               ),
               focusedBorder: UnderlineInputBorder(
@@ -364,7 +364,7 @@ class _SplitRow extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(4),
             child: Icon(Icons.close,
-                size: 17, color: MysticColors.tertiary.withOpacity(0.7)),
+                size: 17, color: MysticColors.tertiary.withValues(alpha: 0.7)),
           ),
         ),
       ],

@@ -36,19 +36,19 @@ class EmptyStateCard extends StatelessWidget {
     Theme.of(context);
     Localizations.localeOf(context);
 
-    final muted = MysticColors.onSurfaceVariant.withOpacity(0.5);
+    final muted = MysticColors.onSurfaceVariant.withValues(alpha: 0.5);
 
     return Container(
       padding: const EdgeInsets.all(40),
       decoration: BoxDecoration(
         color: MysticColors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: MysticColors.outlineVariant.withOpacity(0.15)),
+        border: Border.all(color: MysticColors.outlineVariant.withValues(alpha: 0.15)),
       ),
       child: Column(
         children: [
           Icon(icon,
-              size: 48, color: MysticColors.onSurfaceVariant.withOpacity(0.3)),
+              size: 48, color: MysticColors.onSurfaceVariant.withValues(alpha: 0.3)),
           const SizedBox(height: 16),
           Text(
             headline,
@@ -71,10 +71,10 @@ class EmptyStateCard extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
                 decoration: BoxDecoration(
-                  color: MysticColors.primaryContainer.withOpacity(0.25),
+                  color: MysticColors.primaryContainer.withValues(alpha: 0.25),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: MysticColors.primaryContainer.withOpacity(0.6),
+                    color: MysticColors.primaryContainer.withValues(alpha: 0.6),
                     width: 1.5,
                   ),
                 ),

@@ -98,7 +98,7 @@ class MysticAppBar extends StatelessWidget implements PreferredSizeWidget {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: color.withOpacity(0.12),
+                      color: color.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
@@ -146,7 +146,7 @@ class MysticAppBar extends StatelessWidget implements PreferredSizeWidget {
                 ),
                 child: CircleAvatar(
                   radius: 20,
-                  backgroundColor: MysticColors.primaryContainer.withOpacity(0.2),
+                  backgroundColor: MysticColors.primaryContainer.withValues(alpha: 0.2),
                   child: initials != null
                       ? Text(
                           initials,
@@ -171,7 +171,7 @@ class MysticAppBar extends StatelessWidget implements PreferredSizeWidget {
         preferredSize: const Size.fromHeight(1.5),
         child: Container(
           height: 1.5,
-          color: MysticColors.outlineVariant.withOpacity(0.5),
+          color: MysticColors.outlineVariant.withValues(alpha: 0.5),
         ),
       ),
     );

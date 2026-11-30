@@ -105,7 +105,7 @@ class _CapturedScreenState extends State<CapturedScreen> {
           preferredSize: const Size.fromHeight(1.5),
           child: Container(
               height: 1.5,
-              color: MysticColors.outlineVariant.withOpacity(0.5)),
+              color: MysticColors.outlineVariant.withValues(alpha: 0.5)),
         ),
       ),
       body: ListenableBuilder(
@@ -195,7 +195,7 @@ class _QueueHeader extends StatelessWidget {
             child: Text(label,
                 style: labelStyle(10,
                     letterSpacing: 2.0,
-                    color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                    color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
           ),
           PopupMenuButton<_DraftSort>(
             initialValue: sort,
@@ -203,7 +203,7 @@ class _QueueHeader extends StatelessWidget {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
               side: BorderSide(
-                  color: MysticColors.outlineVariant.withOpacity(0.3)),
+                  color: MysticColors.outlineVariant.withValues(alpha: 0.3)),
             ),
             offset: const Offset(0, 40),
             onSelected: onSort,
@@ -218,7 +218,7 @@ class _QueueHeader extends StatelessWidget {
                         size: 16,
                         color: s == sort
                             ? MysticColors.primary
-                            : MysticColors.onSurfaceVariant.withOpacity(0.4),
+                            : MysticColors.onSurfaceVariant.withValues(alpha: 0.4),
                       ),
                       const SizedBox(width: 10),
                       Text(s.label,
@@ -233,7 +233,7 @@ class _QueueHeader extends StatelessWidget {
                 color: MysticColors.surfaceContainerLow,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                    color: MysticColors.outlineVariant.withOpacity(0.25)),
+                    color: MysticColors.outlineVariant.withValues(alpha: 0.25)),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -274,7 +274,7 @@ class _QueueSearch extends StatelessWidget {
           color: MysticColors.surfaceContainerLow,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-              color: MysticColors.outlineVariant.withOpacity(0.2)),
+              color: MysticColors.outlineVariant.withValues(alpha: 0.2)),
         ),
         child: TextField(
           controller: controller,
@@ -285,7 +285,7 @@ class _QueueSearch extends StatelessWidget {
             border: InputBorder.none,
             isDense: true,
             hintText: L10n.t('Search the queue…'),
-            hintStyle: bodyStyle(15, color: MysticColors.onSurface.withOpacity(0.3))
+            hintStyle: bodyStyle(15, color: MysticColors.onSurface.withValues(alpha: 0.3))
                 .copyWith(fontStyle: FontStyle.italic),
             icon: Padding(
               padding: const EdgeInsets.only(left: 14),
@@ -343,7 +343,7 @@ class _ChipBar<T> extends StatelessWidget {
               side: BorderSide(
                   color: value == selected
                       ? MysticColors.primary
-                      : MysticColors.outlineVariant.withOpacity(0.35)),
+                      : MysticColors.outlineVariant.withValues(alpha: 0.35)),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20)),
               showCheckmark: false,
@@ -417,7 +417,7 @@ class _NoMatches extends StatelessWidget {
               L10n.t('No matches — try a different search or filter.'),
               textAlign: TextAlign.center,
               style: bodyStyle(14,
-                  color: MysticColors.onSurfaceVariant.withOpacity(0.8)),
+                  color: MysticColors.onSurfaceVariant.withValues(alpha: 0.8)),
             ),
           ],
         ),
@@ -454,7 +454,7 @@ class _EmptyQueue extends StatelessWidget {
                     'platforms, entries are written by hand.'),
             textAlign: TextAlign.center,
             style: bodyStyle(14,
-                color: MysticColors.onSurfaceVariant.withOpacity(0.8)),
+                color: MysticColors.onSurfaceVariant.withValues(alpha: 0.8)),
           ),
         ],
       ),
@@ -493,10 +493,10 @@ class _DraftCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: MysticColors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: accent.withOpacity(0.25)),
+        border: Border.all(color: accent.withValues(alpha: 0.25)),
         boxShadow: [
           BoxShadow(
-            color: MysticColors.onSurface.withOpacity(0.04),
+            color: MysticColors.onSurface.withValues(alpha: 0.04),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -514,7 +514,7 @@ class _DraftCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: accent.withOpacity(0.1),
+                    color: accent.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
@@ -587,14 +587,14 @@ class _DraftCard extends StatelessWidget {
                 DateFormat('EEE, MMM d · h:mm a').format(draft.date!),
                 style: labelStyle(10,
                     letterSpacing: 0.8,
-                    color: MysticColors.onSurfaceVariant.withOpacity(0.6)),
+                    color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6)),
               ),
             if (draft.reference != null) ...[
               const SizedBox(height: 4),
               Text('${L10n.t('Ref')}: ${draft.reference}',
                   style: labelStyle(10,
                       letterSpacing: 0.6,
-                      color: MysticColors.onSurfaceVariant.withOpacity(0.5))),
+                      color: MysticColors.onSurfaceVariant.withValues(alpha: 0.5))),
             ],
 
             // Raw message (collapsible, on-device only)
@@ -607,13 +607,13 @@ class _DraftCard extends StatelessWidget {
                 childrenPadding: const EdgeInsets.only(bottom: 8),
                 shape: const Border(),
                 collapsedShape: const Border(),
-                iconColor: MysticColors.onSurfaceVariant.withOpacity(0.4),
+                iconColor: MysticColors.onSurfaceVariant.withValues(alpha: 0.4),
                 collapsedIconColor:
-                    MysticColors.onSurfaceVariant.withOpacity(0.4),
+                    MysticColors.onSurfaceVariant.withValues(alpha: 0.4),
                 title: Text(L10n.t('See raw message'),
                     style: labelStyle(10,
                         letterSpacing: 1.2,
-                        color: MysticColors.onSurfaceVariant.withOpacity(0.5))),
+                        color: MysticColors.onSurfaceVariant.withValues(alpha: 0.5))),
                 children: [
                   Container(
                     width: double.infinity,
@@ -625,7 +625,7 @@ class _DraftCard extends StatelessWidget {
                     child: Text(
                       draft.body,
                       style: bodyStyle(12,
-                          color: MysticColors.onSurfaceVariant.withOpacity(0.8)),
+                          color: MysticColors.onSurfaceVariant.withValues(alpha: 0.8)),
                     ),
                   ),
                 ],
@@ -645,7 +645,7 @@ class _DraftCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                         boxShadow: [
                           BoxShadow(
-                            color: MysticColors.primary.withOpacity(0.3),
+                            color: MysticColors.primary.withValues(alpha: 0.3),
                             blurRadius: 12,
                             offset: const Offset(0, 4),
                           ),
@@ -670,14 +670,14 @@ class _DraftCard extends StatelessWidget {
                       color: Colors.transparent,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                          color: MysticColors.outlineVariant.withOpacity(0.6)),
+                          color: MysticColors.outlineVariant.withValues(alpha: 0.6)),
                     ),
                     child: Center(
                       child: Text(L10n.t('IGNORE'),
                           style: labelStyle(11,
                               letterSpacing: 1.5,
                               color: MysticColors.onSurfaceVariant
-                                  .withOpacity(0.6))),
+                                  .withValues(alpha: 0.6))),
                     ),
                   ),
                 ),
@@ -706,7 +706,7 @@ class _ConfidenceBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(label,

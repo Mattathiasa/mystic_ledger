@@ -111,7 +111,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                         style: labelStyle(11,
                             letterSpacing: 2.0,
                             color: MysticColors.onSurfaceVariant
-                                .withOpacity(0.7)),
+                                .withValues(alpha: 0.7)),
                       ),
                       const SizedBox(height: 20),
                       _SearchField(
@@ -278,7 +278,7 @@ class _SearchField extends StatelessWidget {
       decoration: BoxDecoration(
         color: MysticColors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: MysticColors.outlineVariant.withOpacity(0.25)),
+        border: Border.all(color: MysticColors.outlineVariant.withValues(alpha: 0.25)),
       ),
       child: TextField(
         controller: controller,
@@ -289,7 +289,7 @@ class _SearchField extends StatelessWidget {
           border: InputBorder.none,
           isDense: true,
           hintText: L10n.t('Search the archive…'),
-          hintStyle: bodyStyle(15, color: MysticColors.onSurface.withOpacity(0.3))
+          hintStyle: bodyStyle(15, color: MysticColors.onSurface.withValues(alpha: 0.3))
               .copyWith(fontStyle: FontStyle.italic),
           icon: Icon(Icons.search,
               size: 20, color: MysticColors.onSurfaceVariant),
@@ -359,13 +359,13 @@ class _CategoryChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
           color: active
-              ? MysticColors.primary.withOpacity(0.14)
+              ? MysticColors.primary.withValues(alpha: 0.14)
               : MysticColors.surfaceContainerLow,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: active
-                ? MysticColors.primary.withOpacity(0.4)
-                : MysticColors.outlineVariant.withOpacity(0.2),
+                ? MysticColors.primary.withValues(alpha: 0.4)
+                : MysticColors.outlineVariant.withValues(alpha: 0.2),
           ),
         ),
         child: Text(
@@ -432,13 +432,13 @@ class _TagChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
           color: active
-              ? MysticColors.primary.withOpacity(0.14)
+              ? MysticColors.primary.withValues(alpha: 0.14)
               : MysticColors.surfaceContainerLow,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: active
-                ? MysticColors.primary.withOpacity(0.4)
-                : MysticColors.outlineVariant.withOpacity(0.2),
+                ? MysticColors.primary.withValues(alpha: 0.4)
+                : MysticColors.outlineVariant.withValues(alpha: 0.2),
           ),
         ),
         child: Text(
@@ -493,7 +493,7 @@ class _LedgerBook extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: MysticColors.onSurface.withOpacity(0.05),
+            color: MysticColors.onSurface.withValues(alpha: 0.05),
             blurRadius: 24,
             offset: const Offset(0, 8),
           ),
@@ -515,7 +515,7 @@ class _LedgerBook extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: MysticColors.outlineVariant.withOpacity(0.4),
+                      color: MysticColors.outlineVariant.withValues(alpha: 0.4),
                       width: 2,
                     ),
                   ),
@@ -554,7 +554,7 @@ class _LedgerBook extends StatelessWidget {
                   background: Container(
                     alignment: Alignment.centerRight,
                     padding: const EdgeInsets.only(right: 24),
-                    color: MysticColors.tertiary.withOpacity(0.15),
+                    color: MysticColors.tertiary.withValues(alpha: 0.15),
                     child: Icon(Icons.delete_outline,
                         color: MysticColors.tertiary, size: 24),
                   ),
@@ -674,7 +674,7 @@ class _LedgerRow extends StatelessWidget {
           : BoxDecoration(
               border: Border(
                 bottom: BorderSide(
-                    color: MysticColors.outlineVariant.withOpacity(0.2)),
+                    color: MysticColors.outlineVariant.withValues(alpha: 0.2)),
               ),
             ),
       child: Row(
@@ -685,7 +685,7 @@ class _LedgerRow extends StatelessWidget {
             height: 36,
             margin: const EdgeInsets.only(right: 10),
             decoration: BoxDecoration(
-              color: entryColor.withOpacity(0.1),
+              color: entryColor.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(
@@ -707,7 +707,7 @@ class _LedgerRow extends StatelessWidget {
                       .toUpperCase(),
                   style: labelStyle(9,
                       letterSpacing: 0.8,
-                      color: MysticColors.onSurfaceVariant.withOpacity(0.6)),
+                      color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6)),
                 ),
                 const SizedBox(height: 2),
                 Text(entry.title,
@@ -752,7 +752,7 @@ class _LedgerRow extends StatelessWidget {
                     entry.note!,
                     style: bodyStyle(11,
                             color: MysticColors.onSurfaceVariant
-                                .withOpacity(0.55))
+                                .withValues(alpha: 0.55))
                         .copyWith(fontStyle: FontStyle.italic),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -783,9 +783,9 @@ class _MiniTag extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: c.withOpacity(0.1),
+        color: c.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: c.withOpacity(0.25), width: 0.5),
+        border: Border.all(color: c.withValues(alpha: 0.25), width: 0.5),
       ),
       child: Text(
         label,

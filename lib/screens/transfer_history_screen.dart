@@ -39,7 +39,7 @@ class TransferHistoryScreen extends StatelessWidget {
           preferredSize: const Size.fromHeight(1.5),
           child: Container(
               height: 1.5,
-              color: MysticColors.outlineVariant.withOpacity(0.5)),
+              color: MysticColors.outlineVariant.withValues(alpha: 0.5)),
         ),
       ),
       body: Consumer<FinanceService>(
@@ -104,14 +104,14 @@ class _FeeSummary extends StatelessWidget {
         color: MysticColors.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(20),
         border:
-            Border.all(color: MysticColors.tertiary.withOpacity(0.2)),
+            Border.all(color: MysticColors.tertiary.withValues(alpha: 0.2)),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: MysticColors.tertiary.withOpacity(0.12),
+              color: MysticColors.tertiary.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(Icons.percent,
@@ -138,7 +138,7 @@ class _FeeSummary extends StatelessWidget {
                     style: labelStyle(9,
                         letterSpacing: 0.5,
                         color:
-                            MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                            MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
               ],
             ),
           ),
@@ -184,8 +184,8 @@ class _TransferRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isReversal
-              ? MysticColors.secondary.withOpacity(0.3)
-              : MysticColors.outlineVariant.withOpacity(0.15),
+              ? MysticColors.secondary.withValues(alpha: 0.3)
+              : MysticColors.outlineVariant.withValues(alpha: 0.15),
         ),
       ),
       child: Column(
@@ -198,7 +198,7 @@ class _TransferRow extends StatelessWidget {
                 size: 18,
                 color: isReversal
                     ? MysticColors.secondary
-                    : MysticColors.primary.withOpacity(dim ? 0.4 : 1),
+                    : MysticColors.primary.withValues(alpha: dim ? 0.4 : 1),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -207,7 +207,7 @@ class _TransferRow extends StatelessWidget {
                   style: bodyStyle(14,
                           weight: FontWeight.w700,
                           color: MysticColors.onSurface
-                              .withOpacity(dim ? 0.5 : 1))
+                              .withValues(alpha: dim ? 0.5 : 1))
                       .copyWith(decoration: struck),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -227,7 +227,7 @@ class _TransferRow extends StatelessWidget {
             style: headlineStyle(20,
                     italic: false,
                     weight: FontWeight.w900,
-                    color: MysticColors.onSurface.withOpacity(dim ? 0.5 : 1))
+                    color: MysticColors.onSurface.withValues(alpha: dim ? 0.5 : 1))
                 .copyWith(decoration: struck),
           ),
           if (transfer.isCrossCurrency) ...[
@@ -236,7 +236,7 @@ class _TransferRow extends StatelessWidget {
               'rate 1 ${transfer.currency} = ${fmt.format(transfer.rate)} ${transfer.toCurrency}',
               style: labelStyle(9,
                   letterSpacing: 0.5,
-                  color: MysticColors.onSurfaceVariant.withOpacity(0.6)),
+                  color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6)),
             ),
           ],
 
@@ -249,7 +249,7 @@ class _TransferRow extends StatelessWidget {
                     .format(transfer.date),
                 style: labelStyle(9,
                     letterSpacing: 0.5,
-                    color: MysticColors.onSurfaceVariant.withOpacity(0.6)),
+                    color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6)),
               ),
               if (transfer.fee > 0) ...[
                 const SizedBox(width: 10),
@@ -263,13 +263,13 @@ class _TransferRow extends StatelessWidget {
                 const SizedBox(width: 10),
                 Icon(transfer.category!.icon,
                     size: 11,
-                    color: MysticColors.onSurfaceVariant.withOpacity(0.5)),
+                    color: MysticColors.onSurfaceVariant.withValues(alpha: 0.5)),
                 const SizedBox(width: 3),
                 Text(
                   transfer.category!.label,
                   style: labelStyle(9,
                       letterSpacing: 0.5,
-                      color: MysticColors.onSurfaceVariant.withOpacity(0.6)),
+                      color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6)),
                 ),
               ],
             ],
@@ -280,7 +280,7 @@ class _TransferRow extends StatelessWidget {
             Text(
               transfer.note!,
               style: bodyStyle(12,
-                      color: MysticColors.onSurfaceVariant.withOpacity(0.7))
+                      color: MysticColors.onSurfaceVariant.withValues(alpha: 0.7))
                   .copyWith(fontStyle: FontStyle.italic),
             ),
           ],
@@ -432,7 +432,7 @@ class CheckboxActivated extends StatelessWidget {
                       style: labelStyle(9,
                           letterSpacing: 0.3,
                           color: MysticColors.onSurfaceVariant
-                              .withOpacity(0.6))),
+                              .withValues(alpha: 0.6))),
                 ],
               ),
             ),
@@ -454,13 +454,13 @@ class _Badge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: MysticColors.onSurface.withOpacity(0.07),
+        color: MysticColors.onSurface.withValues(alpha: 0.07),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(text,
           style: labelStyle(8,
               letterSpacing: 1.0,
-              color: MysticColors.onSurfaceVariant.withOpacity(0.7))),
+              color: MysticColors.onSurfaceVariant.withValues(alpha: 0.7))),
     );
   }
 }

@@ -292,7 +292,7 @@ class _NewEntryScreenState extends State<NewEntryScreen> {
                               style: labelStyle(10,
                                   letterSpacing: 2.0,
                                   color: MysticColors.onSurfaceVariant
-                                      .withOpacity(0.6)),
+                                      .withValues(alpha: 0.6)),
                             ),
                             const SizedBox(height: 4),
                             Transform.rotate(
@@ -324,7 +324,7 @@ class _NewEntryScreenState extends State<NewEntryScreen> {
                             style: labelStyle(9,
                                 letterSpacing: 1.5,
                                 color: MysticColors.onSurfaceVariant
-                                    .withOpacity(0.6)),
+                                    .withValues(alpha: 0.6)),
                           ),
                         ],
                       ),
@@ -350,10 +350,10 @@ class _NewEntryScreenState extends State<NewEntryScreen> {
                       color: MysticColors.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(28),
                       border: Border.all(
-                          color: MysticColors.outlineVariant.withOpacity(0.15)),
+                          color: MysticColors.outlineVariant.withValues(alpha: 0.15)),
                       boxShadow: [
                         BoxShadow(
-                          color: MysticColors.onSurface.withOpacity(0.05),
+                          color: MysticColors.onSurface.withValues(alpha: 0.05),
                           blurRadius: 24,
                           offset: const Offset(0, 8),
                         ),
@@ -496,7 +496,7 @@ class _NewEntryScreenState extends State<NewEntryScreen> {
                             : L10n.t('DISCARD ENTRY'),
                         style: labelStyle(11,
                             letterSpacing: 1.5,
-                            color: MysticColors.onSurfaceVariant.withOpacity(0.5)),
+                            color: MysticColors.onSurfaceVariant.withValues(alpha: 0.5)),
                       ),
                     ),
                   ),
@@ -511,7 +511,7 @@ class _NewEntryScreenState extends State<NewEntryScreen> {
 
   Widget _divider() => Container(
         height: 1,
-        color: MysticColors.outlineVariant.withOpacity(0.2),
+        color: MysticColors.outlineVariant.withValues(alpha: 0.2),
       );
 
   String _ordinalDay(int day) {
@@ -540,7 +540,7 @@ class _AmountField extends StatelessWidget {
         Text(L10n.t('AMOUNT'),
             style: labelStyle(9,
                 letterSpacing: 1.5,
-                color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
         const SizedBox(height: 8),
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -550,7 +550,7 @@ class _AmountField extends StatelessWidget {
               style: headlineStyle(24,
                   italic: false,
                   weight: FontWeight.w700,
-                  color: MysticColors.primary.withOpacity(0.7)),
+                  color: MysticColors.primary.withValues(alpha: 0.7)),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -566,7 +566,7 @@ class _AmountField extends StatelessWidget {
                   border: InputBorder.none,
                   hintText: '0.00',
                   hintStyle: headlineStyle(48, italic: false, weight: FontWeight.w900)
-                      .copyWith(color: MysticColors.onSurface.withOpacity(0.15)),
+                      .copyWith(color: MysticColors.onSurface.withValues(alpha: 0.15)),
                   contentPadding: EdgeInsets.zero,
                   isDense: true,
                 ),
@@ -582,7 +582,7 @@ class _AmountField extends StatelessWidget {
             ),
           ],
         ),
-        Container(height: 1.5, color: MysticColors.outlineVariant.withOpacity(0.3)),
+        Container(height: 1.5, color: MysticColors.outlineVariant.withValues(alpha: 0.3)),
       ],
     );
   }
@@ -605,14 +605,14 @@ class _FeeField extends StatelessWidget {
         Text(L10n.t('FEE / SERVICE CHARGE (OPTIONAL)'),
             style: labelStyle(9,
                 letterSpacing: 1.5,
-                color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
         const SizedBox(height: 8),
         Row(
           children: [
             Text(currency,
                 style: bodyStyle(15,
                     weight: FontWeight.w600,
-                    color: MysticColors.tertiary.withOpacity(0.7))),
+                    color: MysticColors.tertiary.withValues(alpha: 0.7))),
             const SizedBox(width: 8),
             Expanded(
               child: TextFormField(
@@ -628,7 +628,7 @@ class _FeeField extends StatelessWidget {
                   border: InputBorder.none,
                   hintText: '0.00',
                   hintStyle: bodyStyle(20, weight: FontWeight.w700)
-                      .copyWith(color: MysticColors.onSurface.withOpacity(0.15)),
+                      .copyWith(color: MysticColors.onSurface.withValues(alpha: 0.15)),
                   contentPadding: EdgeInsets.zero,
                   isDense: true,
                 ),
@@ -637,7 +637,7 @@ class _FeeField extends StatelessWidget {
           ],
         ),
         Container(
-            height: 1, color: MysticColors.outlineVariant.withOpacity(0.3)),
+            height: 1, color: MysticColors.outlineVariant.withValues(alpha: 0.3)),
       ],
     );
   }
@@ -657,7 +657,7 @@ class _TitleField extends StatelessWidget {
         Text(L10n.t('DESCRIPTION'),
             style: labelStyle(9,
                 letterSpacing: 1.5,
-                color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
@@ -667,7 +667,7 @@ class _TitleField extends StatelessWidget {
             border: InputBorder.none,
             hintText: L10n.t('What was this entry for?'),
             hintStyle: bodyStyle(18, weight: FontWeight.w600)
-                .copyWith(color: MysticColors.onSurface.withOpacity(0.25)),
+                .copyWith(color: MysticColors.onSurface.withValues(alpha: 0.25)),
             contentPadding: const EdgeInsets.only(bottom: 8),
             isDense: true,
           ),
@@ -675,7 +675,7 @@ class _TitleField extends StatelessWidget {
               ? L10n.t('Enter a description')
               : null,
         ),
-        Container(height: 1.5, color: MysticColors.outlineVariant.withOpacity(0.3)),
+        Container(height: 1.5, color: MysticColors.outlineVariant.withValues(alpha: 0.3)),
       ],
     );
   }
@@ -696,7 +696,7 @@ class _TypeSelector extends StatelessWidget {
         Text(L10n.t('TYPE'),
             style: labelStyle(9,
                 letterSpacing: 1.5,
-                color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
         const SizedBox(height: 12),
         Row(
           children: [
@@ -759,15 +759,15 @@ class _TypeCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 16),
         decoration: BoxDecoration(
           color: selected
-              ? activeColor.withOpacity(0.12)
+              ? activeColor.withValues(alpha: 0.12)
               : MysticColors.surfaceContainerHigh,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: selected ? activeColor.withOpacity(0.4) : Colors.transparent,
+            color: selected ? activeColor.withValues(alpha: 0.4) : Colors.transparent,
             width: 1.5,
           ),
           boxShadow: selected
-              ? [BoxShadow(color: activeColor.withOpacity(0.2), blurRadius: 12, offset: const Offset(0, 4))]
+              ? [BoxShadow(color: activeColor.withValues(alpha: 0.2), blurRadius: 12, offset: const Offset(0, 4))]
               : [],
         ),
         child: Column(
@@ -775,7 +775,7 @@ class _TypeCard extends StatelessWidget {
             Icon(icon,
                 color: selected
                     ? activeColor
-                    : MysticColors.onSurfaceVariant.withOpacity(0.4),
+                    : MysticColors.onSurfaceVariant.withValues(alpha: 0.4),
                 size: 24),
             const SizedBox(height: 6),
             Text(
@@ -784,7 +784,7 @@ class _TypeCard extends StatelessWidget {
                   letterSpacing: 1.2,
                   color: selected
                       ? activeColor
-                      : MysticColors.onSurfaceVariant.withOpacity(0.5)),
+                      : MysticColors.onSurfaceVariant.withValues(alpha: 0.5)),
             ),
           ],
         ),
@@ -838,7 +838,7 @@ class _CategoryPicker extends StatelessWidget {
         Text(L10n.t('CATEGORY'),
             style: labelStyle(9,
                 letterSpacing: 1.5,
-                color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
@@ -853,12 +853,12 @@ class _CategoryPicker extends StatelessWidget {
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? MysticColors.primaryContainer.withOpacity(0.35)
+                      ? MysticColors.primaryContainer.withValues(alpha: 0.35)
                       : MysticColors.surfaceContainerHigh,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: isSelected
-                        ? MysticColors.primaryContainer.withOpacity(0.6)
+                        ? MysticColors.primaryContainer.withValues(alpha: 0.6)
                         : Colors.transparent,
                     width: 1.5,
                   ),
@@ -869,7 +869,7 @@ class _CategoryPicker extends StatelessWidget {
                       letterSpacing: 0.8,
                       color: isSelected
                           ? MysticColors.onSurface
-                          : MysticColors.onSurfaceVariant.withOpacity(0.6)),
+                          : MysticColors.onSurfaceVariant.withValues(alpha: 0.6)),
                 ),
               ),
             );
@@ -901,10 +901,10 @@ class _AccountPicker extends StatelessWidget {
         Text(L10n.t('ACCOUNT'),
             style: labelStyle(9,
                 letterSpacing: 1.5,
-                color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
-          value: accounts.any((a) => a.id == selectedId) ? selectedId : null,
+          initialValue: accounts.any((a) => a.id == selectedId) ? selectedId : null,
           onChanged: (v) {
             if (v != null) onChanged(v);
           },
@@ -914,7 +914,7 @@ class _AccountPicker extends StatelessWidget {
             isDense: true,
             enabledBorder: UnderlineInputBorder(
               borderSide: BorderSide(
-                  color: MysticColors.outlineVariant.withOpacity(0.3),
+                  color: MysticColors.outlineVariant.withValues(alpha: 0.3),
                   width: 1.5),
             ),
             focusedBorder: UnderlineInputBorder(
@@ -955,7 +955,7 @@ class _NoteField extends StatelessWidget {
         Text(L10n.t('NOTE (OPTIONAL)'),
             style: labelStyle(9,
                 letterSpacing: 1.5,
-                color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
@@ -966,13 +966,13 @@ class _NoteField extends StatelessWidget {
           decoration: InputDecoration(
             border: InputBorder.none,
             hintText: L10n.t('A brief annotation for the archive...'),
-            hintStyle: bodyStyle(14, color: MysticColors.onSurface.withOpacity(0.2))
+            hintStyle: bodyStyle(14, color: MysticColors.onSurface.withValues(alpha: 0.2))
                 .copyWith(fontStyle: FontStyle.italic),
             contentPadding: const EdgeInsets.only(bottom: 8),
             isDense: true,
             enabledBorder: UnderlineInputBorder(
               borderSide: BorderSide(
-                  color: MysticColors.outlineVariant.withOpacity(0.3),
+                  color: MysticColors.outlineVariant.withValues(alpha: 0.3),
                   width: 1.5),
             ),
             focusedBorder: UnderlineInputBorder(
@@ -1006,14 +1006,14 @@ class _SaveButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 18),
         decoration: BoxDecoration(
           color: busy
-              ? MysticColors.primary.withOpacity(0.5)
+              ? MysticColors.primary.withValues(alpha: 0.5)
               : MysticColors.primary,
           borderRadius: BorderRadius.circular(16),
           boxShadow: busy
               ? null
               : [
                   BoxShadow(
-                    color: MysticColors.primary.withOpacity(0.35),
+                    color: MysticColors.primary.withValues(alpha: 0.35),
                     blurRadius: 20,
                     offset: const Offset(0, 8),
                   ),

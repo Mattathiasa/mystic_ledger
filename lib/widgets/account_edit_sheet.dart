@@ -89,7 +89,7 @@ class _AccountEditSheetState extends State<AccountEditSheet> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: MysticColors.outlineVariant.withOpacity(0.5),
+                color: MysticColors.outlineVariant.withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -102,7 +102,7 @@ class _AccountEditSheetState extends State<AccountEditSheet> {
           Text(L10n.t('NAME'),
               style: labelStyle(10,
                   letterSpacing: 1.5,
-                  color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                  color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
           const SizedBox(height: 8),
           TextField(
             controller: _nameCtrl,
@@ -124,10 +124,10 @@ class _AccountEditSheetState extends State<AccountEditSheet> {
           Text(L10n.t('CURRENCY'),
               style: labelStyle(10,
                   letterSpacing: 1.5,
-                  color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                  color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
-            value: _currency,
+            initialValue: _currency,
             // Existing amounts are stored in this currency; switching now
             // would silently reinterpret every one of them.
             onChanged: locked
@@ -136,7 +136,7 @@ class _AccountEditSheetState extends State<AccountEditSheet> {
             decoration: InputDecoration(
               filled: true,
               fillColor: MysticColors.surfaceContainerLow
-                  .withOpacity(locked ? 0.5 : 1),
+                  .withValues(alpha: locked ? 0.5 : 1),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
                 borderSide: BorderSide.none,
@@ -159,7 +159,7 @@ class _AccountEditSheetState extends State<AccountEditSheet> {
               L10n.t('Currency is locked — this account already has entries recorded '
                   'in $_currency. Create a new account for a different currency.'),
               style: labelStyle(10,
-                  color: MysticColors.onSurfaceVariant.withOpacity(0.6)),
+                  color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6)),
             ),
           ],
 
@@ -169,14 +169,14 @@ class _AccountEditSheetState extends State<AccountEditSheet> {
             Text(L10n.t('SAVINGS GOAL (OPTIONAL)'),
                 style: labelStyle(10,
                     letterSpacing: 1.5,
-                    color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                    color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
             const SizedBox(height: 8),
             Row(
               children: [
                 Text('$_currency ',
                     style: bodyStyle(16,
                         weight: FontWeight.w700,
-                        color: MysticColors.primary.withOpacity(0.7))),
+                        color: MysticColors.primary.withValues(alpha: 0.7))),
                 Expanded(
                   child: TextField(
                     controller: _targetCtrl,
@@ -197,7 +197,7 @@ class _AccountEditSheetState extends State<AccountEditSheet> {
                           horizontal: 16, vertical: 14),
                       hintText: L10n.t('Target amount'),
                       hintStyle: bodyStyle(16,
-                          color: MysticColors.onSurface.withOpacity(0.25)),
+                          color: MysticColors.onSurface.withValues(alpha: 0.25)),
                     ),
                   ),
                 ),
@@ -207,7 +207,7 @@ class _AccountEditSheetState extends State<AccountEditSheet> {
             Text(
               L10n.t('How much are you saving up to? Leave blank to remove the goal.'),
               style: labelStyle(10,
-                  color: MysticColors.onSurfaceVariant.withOpacity(0.6)),
+                  color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6)),
             ),
           ],
 

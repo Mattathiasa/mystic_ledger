@@ -59,11 +59,11 @@ class TransactionTile extends StatelessWidget {
         color: MysticColors.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: MysticColors.outlineVariant.withOpacity(0.1),
+          color: MysticColors.outlineVariant.withValues(alpha: 0.1),
         ),
         boxShadow: [
           BoxShadow(
-            color: MysticColors.onSurface.withOpacity(0.03),
+            color: MysticColors.onSurface.withValues(alpha: 0.03),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -76,7 +76,7 @@ class TransactionTile extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: MysticColors.primaryContainer.withOpacity(0.14),
+              color: MysticColors.primaryContainer.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(

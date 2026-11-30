@@ -116,7 +116,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     style: labelStyle(10,
                         letterSpacing: 2.0,
                         color:
-                            MysticColors.onSurfaceVariant.withOpacity(0.7))),
+                            MysticColors.onSurfaceVariant.withValues(alpha: 0.7))),
                 const SizedBox(height: 8),
                 Text(L10n.t('Insights'),
                     style:
@@ -226,7 +226,7 @@ class _PeriodSelector extends StatelessWidget {
                     border: Border.all(
                       color: active
                           ? MysticColors.primary
-                          : MysticColors.outlineVariant.withOpacity(0.3),
+                          : MysticColors.outlineVariant.withValues(alpha: 0.3),
                     ),
                   ),
                   child: Text(
@@ -256,7 +256,7 @@ class _PeriodSelector extends StatelessWidget {
                 border: Border.all(
                   color: customRange != null
                       ? MysticColors.primary
-                      : MysticColors.outlineVariant.withOpacity(0.3),
+                      : MysticColors.outlineVariant.withValues(alpha: 0.3),
                 ),
               ),
               child: Row(
@@ -382,7 +382,7 @@ class _StatTile extends StatelessWidget {
             : MysticColors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(16),
         border:
-            Border.all(color: MysticColors.outlineVariant.withOpacity(0.2)),
+            Border.all(color: MysticColors.outlineVariant.withValues(alpha: 0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -400,7 +400,7 @@ class _StatTile extends StatelessWidget {
                     style: labelStyle(9,
                         letterSpacing: 1.2,
                         color:
-                            MysticColors.onSurfaceVariant.withOpacity(0.8))),
+                            MysticColors.onSurfaceVariant.withValues(alpha: 0.8))),
               ),
             ],
           ),
@@ -460,7 +460,7 @@ class _TrendChart extends StatelessWidget {
                     drawVerticalLine: false,
                     horizontalInterval: yMax / 4,
                     getDrawingHorizontalLine: (_) => FlLine(
-                      color: MysticColors.onSurface.withOpacity(0.06),
+                      color: MysticColors.onSurface.withValues(alpha: 0.06),
                       strokeWidth: 1,
                     ),
                   ),
@@ -478,7 +478,7 @@ class _TrendChart extends StatelessWidget {
                           return Text(_compact(val),
                               style: labelStyle(9,
                                   color: MysticColors.onSurfaceVariant
-                                      .withOpacity(0.6)));
+                                      .withValues(alpha: 0.6)));
                         },
                       ),
                     ),
@@ -500,7 +500,7 @@ class _TrendChart extends StatelessWidget {
                             child: Text(buckets[i].label,
                                 style: labelStyle(9,
                                     color: MysticColors.onSurfaceVariant
-                                        .withOpacity(0.7))),
+                                        .withValues(alpha: 0.7))),
                           );
                         },
                       ),
@@ -605,7 +605,7 @@ class _BalanceLine extends StatelessWidget {
                     show: true,
                     drawVerticalLine: false,
                     getDrawingHorizontalLine: (_) => FlLine(
-                      color: MysticColors.onSurface.withOpacity(0.06),
+                      color: MysticColors.onSurface.withValues(alpha: 0.06),
                       strokeWidth: 1,
                     ),
                   ),
@@ -622,7 +622,7 @@ class _BalanceLine extends StatelessWidget {
                           return Text(_compact(val),
                               style: labelStyle(9,
                                   color: MysticColors.onSurfaceVariant
-                                      .withOpacity(0.6)));
+                                      .withValues(alpha: 0.6)));
                         },
                       ),
                     ),
@@ -648,7 +648,7 @@ class _BalanceLine extends StatelessWidget {
                       dotData: const FlDotData(show: false),
                       belowBarData: BarAreaData(
                         show: true,
-                        color: ChartPalette.blue.withOpacity(0.10),
+                        color: ChartPalette.blue.withValues(alpha: 0.10),
                       ),
                     ),
                   ],
@@ -805,7 +805,7 @@ class _CategoryDonutState extends State<_CategoryDonut> {
                 const SizedBox(height: 14),
                 Container(
                     height: 1,
-                    color: MysticColors.outlineVariant.withOpacity(0.2)),
+                    color: MysticColors.outlineVariant.withValues(alpha: 0.2)),
                 const SizedBox(height: 10),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -814,7 +814,7 @@ class _CategoryDonutState extends State<_CategoryDonut> {
                         style: labelStyle(10,
                             letterSpacing: 1.5,
                             color: MysticColors.onSurfaceVariant
-                                .withOpacity(0.7))),
+                                .withValues(alpha: 0.7))),
                     Text(_money(widget.svc.baseCurrency, total),
                         style: bodyStyle(15,
                             weight: FontWeight.w800,
@@ -888,7 +888,7 @@ class _DrilldownSheet extends StatelessWidget {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: MysticColors.outlineVariant.withOpacity(0.5),
+                color: MysticColors.outlineVariant.withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -922,7 +922,7 @@ class _DrilldownSheet extends StatelessWidget {
                       itemCount: entries.length,
                       separatorBuilder: (_, __) => Divider(
                         height: 18,
-                        color: MysticColors.outlineVariant.withOpacity(0.25),
+                        color: MysticColors.outlineVariant.withValues(alpha: 0.25),
                       ),
                       itemBuilder: (context, i) {
                         final t = entries[i];
@@ -946,7 +946,7 @@ class _DrilldownSheet extends StatelessWidget {
                                     style: labelStyle(9,
                                         letterSpacing: 0.3,
                                         color: MysticColors.onSurfaceVariant
-                                            .withOpacity(0.6)),
+                                            .withValues(alpha: 0.6)),
                                   ),
                                 ],
                               ),
@@ -1013,7 +1013,7 @@ class _FeesCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: share.clamp(0.0, 1.0),
               minHeight: 6,
-              backgroundColor: MysticColors.outlineVariant.withOpacity(0.25),
+              backgroundColor: MysticColors.outlineVariant.withValues(alpha: 0.25),
               color: ChartPalette.orange,
             ),
           ),
@@ -1097,7 +1097,7 @@ class _AccountDistribution extends StatelessWidget {
                             value: frac,
                             minHeight: 6,
                             backgroundColor:
-                                MysticColors.outlineVariant.withOpacity(0.22),
+                                MysticColors.outlineVariant.withValues(alpha: 0.22),
                             color: color,
                           ),
                         ),
@@ -1108,7 +1108,7 @@ class _AccountDistribution extends StatelessWidget {
                             style: labelStyle(9,
                                 letterSpacing: 0.3,
                                 color: MysticColors.onSurfaceVariant
-                                    .withOpacity(0.6)),
+                                    .withValues(alpha: 0.6)),
                           ),
                         ],
                       ],
@@ -1119,13 +1119,13 @@ class _AccountDistribution extends StatelessWidget {
                   const SizedBox(height: 4),
                   Container(
                       height: 1,
-                      color: MysticColors.outlineVariant.withOpacity(0.2)),
+                      color: MysticColors.outlineVariant.withValues(alpha: 0.2)),
                   const SizedBox(height: 10),
                   Text(L10n.t('HOLDINGS BY CURRENCY'),
                       style: labelStyle(9,
                           letterSpacing: 1.5,
                           color: MysticColors.onSurfaceVariant
-                              .withOpacity(0.7))),
+                              .withValues(alpha: 0.7))),
                   const SizedBox(height: 8),
                   ...byCurrency.entries.map((e) => Padding(
                         padding: const EdgeInsets.only(bottom: 4),
@@ -1176,7 +1176,7 @@ class _ChartCard extends StatelessWidget {
         color: MysticColors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(20),
         border:
-            Border.all(color: MysticColors.outlineVariant.withOpacity(0.15)),
+            Border.all(color: MysticColors.outlineVariant.withValues(alpha: 0.15)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1196,7 +1196,7 @@ class _ChartCard extends StatelessWidget {
           Text(subtitle,
               style: labelStyle(10,
                   letterSpacing: 1.0,
-                  color: MysticColors.onSurfaceVariant.withOpacity(0.65))),
+                  color: MysticColors.onSurfaceVariant.withValues(alpha: 0.65))),
           if (legend != null) ...[
             const SizedBox(height: 14),
             Row(
@@ -1253,7 +1253,7 @@ class _InlineEmpty extends StatelessWidget {
           message,
           textAlign: TextAlign.center,
           style: bodyStyle(12,
-                  color: MysticColors.onSurfaceVariant.withOpacity(0.7))
+                  color: MysticColors.onSurfaceVariant.withValues(alpha: 0.7))
               .copyWith(fontStyle: FontStyle.italic),
         ),
       ),

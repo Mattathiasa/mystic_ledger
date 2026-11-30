@@ -69,10 +69,10 @@ class _LockScreenState extends State<LockScreen> {
                   width: 88,
                   height: 88,
                   decoration: BoxDecoration(
-                    color: MysticColors.primaryContainer.withOpacity(0.15),
+                    color: MysticColors.primaryContainer.withValues(alpha: 0.15),
                     shape: BoxShape.circle,
                     border: Border.all(
-                        color: MysticColors.primaryContainer.withOpacity(0.4),
+                        color: MysticColors.primaryContainer.withValues(alpha: 0.4),
                         width: 1.5),
                   ),
                   child: Icon(Icons.lock_outline,
@@ -88,7 +88,7 @@ class _LockScreenState extends State<LockScreen> {
                 Text(
                   L10n.t('Your ledger is locked. Unlock to read the records.'),
                   textAlign: TextAlign.center,
-                  style: bodyStyle(14, color: Colors.white.withOpacity(0.6)),
+                  style: bodyStyle(14, color: Colors.white.withValues(alpha: 0.6)),
                 ),
                 const SizedBox(height: 36),
 
@@ -103,7 +103,7 @@ class _LockScreenState extends State<LockScreen> {
                       boxShadow: [
                         BoxShadow(
                           color: MysticColors.primaryContainer
-                              .withOpacity(0.3),
+                              .withValues(alpha: 0.3),
                           blurRadius: 24,
                           offset: const Offset(0, 8),
                         ),
@@ -140,7 +140,7 @@ class _LockScreenState extends State<LockScreen> {
                         'the lock.'),
                     textAlign: TextAlign.center,
                     style: bodyStyle(12,
-                        color: Colors.white.withOpacity(0.5)),
+                        color: Colors.white.withValues(alpha: 0.5)),
                   ),
                   const SizedBox(height: 12),
                   TextButton(

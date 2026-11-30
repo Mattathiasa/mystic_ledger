@@ -121,7 +121,7 @@ class AppDrawer extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: MysticColors.primaryContainer.withOpacity(0.2),
+                          color: MysticColors.primaryContainer.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
@@ -170,7 +170,7 @@ class AppDrawer extends StatelessWidget {
                       L10n.t("Mystic Ledger  v1.1.0  ·  The Archivist's Grimoire"),
                       style: labelStyle(8,
                           letterSpacing: 0.8,
-                          color: MysticColors.onSurfaceVariant.withOpacity(0.4)),
+                          color: MysticColors.onSurfaceVariant.withValues(alpha: 0.4)),
                     ),
                   ],
                 ),
@@ -230,10 +230,10 @@ class _DrawerHeader extends StatelessWidget {
               width: 56,
               height: 56,
               decoration: BoxDecoration(
-                color: MysticColors.primaryContainer.withOpacity(0.2),
+                color: MysticColors.primaryContainer.withValues(alpha: 0.2),
                 shape: BoxShape.circle,
                 border: Border.all(
-                    color: MysticColors.primaryContainer.withOpacity(0.4),
+                    color: MysticColors.primaryContainer.withValues(alpha: 0.4),
                     width: 1.5),
               ),
               child: Center(
@@ -255,7 +255,7 @@ class _DrawerHeader extends StatelessWidget {
             const SizedBox(height: 2),
             Text(email,
                 style: bodyStyle(12,
-                    color: Colors.white.withOpacity(0.5))),
+                    color: Colors.white.withValues(alpha: 0.5))),
             const SizedBox(height: 12),
             Row(
               children: [
@@ -268,7 +268,7 @@ class _DrawerHeader extends StatelessWidget {
                 const SizedBox(width: 6),
                 Text(L10n.t('total balance'),
                     style: bodyStyle(11,
-                        color: Colors.white.withOpacity(0.4))),
+                        color: Colors.white.withValues(alpha: 0.4))),
               ],
             ),
           ],
@@ -291,7 +291,7 @@ class _SectionLabel extends StatelessWidget {
       child: Text(text,
           style: labelStyle(9,
               letterSpacing: 2.0,
-              color: MysticColors.onSurfaceVariant.withOpacity(0.5))),
+              color: MysticColors.onSurfaceVariant.withValues(alpha: 0.5))),
     );
   }
 }
@@ -318,7 +318,7 @@ class _DrawerTile extends StatelessWidget {
     return ListTile(
       leading: Icon(icon,
           size: 20,
-          color: iconColor ?? MysticColors.onSurfaceVariant.withOpacity(0.6)),
+          color: iconColor ?? MysticColors.onSurfaceVariant.withValues(alpha: 0.6)),
       title: Text(
         label,
         style: bodyStyle(14,
@@ -340,6 +340,6 @@ class _Divider extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Container(
             height: 1,
-            color: MysticColors.outlineVariant.withOpacity(0.2)),
+            color: MysticColors.outlineVariant.withValues(alpha: 0.2)),
       );
 }

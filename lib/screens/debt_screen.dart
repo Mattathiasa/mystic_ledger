@@ -175,7 +175,7 @@ class _DebtList extends StatelessWidget {
           Text(L10n.t('OUTSTANDING'),
               style: labelStyle(10,
                   letterSpacing: 2.0,
-                  color: MysticColors.onSurfaceVariant.withOpacity(0.7))),
+                  color: MysticColors.onSurfaceVariant.withValues(alpha: 0.7))),
           const SizedBox(height: 12),
           ...unpaid.map((d) => Padding(
                 padding: const EdgeInsets.only(bottom: 10),
@@ -192,7 +192,7 @@ class _DebtList extends StatelessWidget {
           Text(L10n.t('SETTLED'),
               style: labelStyle(10,
                   letterSpacing: 2.0,
-                  color: MysticColors.onSurfaceVariant.withOpacity(0.7))),
+                  color: MysticColors.onSurfaceVariant.withValues(alpha: 0.7))),
           const SizedBox(height: 12),
           ...paid.map((d) => Padding(
                 padding: const EdgeInsets.only(bottom: 10),
@@ -239,13 +239,13 @@ class _SummaryBanner extends StatelessWidget {
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
           color: isOwe
-              ? MysticColors.tertiary.withOpacity(0.12)
-              : MysticColors.secondary.withOpacity(0.12),
+              ? MysticColors.tertiary.withValues(alpha: 0.12)
+              : MysticColors.secondary.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isOwe
-                ? MysticColors.tertiary.withOpacity(0.25)
-                : MysticColors.secondary.withOpacity(0.25),
+                ? MysticColors.tertiary.withValues(alpha: 0.25)
+                : MysticColors.secondary.withValues(alpha: 0.25),
           ),
         ),
         child: Row(
@@ -334,13 +334,13 @@ class _DebtCard extends StatelessWidget {
             : MysticColors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: MysticColors.outlineVariant.withOpacity(muted ? 0.05 : 0.15),
+          color: MysticColors.outlineVariant.withValues(alpha: muted ? 0.05 : 0.15),
         ),
         boxShadow: muted
             ? []
             : [
                 BoxShadow(
-                  color: MysticColors.onSurface.withOpacity(0.04),
+                  color: MysticColors.onSurface.withValues(alpha: 0.04),
                   blurRadius: 10,
                   offset: const Offset(0, 3),
                 ),
@@ -355,7 +355,7 @@ class _DebtCard extends StatelessWidget {
             decoration: BoxDecoration(
               color: muted
                   ? MysticColors.surfaceContainer
-                  : color.withOpacity(0.12),
+                  : color.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Center(
@@ -423,7 +423,7 @@ class _DebtCard extends StatelessWidget {
                     debt.note!,
                     style: bodyStyle(11,
                             color: MysticColors.onSurfaceVariant
-                                .withOpacity(0.7))
+                                .withValues(alpha: 0.7))
                         .copyWith(fontStyle: FontStyle.italic),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -453,10 +453,10 @@ class _DebtCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: color.withOpacity(0.12),
+                      color: color.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                          color: color.withOpacity(0.3), width: 1),
+                          color: color.withValues(alpha: 0.3), width: 1),
                     ),
                     child: Text(
                       L10n.t('SETTLE'),
@@ -477,7 +477,7 @@ class _DebtCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: MysticColors.secondary.withOpacity(0.1),
+                      color: MysticColors.secondary.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -550,7 +550,7 @@ class _AddDebtFab extends StatelessWidget {
           ),
           boxShadow: [
             BoxShadow(
-              color: MysticColors.primary.withOpacity(0.4),
+              color: MysticColors.primary.withValues(alpha: 0.4),
               blurRadius: 20,
               offset: const Offset(0, 8),
             ),
@@ -698,7 +698,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: MysticColors.outlineVariant.withOpacity(0.4),
+                    color: MysticColors.outlineVariant.withValues(alpha: 0.4),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -738,7 +738,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
               Text(L10n.t('PERSON / ORGANISATION'),
                   style: labelStyle(9,
                       letterSpacing: 1.5,
-                      color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                      color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _nameCtrl,
@@ -748,12 +748,12 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
                   border: InputBorder.none,
                   hintText: L10n.t('Who is involved?'),
                   hintStyle: bodyStyle(16)
-                      .copyWith(color: MysticColors.onSurface.withOpacity(0.25)),
+                      .copyWith(color: MysticColors.onSurface.withValues(alpha: 0.25)),
                   contentPadding: const EdgeInsets.only(bottom: 8),
                   isDense: true,
                   enabledBorder: UnderlineInputBorder(
                     borderSide: BorderSide(
-                        color: MysticColors.outlineVariant.withOpacity(0.3),
+                        color: MysticColors.outlineVariant.withValues(alpha: 0.3),
                         width: 1.5),
                   ),
                   focusedBorder: UnderlineInputBorder(
@@ -771,7 +771,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
               Text(L10n.t('AMOUNT'),
                   style: labelStyle(9,
                       letterSpacing: 1.5,
-                      color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                      color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
               const SizedBox(height: 8),
               Row(
                 children: [
@@ -779,7 +779,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
                       style: headlineStyle(22,
                           italic: false,
                           weight: FontWeight.w700,
-                          color: MysticColors.primary.withOpacity(0.7))),
+                          color: MysticColors.primary.withValues(alpha: 0.7))),
                   const SizedBox(width: 8),
                   Expanded(
                     child: TextFormField(
@@ -798,7 +798,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
                                 italic: false, weight: FontWeight.w900)
                             .copyWith(
                                 color:
-                                    MysticColors.onSurface.withOpacity(0.15)),
+                                    MysticColors.onSurface.withValues(alpha: 0.15)),
                         contentPadding: EdgeInsets.zero,
                         isDense: true,
                       ),
@@ -818,14 +818,14 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
               ),
               Container(
                   height: 1.5,
-                  color: MysticColors.outlineVariant.withOpacity(0.3)),
+                  color: MysticColors.outlineVariant.withValues(alpha: 0.3)),
               const SizedBox(height: 16),
 
               // Due date
               Text(L10n.t('DUE DATE (OPTIONAL)'),
                   style: labelStyle(9,
                       letterSpacing: 1.5,
-                      color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                      color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
               const SizedBox(height: 8),
               GestureDetector(
                 onTap: _pickDueDate,
@@ -836,8 +836,8 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: _dueDate == null
-                          ? MysticColors.outlineVariant.withOpacity(0.3)
-                          : MysticColors.primary.withOpacity(0.4),
+                          ? MysticColors.outlineVariant.withValues(alpha: 0.3)
+                          : MysticColors.primary.withValues(alpha: 0.4),
                     ),
                   ),
                   child: Row(
@@ -886,7 +886,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
               Text(L10n.t('NOTE (OPTIONAL)'),
                   style: labelStyle(9,
                       letterSpacing: 1.5,
-                      color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                      color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _noteCtrl,
@@ -897,13 +897,13 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
                   border: InputBorder.none,
                   hintText: L10n.t('Add context...'),
                   hintStyle: bodyStyle(13,
-                          color: MysticColors.onSurface.withOpacity(0.2))
+                          color: MysticColors.onSurface.withValues(alpha: 0.2))
                       .copyWith(fontStyle: FontStyle.italic),
                   contentPadding: const EdgeInsets.only(bottom: 8),
                   isDense: true,
                   enabledBorder: UnderlineInputBorder(
                     borderSide: BorderSide(
-                        color: MysticColors.outlineVariant.withOpacity(0.3),
+                        color: MysticColors.outlineVariant.withValues(alpha: 0.3),
                         width: 1.5),
                   ),
                   focusedBorder: UnderlineInputBorder(
@@ -923,7 +923,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: [
                       BoxShadow(
-                        color: MysticColors.primary.withOpacity(0.35),
+                        color: MysticColors.primary.withValues(alpha: 0.35),
                         blurRadius: 16,
                         offset: const Offset(0, 6),
                       ),
@@ -1027,10 +1027,10 @@ class _TypeToggle extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
-          color: selected ? color.withOpacity(0.12) : MysticColors.surfaceContainerHigh,
+          color: selected ? color.withValues(alpha: 0.12) : MysticColors.surfaceContainerHigh,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: selected ? color.withOpacity(0.4) : Colors.transparent,
+            color: selected ? color.withValues(alpha: 0.4) : Colors.transparent,
             width: 1.5,
           ),
         ),
@@ -1041,7 +1041,7 @@ class _TypeToggle extends StatelessWidget {
                 letterSpacing: 1.2,
                 color: selected
                     ? color
-                    : MysticColors.onSurfaceVariant.withOpacity(0.5)),
+                    : MysticColors.onSurfaceVariant.withValues(alpha: 0.5)),
           ),
         ),
       ),

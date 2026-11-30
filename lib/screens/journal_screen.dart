@@ -110,17 +110,17 @@ class _CaptureBanner extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
               decoration: BoxDecoration(
-                color: MysticColors.primaryContainer.withOpacity(0.18),
+                color: MysticColors.primaryContainer.withValues(alpha: 0.18),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                    color: MysticColors.primary.withOpacity(0.35)),
+                    color: MysticColors.primary.withValues(alpha: 0.35)),
               ),
               child: Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: MysticColors.primary.withOpacity(0.12),
+                      color: MysticColors.primary.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(Icons.mark_email_unread_outlined,
@@ -144,7 +144,7 @@ class _CaptureBanner extends StatelessWidget {
                               'before they enter the ledger'),
                           style: bodyStyle(12,
                               color: MysticColors.onSurfaceVariant
-                                  .withOpacity(0.75)),
+                                  .withValues(alpha: 0.75)),
                         ),
                       ],
                     ),
@@ -181,7 +181,7 @@ class _BalanceHero extends StatelessWidget {
               L10n.t('CURRENT OBSERVATIONS'),
               style: labelStyle(10,
                   letterSpacing: 2.0,
-                  color: MysticColors.onSurfaceVariant.withOpacity(0.7)),
+                  color: MysticColors.onSurfaceVariant.withValues(alpha: 0.7)),
             ),
             // Hiding masks the total AND every account at once; each account
             // card's own eye reveals that one balance alone.
@@ -201,7 +201,7 @@ class _BalanceHero extends StatelessWidget {
                     hidden
                         ? Icons.visibility_off_outlined
                         : Icons.visibility_outlined,
-                    color: MysticColors.onSurfaceVariant.withOpacity(0.6),
+                    color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6),
                     size: 20,
                   ),
                 ),
@@ -225,7 +225,7 @@ class _BalanceHero extends StatelessWidget {
                 child: Container(
                   height: 18,
                   decoration: BoxDecoration(
-                    color: MysticColors.primaryContainer.withOpacity(0.3),
+                    color: MysticColors.primaryContainer.withValues(alpha: 0.3),
                     borderRadius: const BorderRadius.only(
                       topLeft: Radius.circular(20),
                       bottomRight: Radius.circular(20),
@@ -242,7 +242,7 @@ class _BalanceHero extends StatelessWidget {
                   text: '${svc.baseCurrency} ',
                   style: bodyStyle(28,
                       weight: FontWeight.w700,
-                      color: MysticColors.primary.withOpacity(0.6)),
+                      color: MysticColors.primary.withValues(alpha: 0.6)),
                 ),
                 TextSpan(
                   text: hidden ? '••••••' : fmt.format(svc.totalBalance),
@@ -401,10 +401,10 @@ class _AccountCard extends StatelessWidget {
           color: bgColor,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-              color: MysticColors.outlineVariant.withOpacity(0.15)),
+              color: MysticColors.outlineVariant.withValues(alpha: 0.15)),
           boxShadow: [
             BoxShadow(
-              color: MysticColors.onSurface.withOpacity(0.04),
+              color: MysticColors.onSurface.withValues(alpha: 0.04),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -419,7 +419,7 @@ class _AccountCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: iconColor.withOpacity(0.12),
+                    color: iconColor.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(icon, color: iconColor, size: 20),
@@ -431,7 +431,7 @@ class _AccountCard extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        color: MysticColors.onSurface.withOpacity(0.05),
+                        color: MysticColors.onSurface.withValues(alpha: 0.05),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(badge,
@@ -453,7 +453,7 @@ class _AccountCard extends StatelessWidget {
                               : Icons.visibility_outlined,
                           size: 15,
                           color: MysticColors.onSurfaceVariant
-                              .withOpacity(hidden ? 0.75 : 0.35),
+                              .withValues(alpha: hidden ? 0.75 : 0.35),
                         ),
                       ),
                     ),
@@ -567,7 +567,7 @@ class _AddFab extends StatelessWidget {
           ),
           boxShadow: [
             BoxShadow(
-              color: MysticColors.primary.withOpacity(0.4),
+              color: MysticColors.primary.withValues(alpha: 0.4),
               blurRadius: 20,
               offset: const Offset(0, 8),
             ),

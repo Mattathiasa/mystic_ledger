@@ -36,7 +36,7 @@ class BudgetScreen extends StatelessWidget {
           preferredSize: const Size.fromHeight(1.5),
           child: Container(
               height: 1.5,
-              color: MysticColors.outlineVariant.withOpacity(0.5)),
+              color: MysticColors.outlineVariant.withValues(alpha: 0.5)),
         ),
       ),
       body: Consumer<FinanceService>(
@@ -54,7 +54,7 @@ class BudgetScreen extends StatelessWidget {
                   L10n.t('SET SPENDING LIMITS PER PERIOD'),
                   style: labelStyle(9,
                       letterSpacing: 2.0,
-                      color: MysticColors.onSurfaceVariant.withOpacity(0.6)),
+                      color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6)),
                 ),
                 const SizedBox(height: 32),
 
@@ -146,7 +146,7 @@ class _BudgetHistorySheet extends StatelessWidget {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: MysticColors.outlineVariant.withOpacity(0.5),
+                color: MysticColors.outlineVariant.withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -164,14 +164,14 @@ class _BudgetHistorySheet extends StatelessWidget {
                     'limit ${svc.baseCurrency} ${fmt.format(budget.amount)}',
                     style: labelStyle(10,
                         letterSpacing: 1.0,
-                        color: MysticColors.onSurfaceVariant.withOpacity(0.7)),
+                        color: MysticColors.onSurfaceVariant.withValues(alpha: 0.7)),
                   ),
                 ],
               ),
             ),
             Divider(
                 height: 1,
-                color: MysticColors.outlineVariant.withOpacity(0.3)),
+                color: MysticColors.outlineVariant.withValues(alpha: 0.3)),
             Expanded(
               child: ListView.separated(
                 controller: scrollController,
@@ -179,7 +179,7 @@ class _BudgetHistorySheet extends StatelessWidget {
                 itemCount: history.length,
                 separatorBuilder: (_, __) => Divider(
                   height: 18,
-                  color: MysticColors.outlineVariant.withOpacity(0.2),
+                  color: MysticColors.outlineVariant.withValues(alpha: 0.2),
                 ),
                 itemBuilder: (context, i) {
                   final h = history[i];
@@ -204,7 +204,7 @@ class _BudgetHistorySheet extends StatelessWidget {
                                 value: pct,
                                 minHeight: 6,
                                 backgroundColor:
-                                    MysticColors.outlineVariant.withOpacity(0.2),
+                                    MysticColors.outlineVariant.withValues(alpha: 0.2),
                                 valueColor:
                                     AlwaysStoppedAnimation<Color>(color),
                               ),
@@ -221,7 +221,7 @@ class _BudgetHistorySheet extends StatelessWidget {
                                   color: h.over
                                       ? MysticColors.tertiary
                                       : MysticColors.onSurfaceVariant
-                                          .withOpacity(0.7)),
+                                          .withValues(alpha: 0.7)),
                             ),
                           ],
                         ),
@@ -268,25 +268,25 @@ class _EmptyState extends StatelessWidget {
         color: MysticColors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(24),
         border:
-            Border.all(color: MysticColors.outlineVariant.withOpacity(0.15)),
+            Border.all(color: MysticColors.outlineVariant.withValues(alpha: 0.15)),
       ),
       child: Column(
         children: [
           Icon(Icons.assignment_outlined,
               size: 48,
-              color: MysticColors.onSurfaceVariant.withOpacity(0.3)),
+              color: MysticColors.onSurfaceVariant.withValues(alpha: 0.3)),
           const SizedBox(height: 16),
           Text(L10n.t('No budgets yet'),
               style: headlineStyle(20,
                   italic: true,
                   weight: FontWeight.w700,
-                  color: MysticColors.onSurfaceVariant.withOpacity(0.5))),
+                  color: MysticColors.onSurfaceVariant.withValues(alpha: 0.5))),
           const SizedBox(height: 8),
           Text(
             L10n.t('Tap + New Budget to set a spending limit'),
             textAlign: TextAlign.center,
             style: bodyStyle(13,
-                color: MysticColors.onSurfaceVariant.withOpacity(0.5)),
+                color: MysticColors.onSurfaceVariant.withValues(alpha: 0.5)),
           ),
         ],
       ),
@@ -338,12 +338,12 @@ class _BudgetCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: overBudget
-              ? MysticColors.tertiary.withOpacity(0.3)
-              : MysticColors.outlineVariant.withOpacity(0.15),
+              ? MysticColors.tertiary.withValues(alpha: 0.3)
+              : MysticColors.outlineVariant.withValues(alpha: 0.15),
         ),
         boxShadow: [
           BoxShadow(
-            color: MysticColors.onSurface.withOpacity(0.04),
+            color: MysticColors.onSurface.withValues(alpha: 0.04),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -358,7 +358,7 @@ class _BudgetCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: MysticColors.primary.withOpacity(0.1),
+                  color: MysticColors.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
@@ -379,7 +379,7 @@ class _BudgetCard extends StatelessWidget {
                       style: labelStyle(8,
                           letterSpacing: 1.5,
                           color:
-                              MysticColors.onSurfaceVariant.withOpacity(0.6)),
+                              MysticColors.onSurfaceVariant.withValues(alpha: 0.6)),
                     ),
                   ],
                 ),
@@ -387,14 +387,14 @@ class _BudgetCard extends StatelessWidget {
               IconButton(
                 icon: Icon(Icons.history,
                     size: 20,
-                    color: MysticColors.primary.withOpacity(0.7)),
+                    color: MysticColors.primary.withValues(alpha: 0.7)),
                 tooltip: L10n.t('Budget history'),
                 onPressed: onHistory,
               ),
               IconButton(
                 icon: Icon(Icons.delete_outline,
                     size: 20,
-                    color: MysticColors.onSurfaceVariant.withOpacity(0.4)),
+                    color: MysticColors.onSurfaceVariant.withValues(alpha: 0.4)),
                 onPressed: () {
                   showDialog(
                     context: context,
@@ -474,7 +474,7 @@ class _BudgetCard extends StatelessWidget {
               value: progress,
               minHeight: 8,
               backgroundColor:
-                  MysticColors.outlineVariant.withOpacity(0.2),
+                  MysticColors.outlineVariant.withValues(alpha: 0.2),
               valueColor: AlwaysStoppedAnimation<Color>(progressColor),
             ),
           ),
@@ -491,7 +491,7 @@ class _BudgetCard extends StatelessWidget {
             style: bodyStyle(12,
                 color: overBudget
                     ? MysticColors.tertiary
-                    : MysticColors.onSurfaceVariant.withOpacity(0.6)),
+                    : MysticColors.onSurfaceVariant.withValues(alpha: 0.6)),
           ),
         ],
       ),
@@ -604,7 +604,7 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 20),
                 decoration: BoxDecoration(
-                  color: MysticColors.outlineVariant.withOpacity(0.4),
+                  color: MysticColors.outlineVariant.withValues(alpha: 0.4),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -620,7 +620,7 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
             Text(L10n.t('PERIOD'),
                 style: labelStyle(9,
                     letterSpacing: 1.5,
-                    color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                    color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
             const SizedBox(height: 10),
             Row(
               children: BudgetPeriod.values.map((p) {
@@ -641,7 +641,7 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
                           border: Border.all(
                             color: selected
                                 ? MysticColors.primary
-                                : MysticColors.outlineVariant.withOpacity(0.2),
+                                : MysticColors.outlineVariant.withValues(alpha: 0.2),
                           ),
                         ),
                         child: Center(
@@ -667,7 +667,7 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
             Text(L10n.t('CATEGORY'),
                 style: labelStyle(9,
                     letterSpacing: 1.5,
-                    color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                    color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
             const SizedBox(height: 10),
             Wrap(
               spacing: 8,
@@ -696,7 +696,7 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
                 '(${context.read<FinanceService>().baseCurrency})',
                 style: labelStyle(9,
                     letterSpacing: 1.5,
-                    color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                    color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
             const SizedBox(height: 10),
             TextField(
               controller: _amountCtrl,
@@ -709,17 +709,17 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
                 hintStyle: headlineStyle(28,
                         italic: false, weight: FontWeight.w700)
                     .copyWith(
-                        color: MysticColors.onSurface.withOpacity(0.2)),
+                        color: MysticColors.onSurface.withValues(alpha: 0.2)),
                 prefix: Text(
                   '${context.read<FinanceService>().baseCurrency}  ',
                   style: labelStyle(12,
                       letterSpacing: 0.5,
-                      color: MysticColors.onSurfaceVariant.withOpacity(0.5)),
+                      color: MysticColors.onSurfaceVariant.withValues(alpha: 0.5)),
                 ),
                 border: InputBorder.none,
                 enabledBorder: UnderlineInputBorder(
                   borderSide: BorderSide(
-                      color: MysticColors.outlineVariant.withOpacity(0.3),
+                      color: MysticColors.outlineVariant.withValues(alpha: 0.3),
                       width: 1.5),
                 ),
                 focusedBorder: UnderlineInputBorder(
@@ -743,7 +743,7 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: [
                       BoxShadow(
-                        color: MysticColors.primary.withOpacity(0.3),
+                        color: MysticColors.primary.withValues(alpha: 0.3),
                         blurRadius: 16,
                         offset: const Offset(0, 6),
                       ),
@@ -791,13 +791,13 @@ class _CatChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
           color: selected
-              ? MysticColors.primaryContainer.withOpacity(0.2)
+              ? MysticColors.primaryContainer.withValues(alpha: 0.2)
               : MysticColors.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: selected
-                ? MysticColors.primary.withOpacity(0.4)
-                : MysticColors.outlineVariant.withOpacity(0.2),
+                ? MysticColors.primary.withValues(alpha: 0.4)
+                : MysticColors.outlineVariant.withValues(alpha: 0.2),
           ),
         ),
         child: Text(

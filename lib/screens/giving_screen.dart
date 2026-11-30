@@ -256,7 +256,7 @@ class _PeriodToggle extends StatelessWidget {
       decoration: BoxDecoration(
         color: MysticColors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: MysticColors.outlineVariant.withOpacity(0.15)),
+        border: Border.all(color: MysticColors.outlineVariant.withValues(alpha: 0.15)),
       ),
       child: Row(
         children: [
@@ -343,7 +343,7 @@ class _GivingHeader extends StatelessWidget {
     return Column(
       children: [
         Icon(Icons.star_border,
-            size: 28, color: MysticColors.primary.withOpacity(0.6)),
+            size: 28, color: MysticColors.primary.withValues(alpha: 0.6)),
         const SizedBox(height: 12),
         Text(L10n.t('Sacred Giving'),
             style: headlineStyle(38, italic: true, weight: FontWeight.w900),
@@ -353,7 +353,7 @@ class _GivingHeader extends StatelessWidget {
           L10n.t('SESSION: CURRENT CYCLE'),
           style: labelStyle(11,
               letterSpacing: 2.0,
-              color: MysticColors.onSurfaceVariant.withOpacity(0.6)),
+              color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6)),
           textAlign: TextAlign.center,
         ),
       ],
@@ -384,10 +384,10 @@ class _IncomeCard extends StatelessWidget {
           color: MysticColors.surfaceContainerLow,
           borderRadius: BorderRadius.circular(28),
           border: Border.all(
-              color: MysticColors.outlineVariant.withOpacity(0.1)),
+              color: MysticColors.outlineVariant.withValues(alpha: 0.1)),
           boxShadow: [
             BoxShadow(
-              color: MysticColors.onSurface.withOpacity(0.05),
+              color: MysticColors.onSurface.withValues(alpha: 0.05),
               blurRadius: 24,
               offset: const Offset(0, 8),
             ),
@@ -489,10 +489,10 @@ class _TitheBreakdown extends StatelessWidget {
         color: MysticColors.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(28),
         border:
-            Border.all(color: MysticColors.outlineVariant.withOpacity(0.2)),
+            Border.all(color: MysticColors.outlineVariant.withValues(alpha: 0.2)),
         boxShadow: [
           BoxShadow(
-            color: MysticColors.onSurface.withOpacity(0.04),
+            color: MysticColors.onSurface.withValues(alpha: 0.04),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -507,7 +507,7 @@ class _TitheBreakdown extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: MysticColors.primaryContainer.withOpacity(0.2),
+                  color: MysticColors.primaryContainer.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 transform: Matrix4.rotationZ(-0.052),
@@ -567,7 +567,7 @@ class _TitheBreakdown extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Container(
-              height: 1, color: MysticColors.outlineVariant.withOpacity(0.25)),
+              height: 1, color: MysticColors.outlineVariant.withValues(alpha: 0.25)),
           const SizedBox(height: 12),
           _Line(
             label: L10n.t('REMAINING'),
@@ -587,7 +587,7 @@ class _TitheBreakdown extends StatelessWidget {
                 child: CustomPaint(
                   painter: _ProgressRingPainter(
                     progress: progress,
-                    track: MysticColors.outlineVariant.withOpacity(0.3),
+                    track: MysticColors.outlineVariant.withValues(alpha: 0.3),
                     arc: settled
                         ? MysticColors.secondary
                         : MysticColors.primary,
@@ -629,12 +629,12 @@ class _TitheBreakdown extends StatelessWidget {
                 backgroundColor: MysticColors.primary,
                 foregroundColor: MysticColors.onPrimary,
                 disabledBackgroundColor:
-                    MysticColors.onSurface.withOpacity(0.08),
+                    MysticColors.onSurface.withValues(alpha: 0.08),
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12)),
                 elevation: onGive == null ? 0 : 2,
-                shadowColor: MysticColors.primary.withOpacity(0.3),
+                shadowColor: MysticColors.primary.withValues(alpha: 0.3),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -647,7 +647,7 @@ class _TitheBreakdown extends StatelessWidget {
                         italic: false,
                         weight: FontWeight.w700,
                         color: onGive == null
-                            ? MysticColors.onSurfaceVariant.withOpacity(0.5)
+                            ? MysticColors.onSurfaceVariant.withValues(alpha: 0.5)
                             : MysticColors.onPrimary),
                   ),
                   if (onGive != null) ...[
@@ -685,7 +685,7 @@ class _Line extends StatelessWidget {
         Text(label,
             style: labelStyle(9,
                 letterSpacing: 1.5,
-                color: MysticColors.onSurfaceVariant.withOpacity(0.7))),
+                color: MysticColors.onSurfaceVariant.withValues(alpha: 0.7))),
         Text(
           value,
           style: emphasise
@@ -782,7 +782,7 @@ class _GivingHistory extends StatelessWidget {
             Text(L10n.t('HISTORY OF GIVING'),
                 style: labelStyle(10,
                     letterSpacing: 2.0,
-                    color: MysticColors.onSurfaceVariant.withOpacity(0.7))),
+                    color: MysticColors.onSurfaceVariant.withValues(alpha: 0.7))),
             if (entries.isNotEmpty)
               Text('${entries.length} ${L10n.t('ENTRIES')}',
                   style: labelStyle(9,
@@ -796,7 +796,7 @@ class _GivingHistory extends StatelessWidget {
             color: MysticColors.surfaceContainerLow,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-                color: MysticColors.outlineVariant.withOpacity(0.15)),
+                color: MysticColors.outlineVariant.withValues(alpha: 0.15)),
           ),
           child: entries.isEmpty
               ? Padding(
@@ -810,7 +810,7 @@ class _GivingHistory extends StatelessWidget {
                         L10n.t('No giving recorded for this period.'),
                         style: bodyStyle(12,
                                 color: MysticColors.onSurfaceVariant
-                                    .withOpacity(0.6))
+                                    .withValues(alpha: 0.6))
                             .copyWith(fontStyle: FontStyle.italic),
                       ),
                     ],
@@ -832,7 +832,7 @@ class _GivingHistory extends StatelessWidget {
                               border: Border(
                                 bottom: BorderSide(
                                     color: MysticColors.outlineVariant
-                                        .withOpacity(0.2)),
+                                        .withValues(alpha: 0.2)),
                               ),
                             ),
                       child: Row(
@@ -840,7 +840,7 @@ class _GivingHistory extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: MysticColors.secondary.withOpacity(0.1),
+                              color: MysticColors.secondary.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Icon(Icons.volunteer_activism,
@@ -863,7 +863,7 @@ class _GivingHistory extends StatelessWidget {
                                   style: labelStyle(9,
                                       letterSpacing: 0.3,
                                       color: MysticColors.onSurfaceVariant
-                                          .withOpacity(0.6)),
+                                          .withValues(alpha: 0.6)),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -947,7 +947,7 @@ class _GiveSheetState extends State<_GiveSheet> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: MysticColors.outlineVariant.withOpacity(0.5),
+                color: MysticColors.outlineVariant.withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -960,7 +960,7 @@ class _GiveSheetState extends State<_GiveSheet> {
           Text(L10n.t('AMOUNT'),
               style: labelStyle(10,
                   letterSpacing: 1.5,
-                  color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                  color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -968,7 +968,7 @@ class _GiveSheetState extends State<_GiveSheet> {
                   style: headlineStyle(20,
                       italic: false,
                       weight: FontWeight.w700,
-                      color: MysticColors.primary.withOpacity(0.7))),
+                      color: MysticColors.primary.withValues(alpha: 0.7))),
               const SizedBox(width: 8),
               Expanded(
                 child: TextField(
@@ -992,15 +992,15 @@ class _GiveSheetState extends State<_GiveSheet> {
           ),
           Container(
               height: 1.5,
-              color: MysticColors.outlineVariant.withOpacity(0.3)),
+              color: MysticColors.outlineVariant.withValues(alpha: 0.3)),
 
           const SizedBox(height: 20),
           Text(L10n.t('FROM'),
               style: labelStyle(10,
                   letterSpacing: 1.5,
-                  color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                  color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
           DropdownButtonFormField<String>(
-            value: _accountId,
+            initialValue: _accountId,
             onChanged: (v) => setState(() => _accountId = v ?? _accountId),
             decoration: const InputDecoration(
               border: InputBorder.none,
@@ -1025,7 +1025,7 @@ class _GiveSheetState extends State<_GiveSheet> {
           const SizedBox(height: 4),
           Text('${L10n.t('Available')}: $currency ${fmt.format(available)}',
               style: labelStyle(10,
-                  color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                  color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
 
           const SizedBox(height: 24),
           ElevatedButton(
@@ -1114,7 +1114,7 @@ class _RateDialogState extends State<_RateDialog> {
                     enabledBorder: UnderlineInputBorder(
                       borderSide: BorderSide(
                           color:
-                              MysticColors.outlineVariant.withOpacity(0.4)),
+                              MysticColors.outlineVariant.withValues(alpha: 0.4)),
                     ),
                     focusedBorder: UnderlineInputBorder(
                       borderSide: BorderSide(color: MysticColors.primary),
@@ -1194,7 +1194,7 @@ class _ArchivistNote extends StatelessWidget {
         color: MysticColors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-            color: MysticColors.outlineVariant.withOpacity(0.1)),
+            color: MysticColors.outlineVariant.withValues(alpha: 0.1)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

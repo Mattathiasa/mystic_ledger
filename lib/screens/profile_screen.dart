@@ -138,7 +138,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           preferredSize: const Size.fromHeight(1.5),
           child: Container(
               height: 1.5,
-              color: MysticColors.outlineVariant.withOpacity(0.5)),
+              color: MysticColors.outlineVariant.withValues(alpha: 0.5)),
         ),
       ),
       body: StreamBuilder<UserModel?>(
@@ -239,10 +239,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 18),
                     decoration: BoxDecoration(
-                      color: MysticColors.tertiary.withOpacity(0.1),
+                      color: MysticColors.tertiary.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                          color: MysticColors.tertiary.withOpacity(0.25)),
+                          color: MysticColors.tertiary.withValues(alpha: 0.25)),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -275,13 +275,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         Icon(Icons.delete_forever_outlined,
                             size: 16,
                             color: MysticColors.onSurfaceVariant
-                                .withOpacity(0.4)),
+                                .withValues(alpha: 0.4)),
                         const SizedBox(width: 6),
                         Text(
                           L10n.t('Delete Account & All Data'),
                           style: bodyStyle(13,
                               color: MysticColors.onSurfaceVariant
-                                  .withOpacity(0.4)),
+                                  .withValues(alpha: 0.4)),
                         ),
                       ],
                     ),
@@ -324,7 +324,7 @@ class _AvatarCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
-            color: MysticColors.primary.withOpacity(0.3),
+            color: MysticColors.primary.withValues(alpha: 0.3),
             blurRadius: 24,
             offset: const Offset(0, 10),
           ),
@@ -337,10 +337,10 @@ class _AvatarCard extends StatelessWidget {
             width: 80,
             height: 80,
             decoration: BoxDecoration(
-              color: MysticColors.onPrimary.withOpacity(0.15),
+              color: MysticColors.onPrimary.withValues(alpha: 0.15),
               shape: BoxShape.circle,
               border: Border.all(
-                  color: MysticColors.onPrimary.withOpacity(0.3), width: 2),
+                  color: MysticColors.onPrimary.withValues(alpha: 0.3), width: 2),
             ),
             child: Center(
               child: Text(
@@ -363,7 +363,7 @@ class _AvatarCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             user?.email ?? '—',
-            style: bodyStyle(13, color: MysticColors.onPrimary.withOpacity(0.65)),
+            style: bodyStyle(13, color: MysticColors.onPrimary.withValues(alpha: 0.65)),
           ),
           const SizedBox(height: 20),
           // Edit Profile button
@@ -372,10 +372,10 @@ class _AvatarCard extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
               decoration: BoxDecoration(
-                color: MysticColors.onPrimary.withOpacity(0.15),
+                color: MysticColors.onPrimary.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(20),
                 border:
-                    Border.all(color: MysticColors.onPrimary.withOpacity(0.3)),
+                    Border.all(color: MysticColors.onPrimary.withValues(alpha: 0.3)),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -392,13 +392,13 @@ class _AvatarCard extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           // Total balance divider + value
-          Container(height: 1, color: MysticColors.onPrimary.withOpacity(0.15)),
+          Container(height: 1, color: MysticColors.onPrimary.withValues(alpha: 0.15)),
           const SizedBox(height: 16),
           Text(
             L10n.t('TOTAL BALANCE'),
             style: labelStyle(9,
                 letterSpacing: 1.5,
-                color: MysticColors.onPrimary.withOpacity(0.7)),
+                color: MysticColors.onPrimary.withValues(alpha: 0.7)),
           ),
           const SizedBox(height: 4),
           Text(
@@ -469,7 +469,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: MysticColors.outlineVariant.withOpacity(0.5),
+                color: MysticColors.outlineVariant.withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -482,7 +482,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
           Text(L10n.t('DISPLAY NAME'),
               style: labelStyle(10,
                   letterSpacing: 1.5,
-                  color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                  color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
           const SizedBox(height: 8),
           TextField(
             controller: _nameCtrl,
@@ -507,12 +507,12 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
           Text(L10n.t('EMAIL'),
               style: labelStyle(10,
                   letterSpacing: 1.5,
-                  color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                  color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
-              color: MysticColors.surfaceContainerLow.withOpacity(0.5),
+              color: MysticColors.surfaceContainerLow.withValues(alpha: 0.5),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Row(
@@ -521,19 +521,19 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                   child: Text(
                     widget.user?.email ?? '—',
                     style: bodyStyle(16,
-                        color: MysticColors.onSurfaceVariant.withOpacity(0.5)),
+                        color: MysticColors.onSurfaceVariant.withValues(alpha: 0.5)),
                   ),
                 ),
                 Icon(Icons.lock_outline,
                     size: 16,
-                    color: MysticColors.onSurfaceVariant.withOpacity(0.4)),
+                    color: MysticColors.onSurfaceVariant.withValues(alpha: 0.4)),
               ],
             ),
           ),
           const SizedBox(height: 4),
           Text(L10n.t('Email cannot be changed here.'),
               style: labelStyle(10,
-                  color: MysticColors.onSurfaceVariant.withOpacity(0.4))),
+                  color: MysticColors.onSurfaceVariant.withValues(alpha: 0.4))),
           const SizedBox(height: 28),
           // Save button
           ElevatedButton(
@@ -545,7 +545,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14)),
               elevation: 2,
-              shadowColor: MysticColors.primary.withOpacity(0.3),
+              shadowColor: MysticColors.primary.withValues(alpha: 0.3),
             ),
             child: _saving
                 ? SizedBox(
@@ -628,7 +628,7 @@ class _StatCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: MysticColors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: color.withOpacity(0.15)),
+        border: Border.all(color: color.withValues(alpha: 0.15)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -701,7 +701,7 @@ class _CaptureCard extends StatelessWidget {
             color: MysticColors.surfaceContainerLow,
             borderRadius: BorderRadius.circular(20),
             border:
-                Border.all(color: MysticColors.outlineVariant.withOpacity(0.15)),
+                Border.all(color: MysticColors.outlineVariant.withValues(alpha: 0.15)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -714,7 +714,7 @@ class _CaptureCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: MysticColors.primary.withOpacity(0.1),
+                        color: MysticColors.primary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(Icons.mark_email_unread_outlined,
@@ -729,7 +729,7 @@ class _CaptureCard extends StatelessWidget {
                               style: labelStyle(9,
                                   letterSpacing: 1.5,
                                   color: MysticColors.onSurfaceVariant
-                                      .withOpacity(0.6))),
+                                      .withValues(alpha: 0.6))),
                           const SizedBox(height: 2),
                           Text(L10n.t('Telebirr, CBE & Awash alerts'),
                               style: bodyStyle(14, weight: FontWeight.w600)),
@@ -738,8 +738,8 @@ class _CaptureCard extends StatelessWidget {
                     ),
                     Switch(
                       value: svc.isEnabled,
-                      activeTrackColor: MysticColors.primary.withOpacity(0.5),
-                      activeColor: MysticColors.primary,
+                      activeTrackColor: MysticColors.primary.withValues(alpha: 0.5),
+                      activeThumbColor: MysticColors.primary,
                       onChanged: (v) async {
                         await svc.setEnabled(v);
                         if (!context.mounted) return;
@@ -765,7 +765,7 @@ class _CaptureCard extends StatelessWidget {
                           'never leave the device.')
                       : L10n.t('SMS auto-capture is available on Android only.'),
                   style: bodyStyle(12,
-                      color: MysticColors.onSurfaceVariant.withOpacity(0.75)),
+                      color: MysticColors.onSurfaceVariant.withValues(alpha: 0.75)),
                 ),
               ),
 
@@ -782,7 +782,7 @@ class _CaptureCard extends StatelessWidget {
                           style: labelStyle(9,
                               letterSpacing: 1.2,
                               color: MysticColors.onSurfaceVariant
-                                  .withOpacity(0.6))),
+                                  .withValues(alpha: 0.6))),
                       for (final name in const [
                         'Telebirr',
                         'CBE',
@@ -792,7 +792,7 @@ class _CaptureCard extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: MysticColors.primary.withOpacity(0.08),
+                            color: MysticColors.primary.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(name,
@@ -832,7 +832,7 @@ class _CaptureCard extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: MysticColors.primary.withOpacity(0.12),
+                            color: MysticColors.primary.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text('${svc.pendingCount}',
@@ -878,7 +878,7 @@ class _CaptureAction extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         child: Row(
           children: [
-            Icon(icon, size: 18, color: MysticColors.primary.withOpacity(0.6)),
+            Icon(icon, size: 18, color: MysticColors.primary.withValues(alpha: 0.6)),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -889,14 +889,14 @@ class _CaptureAction extends StatelessWidget {
                   const SizedBox(height: 1),
                   Text(subtitle,
                       style: bodyStyle(11,
-                          color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                          color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
                 ],
               ),
             ),
             trailing ??
                 Icon(Icons.chevron_right,
                     size: 18,
-                    color: MysticColors.onSurfaceVariant.withOpacity(0.4)),
+                    color: MysticColors.onSurfaceVariant.withValues(alpha: 0.4)),
           ],
         ),
       ),
@@ -1036,7 +1036,7 @@ class _ToolsCard extends StatelessWidget {
         color: MysticColors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(20),
         border:
-            Border.all(color: MysticColors.outlineVariant.withOpacity(0.15)),
+            Border.all(color: MysticColors.outlineVariant.withValues(alpha: 0.15)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1048,7 +1048,7 @@ class _ToolsCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: MysticColors.secondary.withOpacity(0.1),
+                    color: MysticColors.secondary.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(Icons.auto_awesome_outlined,
@@ -1058,7 +1058,7 @@ class _ToolsCard extends StatelessWidget {
                 Text(L10n.t('DATA TOOLS'),
                     style: labelStyle(9,
                         letterSpacing: 1.5,
-                        color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                        color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
               ],
             ),
           ),
@@ -1138,7 +1138,7 @@ class _SecurityCard extends StatelessWidget {
             color: MysticColors.surfaceContainerLow,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-                color: MysticColors.outlineVariant.withOpacity(0.15)),
+                color: MysticColors.outlineVariant.withValues(alpha: 0.15)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1150,7 +1150,7 @@ class _SecurityCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: MysticColors.tertiary.withOpacity(0.1),
+                        color: MysticColors.tertiary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(Icons.lock_outline,
@@ -1165,7 +1165,7 @@ class _SecurityCard extends StatelessWidget {
                               style: labelStyle(9,
                                   letterSpacing: 1.5,
                                   color: MysticColors.onSurfaceVariant
-                                      .withOpacity(0.6))),
+                                      .withValues(alpha: 0.6))),
                           const SizedBox(height: 2),
                           Text(L10n.t('Biometric / PIN gate'),
                               style: bodyStyle(14, weight: FontWeight.w600)),
@@ -1174,8 +1174,8 @@ class _SecurityCard extends StatelessWidget {
                     ),
                     Switch(
                       value: svc.isEnabled,
-                      activeTrackColor: MysticColors.tertiary.withOpacity(0.5),
-                      activeColor: MysticColors.tertiary,
+                      activeTrackColor: MysticColors.tertiary.withValues(alpha: 0.5),
+                      activeThumbColor: MysticColors.tertiary,
                       onChanged: (v) => _toggle(context, v),
                     ),
                   ],
@@ -1189,7 +1189,7 @@ class _SecurityCard extends StatelessWidget {
                           'Your fingerprint or device PIN unlocks it.')
                       : L10n.t('Available on Android and iOS devices.'),
                   style: bodyStyle(12,
-                      color: MysticColors.onSurfaceVariant.withOpacity(0.75)),
+                      color: MysticColors.onSurfaceVariant.withValues(alpha: 0.75)),
                 ),
               ),
               if (svc.supported) ...[
@@ -1207,7 +1207,7 @@ class _SecurityCard extends StatelessWidget {
                           Icon(Icons.timer_outlined,
                               size: 18,
                               color:
-                                  MysticColors.primary.withOpacity(0.6)),
+                                  MysticColors.primary.withValues(alpha: 0.6)),
                           const SizedBox(width: 14),
                           Expanded(
                             child: Text(
@@ -1264,7 +1264,7 @@ class _AppearanceCard extends StatelessWidget {
             color: MysticColors.surfaceContainerLow,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-                color: MysticColors.outlineVariant.withOpacity(0.15)),
+                color: MysticColors.outlineVariant.withValues(alpha: 0.15)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1276,7 +1276,7 @@ class _AppearanceCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: MysticColors.primaryContainer.withOpacity(0.2),
+                        color: MysticColors.primaryContainer.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(Icons.dark_mode_outlined,
@@ -1291,7 +1291,7 @@ class _AppearanceCard extends StatelessWidget {
                               style: labelStyle(9,
                                   letterSpacing: 1.5,
                                   color: MysticColors.onSurfaceVariant
-                                      .withOpacity(0.6))),
+                                      .withValues(alpha: 0.6))),
                           const SizedBox(height: 2),
                           Text(L10n.t('Dark mode'),
                               style: bodyStyle(14, weight: FontWeight.w600)),
@@ -1301,8 +1301,8 @@ class _AppearanceCard extends StatelessWidget {
                     Switch(
                       value: svc.isDark,
                       activeTrackColor:
-                          MysticColors.primary.withOpacity(0.5),
-                      activeColor: MysticColors.primary,
+                          MysticColors.primary.withValues(alpha: 0.5),
+                      activeThumbColor: MysticColors.primary,
                       onChanged: (v) => ThemeService.instance.setDark(v),
                     ),
                   ],
@@ -1313,7 +1313,7 @@ class _AppearanceCard extends StatelessWidget {
                 child: Text(
                   L10n.t('Deep charcoal and ink — the grimoire after hours.'),
                   style: bodyStyle(12,
-                      color: MysticColors.onSurfaceVariant.withOpacity(0.75)),
+                      color: MysticColors.onSurfaceVariant.withValues(alpha: 0.75)),
                 ),
               ),
             ],
@@ -1342,7 +1342,7 @@ class _LanguageCard extends StatelessWidget {
             color: MysticColors.surfaceContainerLow,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-                color: MysticColors.outlineVariant.withOpacity(0.15)),
+                color: MysticColors.outlineVariant.withValues(alpha: 0.15)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1354,7 +1354,7 @@ class _LanguageCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: MysticColors.primaryContainer.withOpacity(0.2),
+                        color: MysticColors.primaryContainer.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(Icons.translate,
@@ -1369,7 +1369,7 @@ class _LanguageCard extends StatelessWidget {
                               style: labelStyle(9,
                                   letterSpacing: 1.5,
                                   color: MysticColors.onSurfaceVariant
-                                      .withOpacity(0.6))),
+                                      .withValues(alpha: 0.6))),
                           const SizedBox(height: 2),
                           Text(L10n.t('Language'),
                               style: bodyStyle(14, weight: FontWeight.w600)),
@@ -1409,7 +1409,7 @@ class _LanguageCard extends StatelessWidget {
                       ? 'መጽሐፉ በአማርኛ ይነበባል።'
                       : 'The grimoire reads in English.',
                   style: bodyStyle(12,
-                      color: MysticColors.onSurfaceVariant.withOpacity(0.75)),
+                      color: MysticColors.onSurfaceVariant.withValues(alpha: 0.75)),
                 ),
               ),
             ],
@@ -1450,7 +1450,7 @@ class _LangButton extends StatelessWidget {
               weight: FontWeight.w700,
               color: selected
                   ? MysticColors.onPrimary
-                  : MysticColors.onSurfaceVariant.withOpacity(0.6)),
+                  : MysticColors.onSurfaceVariant.withValues(alpha: 0.6)),
         ),
       ),
     );
@@ -1501,7 +1501,7 @@ class _NotificationsCard extends StatelessWidget {
             color: MysticColors.surfaceContainerLow,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-                color: MysticColors.outlineVariant.withOpacity(0.15)),
+                color: MysticColors.outlineVariant.withValues(alpha: 0.15)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1513,7 +1513,7 @@ class _NotificationsCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: MysticColors.primary.withOpacity(0.1),
+                        color: MysticColors.primary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(Icons.notifications_active_outlined,
@@ -1528,7 +1528,7 @@ class _NotificationsCard extends StatelessWidget {
                               style: labelStyle(9,
                                   letterSpacing: 1.5,
                                   color: MysticColors.onSurfaceVariant
-                                      .withOpacity(0.6))),
+                                      .withValues(alpha: 0.6))),
                           const SizedBox(height: 2),
                           Text(L10n.t('Local reminders'),
                               style: bodyStyle(14, weight: FontWeight.w600)),
@@ -1537,8 +1537,8 @@ class _NotificationsCard extends StatelessWidget {
                     ),
                     Switch(
                       value: NotificationService.instance.isEnabled,
-                      activeTrackColor: MysticColors.primary.withOpacity(0.5),
-                      activeColor: MysticColors.primary,
+                      activeTrackColor: MysticColors.primary.withValues(alpha: 0.5),
+                      activeThumbColor: MysticColors.primary,
                       onChanged: (v) => _toggle(context, v),
                     ),
                   ],
@@ -1551,7 +1551,7 @@ class _NotificationsCard extends StatelessWidget {
                       'month-end check-in, and recurring-schedule prompts. All '
                       'alerts are scheduled on this device.'),
                   style: bodyStyle(12,
-                      color: MysticColors.onSurfaceVariant.withOpacity(0.75)),
+                      color: MysticColors.onSurfaceVariant.withValues(alpha: 0.75)),
                 ),
               ),
             ],
@@ -1575,7 +1575,7 @@ class _InfoCard extends StatelessWidget {
         color: MysticColors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(20),
         border:
-            Border.all(color: MysticColors.outlineVariant.withOpacity(0.15)),
+            Border.all(color: MysticColors.outlineVariant.withValues(alpha: 0.15)),
       ),
       child: Column(
         children: rows.asMap().entries.map((e) {
@@ -1586,7 +1586,7 @@ class _InfoCard extends StatelessWidget {
                 ? BoxDecoration(
                     border: Border(
                       bottom: BorderSide(
-                          color: MysticColors.outlineVariant.withOpacity(0.2)),
+                          color: MysticColors.outlineVariant.withValues(alpha: 0.2)),
                     ),
                   )
                 : null,
@@ -1612,7 +1612,7 @@ class _InfoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 18, color: MysticColors.primary.withOpacity(0.6)),
+        Icon(icon, size: 18, color: MysticColors.primary.withValues(alpha: 0.6)),
         const SizedBox(width: 14),
         Expanded(
           child: Column(
@@ -1621,7 +1621,7 @@ class _InfoRow extends StatelessWidget {
               Text(label,
                   style: labelStyle(8,
                       letterSpacing: 1.5,
-                      color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                      color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
               const SizedBox(height: 2),
               Text(value,
                   style: bodyStyle(14, weight: FontWeight.w600)),
@@ -1881,7 +1881,7 @@ class _BackupCard extends StatelessWidget {
         color: MysticColors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(20),
         border:
-            Border.all(color: MysticColors.outlineVariant.withOpacity(0.15)),
+            Border.all(color: MysticColors.outlineVariant.withValues(alpha: 0.15)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1893,7 +1893,7 @@ class _BackupCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: MysticColors.primary.withOpacity(0.1),
+                    color: MysticColors.primary.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(Icons.verified_user_outlined,
@@ -1903,7 +1903,7 @@ class _BackupCard extends StatelessWidget {
                 Text(L10n.t('BACKUP'),
                     style: labelStyle(9,
                         letterSpacing: 1.5,
-                        color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                        color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
               ],
             ),
           ),

@@ -207,7 +207,7 @@ class _TransferScreenState extends State<TransferScreen> {
             preferredSize: const Size.fromHeight(1.5),
             child: Container(
                 height: 1.5,
-                color: MysticColors.outlineVariant.withOpacity(0.5)),
+                color: MysticColors.outlineVariant.withValues(alpha: 0.5)),
           ),
         ),
         body: SafeArea(
@@ -223,7 +223,7 @@ class _TransferScreenState extends State<TransferScreen> {
                     L10n.t('MOVE GOLD BETWEEN VAULTS'),
                     style: labelStyle(10,
                         letterSpacing: 2.0,
-                        color: MysticColors.onSurfaceVariant.withOpacity(0.7)),
+                        color: MysticColors.onSurfaceVariant.withValues(alpha: 0.7)),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -252,10 +252,10 @@ class _TransferScreenState extends State<TransferScreen> {
                       color: MysticColors.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(28),
                       border: Border.all(
-                          color: MysticColors.outlineVariant.withOpacity(0.15)),
+                          color: MysticColors.outlineVariant.withValues(alpha: 0.15)),
                       boxShadow: [
                         BoxShadow(
-                          color: MysticColors.onSurface.withOpacity(0.05),
+                          color: MysticColors.onSurface.withValues(alpha: 0.05),
                           blurRadius: 24,
                           offset: const Offset(0, 8),
                         ),
@@ -349,7 +349,7 @@ class _TransferScreenState extends State<TransferScreen> {
                         style: labelStyle(11,
                             letterSpacing: 1.5,
                             color: MysticColors.onSurfaceVariant
-                                .withOpacity(0.5)),
+                                .withValues(alpha: 0.5)),
                       ),
                     ),
                   ),
@@ -380,7 +380,7 @@ class _AmountRow extends StatelessWidget {
           style: headlineStyle(24,
               italic: false,
               weight: FontWeight.w700,
-              color: MysticColors.primary.withOpacity(0.7)),
+              color: MysticColors.primary.withValues(alpha: 0.7)),
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -396,7 +396,7 @@ class _AmountRow extends StatelessWidget {
               border: InputBorder.none,
               hintText: '0.00',
               hintStyle: headlineStyle(44, italic: false, weight: FontWeight.w900)
-                  .copyWith(color: MysticColors.onSurface.withOpacity(0.15)),
+                  .copyWith(color: MysticColors.onSurface.withValues(alpha: 0.15)),
               contentPadding: EdgeInsets.zero,
               isDense: true,
             ),
@@ -456,10 +456,10 @@ class _AccountFlowRow extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: MysticColors.primaryContainer.withOpacity(0.2),
+                  color: MysticColors.primaryContainer.withValues(alpha: 0.2),
                   shape: BoxShape.circle,
                   border: Border.all(
-                      color: MysticColors.primary.withOpacity(0.25)),
+                      color: MysticColors.primary.withValues(alpha: 0.25)),
                 ),
                 child: Icon(Icons.swap_vert,
                     color: MysticColors.primary, size: 20),
@@ -494,7 +494,7 @@ class _AccountDropdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DropdownButtonFormField<String>(
-      value: accounts.any((a) => a.id == selectedId) ? selectedId : null,
+      initialValue: accounts.any((a) => a.id == selectedId) ? selectedId : null,
       onChanged: (v) { if (v != null) onChanged(v); },
       decoration: InputDecoration(
         border: InputBorder.none,
@@ -502,7 +502,7 @@ class _AccountDropdown extends StatelessWidget {
         isDense: true,
         enabledBorder: UnderlineInputBorder(
           borderSide: BorderSide(
-              color: MysticColors.outlineVariant.withOpacity(0.3), width: 1.5),
+              color: MysticColors.outlineVariant.withValues(alpha: 0.3), width: 1.5),
         ),
         focusedBorder: UnderlineInputBorder(
           borderSide: BorderSide(color: MysticColors.primary, width: 1.5),
@@ -540,7 +540,7 @@ class _FeeField extends StatelessWidget {
         Text(currency,
             style: bodyStyle(16,
                 weight: FontWeight.w600,
-                color: MysticColors.tertiary.withOpacity(0.7))),
+                color: MysticColors.tertiary.withValues(alpha: 0.7))),
         const SizedBox(width: 8),
         Expanded(
           child: TextFormField(
@@ -554,12 +554,12 @@ class _FeeField extends StatelessWidget {
             decoration: InputDecoration(
               border: InputBorder.none,
               hintText: L10n.t('0.00  (bank/service fee)'),
-              hintStyle: bodyStyle(14, color: MysticColors.onSurface.withOpacity(0.2)),
+              hintStyle: bodyStyle(14, color: MysticColors.onSurface.withValues(alpha: 0.2)),
               contentPadding: EdgeInsets.zero,
               isDense: true,
               enabledBorder: UnderlineInputBorder(
                 borderSide: BorderSide(
-                    color: MysticColors.outlineVariant.withOpacity(0.3), width: 1),
+                    color: MysticColors.outlineVariant.withValues(alpha: 0.3), width: 1),
               ),
               focusedBorder: UnderlineInputBorder(
                 borderSide: BorderSide(color: MysticColors.tertiary, width: 1.5),
@@ -601,10 +601,10 @@ class _ExchangeRateRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: MysticColors.primaryContainer.withOpacity(0.10),
+        color: MysticColors.primaryContainer.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(14),
         border:
-            Border.all(color: MysticColors.primary.withOpacity(0.25)),
+            Border.all(color: MysticColors.primary.withValues(alpha: 0.25)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -643,11 +643,11 @@ class _ExchangeRateRow extends StatelessWidget {
                     hintText: '0.00',
                     hintStyle: bodyStyle(18,
                         weight: FontWeight.w800,
-                        color: MysticColors.onSurface.withOpacity(0.2)),
+                        color: MysticColors.onSurface.withValues(alpha: 0.2)),
                     contentPadding: const EdgeInsets.only(bottom: 6),
                     enabledBorder: UnderlineInputBorder(
                       borderSide: BorderSide(
-                          color: MysticColors.primary.withOpacity(0.35)),
+                          color: MysticColors.primary.withValues(alpha: 0.35)),
                     ),
                     focusedBorder: UnderlineInputBorder(
                       borderSide:
@@ -670,7 +670,7 @@ class _ExchangeRateRow extends StatelessWidget {
                     weight: ready ? FontWeight.w700 : FontWeight.w400,
                     color: ready
                         ? MysticColors.secondary
-                        : MysticColors.onSurfaceVariant.withOpacity(0.6))
+                        : MysticColors.onSurfaceVariant.withValues(alpha: 0.6))
                 .copyWith(fontStyle: ready ? null : FontStyle.italic),
           ),
         ],
@@ -708,7 +708,7 @@ class _CategoryPicker extends StatelessWidget {
               border: Border.all(
                 color: active
                     ? MysticColors.primary
-                    : MysticColors.outlineVariant.withOpacity(0.25),
+                    : MysticColors.outlineVariant.withValues(alpha: 0.25),
               ),
             ),
             child: Row(
@@ -718,7 +718,7 @@ class _CategoryPicker extends StatelessWidget {
                     size: 14,
                     color: active
                         ? MysticColors.onPrimary
-                        : MysticColors.onSurfaceVariant.withOpacity(0.6)),
+                        : MysticColors.onSurfaceVariant.withValues(alpha: 0.6)),
                 const SizedBox(width: 6),
                 Text(
                   c.label,
@@ -754,13 +754,13 @@ class _NoteField extends StatelessWidget {
       decoration: InputDecoration(
         border: InputBorder.none,
         hintText: L10n.t('A brief annotation for the archive...'),
-        hintStyle: bodyStyle(14, color: MysticColors.onSurface.withOpacity(0.2))
+        hintStyle: bodyStyle(14, color: MysticColors.onSurface.withValues(alpha: 0.2))
             .copyWith(fontStyle: FontStyle.italic),
         contentPadding: const EdgeInsets.only(bottom: 8),
         isDense: true,
         enabledBorder: UnderlineInputBorder(
           borderSide: BorderSide(
-              color: MysticColors.outlineVariant.withOpacity(0.3), width: 1.5),
+              color: MysticColors.outlineVariant.withValues(alpha: 0.3), width: 1.5),
         ),
         focusedBorder: UnderlineInputBorder(
           borderSide: BorderSide(color: MysticColors.primary, width: 1.5),
@@ -786,14 +786,14 @@ class _SaveButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 18),
         decoration: BoxDecoration(
           color: busy
-              ? MysticColors.primary.withOpacity(0.5)
+              ? MysticColors.primary.withValues(alpha: 0.5)
               : MysticColors.primary,
           borderRadius: BorderRadius.circular(16),
           boxShadow: busy
               ? null
               : [
                   BoxShadow(
-                    color: MysticColors.primary.withOpacity(0.35),
+                    color: MysticColors.primary.withValues(alpha: 0.35),
                     blurRadius: 20,
                     offset: const Offset(0, 8),
                   ),
@@ -832,7 +832,7 @@ class _SectionLabel extends StatelessWidget {
       text,
       style: labelStyle(9,
           letterSpacing: 1.5,
-          color: MysticColors.onSurfaceVariant.withOpacity(0.6)),
+          color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6)),
     );
   }
 }
@@ -842,6 +842,6 @@ class _Divider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(height: 1, color: MysticColors.outlineVariant.withOpacity(0.2));
+    return Container(height: 1, color: MysticColors.outlineVariant.withValues(alpha: 0.2));
   }
 }

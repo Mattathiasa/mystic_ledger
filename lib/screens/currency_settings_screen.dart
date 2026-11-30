@@ -45,7 +45,7 @@ class CurrencySettingsScreen extends StatelessWidget {
           preferredSize: const Size.fromHeight(1.5),
           child: Container(
               height: 1.5,
-              color: MysticColors.outlineVariant.withOpacity(0.5)),
+              color: MysticColors.outlineVariant.withValues(alpha: 0.5)),
         ),
       ),
       body: Consumer<FinanceService>(
@@ -66,7 +66,7 @@ class CurrencySettingsScreen extends StatelessWidget {
                   style: labelStyle(10,
                       letterSpacing: 1.5,
                       color:
-                          MysticColors.onSurfaceVariant.withOpacity(0.7))),
+                          MysticColors.onSurfaceVariant.withValues(alpha: 0.7))),
               const SizedBox(height: 8),
               Text(
                 L10n.t('Your home total and all reports are shown in this currency.'),
@@ -79,7 +79,7 @@ class CurrencySettingsScreen extends StatelessWidget {
                   color: MysticColors.surfaceContainerLow,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                      color: MysticColors.outlineVariant.withOpacity(0.25)),
+                      color: MysticColors.outlineVariant.withValues(alpha: 0.25)),
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
@@ -114,7 +114,7 @@ class CurrencySettingsScreen extends StatelessWidget {
                       style: labelStyle(10,
                           letterSpacing: 1.5,
                           color: MysticColors.onSurfaceVariant
-                              .withOpacity(0.7))),
+                              .withValues(alpha: 0.7))),
                   _RefreshRatesButton(base: base, svc: svc),
                 ],
               ),
@@ -134,7 +134,7 @@ class CurrencySettingsScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                         color:
-                            MysticColors.outlineVariant.withOpacity(0.2)),
+                            MysticColors.outlineVariant.withValues(alpha: 0.2)),
                   ),
                   child: Text(
                     '${L10n.t('Every account is in')} $base, '
@@ -234,7 +234,7 @@ class _RefreshRatesButtonState extends State<_RefreshRatesButton> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
           color: _busy
-              ? MysticColors.onSurface.withOpacity(0.08)
+              ? MysticColors.onSurface.withValues(alpha: 0.08)
               : MysticColors.primary,
           borderRadius: BorderRadius.circular(20),
         ),
@@ -313,7 +313,7 @@ class _RateRowState extends State<_RateRow> {
         color: MysticColors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(16),
         border:
-            Border.all(color: MysticColors.outlineVariant.withOpacity(0.2)),
+            Border.all(color: MysticColors.outlineVariant.withValues(alpha: 0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -347,12 +347,12 @@ class _RateRowState extends State<_RateRow> {
                     hintText: '0.00',
                     hintStyle: bodyStyle(18,
                         weight: FontWeight.w800,
-                        color: MysticColors.onSurface.withOpacity(0.2)),
+                        color: MysticColors.onSurface.withValues(alpha: 0.2)),
                     contentPadding: const EdgeInsets.only(bottom: 6),
                     enabledBorder: UnderlineInputBorder(
                       borderSide: BorderSide(
                           color: MysticColors.outlineVariant
-                              .withOpacity(0.4)),
+                              .withValues(alpha: 0.4)),
                     ),
                     focusedBorder: UnderlineInputBorder(
                       borderSide:
@@ -379,7 +379,7 @@ class _RateRowState extends State<_RateRow> {
               '100 ${widget.code} ≈ ${widget.base} '
               '${NumberFormat('#,##0.00').format(widget.rate * 100)}',
               style: labelStyle(10,
-                  color: MysticColors.onSurfaceVariant.withOpacity(0.6)),
+                  color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6)),
             ),
           ],
         ],

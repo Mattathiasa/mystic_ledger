@@ -46,7 +46,7 @@ class FinanceHubScreen extends StatelessWidget {
                   style: labelStyle(10,
                       letterSpacing: 2.0,
                       color:
-                          MysticColors.onSurfaceVariant.withOpacity(0.7)),
+                          MysticColors.onSurfaceVariant.withValues(alpha: 0.7)),
                 ),
                 const SizedBox(height: 8),
                 Text(L10n.t('Finance'),
@@ -254,10 +254,10 @@ class _ActionTile extends StatelessWidget {
             color: bgColor,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-                color: MysticColors.outlineVariant.withOpacity(0.15)),
+                color: MysticColors.outlineVariant.withValues(alpha: 0.15)),
             boxShadow: [
               BoxShadow(
-                color: MysticColors.onSurface.withOpacity(0.04),
+                color: MysticColors.onSurface.withValues(alpha: 0.04),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
@@ -269,7 +269,7 @@ class _ActionTile extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.12),
+                  color: color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(icon, color: color, size: 22),
@@ -315,7 +315,7 @@ class _SavingsSnapshot extends StatelessWidget {
           borderRadius: BorderRadius.circular(24),
           boxShadow: [
             BoxShadow(
-              color: MysticColors.primary.withOpacity(0.3),
+              color: MysticColors.primary.withValues(alpha: 0.3),
               blurRadius: 20,
               offset: const Offset(0, 8),
             ),
@@ -333,7 +333,7 @@ class _SavingsSnapshot extends StatelessWidget {
                         : L10n.t('SAVINGS VAULT'),
                     style: labelStyle(9,
                         letterSpacing: 1.5,
-                        color: MysticColors.onPrimary.withOpacity(0.7)),
+                        color: MysticColors.onPrimary.withValues(alpha: 0.7)),
                   ),
                   const SizedBox(height: 6),
                   Text(
@@ -352,7 +352,7 @@ class _SavingsSnapshot extends StatelessWidget {
                         ? L10n.t('Tap to open your first vault →')
                         : L10n.t('Tap to view deposits →'),
                     style:
-                        bodyStyle(12, color: MysticColors.onPrimary.withOpacity(0.6))
+                        bodyStyle(12, color: MysticColors.onPrimary.withValues(alpha: 0.6))
                             .copyWith(fontStyle: FontStyle.italic),
                   ),
                 ],
@@ -399,7 +399,7 @@ class _AccountsList extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: MysticColors.onSurface.withOpacity(0.04),
+                color: MysticColors.onSurface.withValues(alpha: 0.04),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
@@ -427,7 +427,7 @@ class _AccountsList extends StatelessWidget {
                               border: Border(
                                 bottom: BorderSide(
                                     color: MysticColors.outlineVariant
-                                        .withOpacity(0.2)),
+                                        .withValues(alpha: 0.2)),
                               ),
                             ),
                       child: Row(
@@ -435,7 +435,7 @@ class _AccountsList extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: color.withOpacity(0.1),
+                              color: color.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Icon(acc.icon, color: color, size: 18),
@@ -465,7 +465,7 @@ class _AccountsList extends StatelessWidget {
                               child: Icon(Icons.more_horiz,
                                   size: 18,
                                   color: MysticColors.onSurfaceVariant
-                                      .withOpacity(0.5)),
+                                      .withValues(alpha: 0.5)),
                             ),
                           ),
                         ],
@@ -481,14 +481,14 @@ class _AccountsList extends StatelessWidget {
           Text(L10n.t('HIDDEN ACCOUNTS'),
               style: labelStyle(10,
                   letterSpacing: 2.0,
-                  color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                  color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
           const SizedBox(height: 8),
           Container(
             decoration: BoxDecoration(
-              color: MysticColors.surfaceContainerLow.withOpacity(0.6),
+              color: MysticColors.surfaceContainerLow.withValues(alpha: 0.6),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                  color: MysticColors.outlineVariant.withOpacity(0.15),
+                  color: MysticColors.outlineVariant.withValues(alpha: 0.15),
                   style: BorderStyle.solid),
             ),
             child: Column(
@@ -505,7 +505,7 @@ class _AccountsList extends StatelessWidget {
                           border: Border(
                             bottom: BorderSide(
                                 color: MysticColors.outlineVariant
-                                    .withOpacity(0.15)),
+                                    .withValues(alpha: 0.15)),
                           ),
                         ),
                   child: Row(
@@ -513,7 +513,7 @@ class _AccountsList extends StatelessWidget {
                       Icon(acc.icon,
                           size: 20,
                           color:
-                              MysticColors.onSurfaceVariant.withOpacity(0.4)),
+                              MysticColors.onSurfaceVariant.withValues(alpha: 0.4)),
                       const SizedBox(width: 14),
                       Expanded(
                         child: Column(
@@ -523,12 +523,12 @@ class _AccountsList extends StatelessWidget {
                                 style: bodyStyle(14,
                                     weight: FontWeight.w600,
                                     color: MysticColors.onSurfaceVariant
-                                        .withOpacity(0.5))),
+                                        .withValues(alpha: 0.5))),
                             Text(acc.typeLabel,
                                 style: labelStyle(9,
                                     letterSpacing: 0.5,
                                     color: MysticColors.onSurfaceVariant
-                                        .withOpacity(0.4))),
+                                        .withValues(alpha: 0.4))),
                           ],
                         ),
                       ),
@@ -657,10 +657,10 @@ class _DebtStat extends StatelessWidget {
       decoration: BoxDecoration(
         color: MysticColors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withOpacity(0.15)),
+        border: Border.all(color: color.withValues(alpha: 0.15)),
         boxShadow: [
           BoxShadow(
-            color: MysticColors.onSurface.withOpacity(0.03),
+            color: MysticColors.onSurface.withValues(alpha: 0.03),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),

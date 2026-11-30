@@ -45,7 +45,7 @@ class _RecurringScreenState extends State<RecurringScreen> {
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1.5),
           child: Container(
-              height: 1.5, color: MysticColors.outlineVariant.withOpacity(0.5)),
+              height: 1.5, color: MysticColors.outlineVariant.withValues(alpha: 0.5)),
         ),
       ),
       body: Consumer<FinanceService>(
@@ -66,7 +66,7 @@ class _RecurringScreenState extends State<RecurringScreen> {
                       '${L10n.t('DUE ONES PROPOSE THEMSELVES ON RESUME')}',
                       style: labelStyle(10,
                           letterSpacing: 2.0,
-                          color: MysticColors.onSurfaceVariant.withOpacity(0.6)),
+                          color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6)),
                     ),
                     const SizedBox(height: 16),
                     ...all.map((r) => Padding(
@@ -97,7 +97,7 @@ class _RecurringScreenState extends State<RecurringScreen> {
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: MysticColors.primary.withOpacity(0.4),
+                          color: MysticColors.primary.withValues(alpha: 0.4),
                           blurRadius: 20,
                           offset: const Offset(0, 8),
                         ),
@@ -162,7 +162,7 @@ class _EmptyRecurring extends StatelessWidget {
               L10n.t('Salary, rent, subscriptions — set a schedule once and each '
                   'occurrence lands in your review queue, ready to record.'),
               style: bodyStyle(13,
-                  color: MysticColors.onSurfaceVariant.withOpacity(0.7)),
+                  color: MysticColors.onSurfaceVariant.withValues(alpha: 0.7)),
               textAlign: TextAlign.center,
             ),
           ],
@@ -201,8 +201,8 @@ class _RecurringCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: r.isActive
-                ? accent.withOpacity(0.2)
-                : MysticColors.outlineVariant.withOpacity(0.05),
+                ? accent.withValues(alpha: 0.2)
+                : MysticColors.outlineVariant.withValues(alpha: 0.05),
           ),
         ),
         child: Row(
@@ -212,7 +212,7 @@ class _RecurringCard extends StatelessWidget {
               height: 44,
               decoration: BoxDecoration(
                 color: r.isActive
-                    ? accent.withOpacity(0.12)
+                    ? accent.withValues(alpha: 0.12)
                     : MysticColors.surfaceContainer,
                 borderRadius: BorderRadius.circular(10),
               ),
@@ -269,7 +269,7 @@ class _RecurringCard extends StatelessWidget {
                         horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
                       color: r.isActive
-                          ? accent.withOpacity(0.12)
+                          ? accent.withValues(alpha: 0.12)
                           : MysticColors.surfaceContainer,
                       borderRadius: BorderRadius.circular(8),
                     ),
@@ -422,7 +422,7 @@ class _RecurringSheetState extends State<_RecurringSheet> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: MysticColors.outlineVariant.withOpacity(0.4),
+                      color: MysticColors.outlineVariant.withValues(alpha: 0.4),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -455,7 +455,7 @@ class _RecurringSheetState extends State<_RecurringSheet> {
                         : svc.currencyOf(_accountId!),
                         style: headlineStyle(22,
                             italic: false, weight: FontWeight.w700,
-                            color: MysticColors.primary.withOpacity(0.7))),
+                            color: MysticColors.primary.withValues(alpha: 0.7))),
                     const SizedBox(width: 8),
                     Expanded(
                       child: TextFormField(
@@ -472,7 +472,7 @@ class _RecurringSheetState extends State<_RecurringSheet> {
                           hintText: '0.00',
                           hintStyle: headlineStyle(30,
                                   italic: false, weight: FontWeight.w900)
-                              .copyWith(color: MysticColors.onSurface.withOpacity(0.15)),
+                              .copyWith(color: MysticColors.onSurface.withValues(alpha: 0.15)),
                           contentPadding: EdgeInsets.zero,
                           isDense: true,
                         ),
@@ -492,7 +492,7 @@ class _RecurringSheetState extends State<_RecurringSheet> {
                 ),
                 Container(
                     height: 1.5,
-                    color: MysticColors.outlineVariant.withOpacity(0.3)),
+                    color: MysticColors.outlineVariant.withValues(alpha: 0.3)),
                 const SizedBox(height: 20),
 
                 _label(L10n.t('TYPE')),
@@ -565,7 +565,7 @@ class _RecurringSheetState extends State<_RecurringSheet> {
 
                 _label(L10n.t('ACCOUNT')),
                 DropdownButtonFormField<String>(
-                  value:
+                  initialValue:
                       accounts.any((a) => a.id == _accountId) ? _accountId : null,
                   onChanged: (v) {
                     if (v != null) setState(() => _accountId = v);
@@ -576,7 +576,7 @@ class _RecurringSheetState extends State<_RecurringSheet> {
                     isDense: true,
                     enabledBorder: UnderlineInputBorder(
                       borderSide: BorderSide(
-                          color: MysticColors.outlineVariant.withOpacity(0.3),
+                          color: MysticColors.outlineVariant.withValues(alpha: 0.3),
                           width: 1.5),
                     ),
                     focusedBorder: UnderlineInputBorder(
@@ -612,7 +612,7 @@ class _RecurringSheetState extends State<_RecurringSheet> {
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
-                          color: MysticColors.primary.withOpacity(0.35),
+                          color: MysticColors.primary.withValues(alpha: 0.35),
                           blurRadius: 16,
                           offset: const Offset(0, 6),
                         ),
@@ -652,19 +652,19 @@ class _RecurringSheetState extends State<_RecurringSheet> {
         child: Text(text,
             style: labelStyle(9,
                 letterSpacing: 1.5,
-                color: MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
       );
 
   InputDecoration _input(String hint) => InputDecoration(
         border: InputBorder.none,
         hintText: hint,
         hintStyle: bodyStyle(16)
-            .copyWith(color: MysticColors.onSurface.withOpacity(0.25)),
+            .copyWith(color: MysticColors.onSurface.withValues(alpha: 0.25)),
         contentPadding: const EdgeInsets.only(bottom: 8),
         isDense: true,
         enabledBorder: UnderlineInputBorder(
           borderSide: BorderSide(
-              color: MysticColors.outlineVariant.withOpacity(0.3), width: 1.5),
+              color: MysticColors.outlineVariant.withValues(alpha: 0.3), width: 1.5),
         ),
         focusedBorder: UnderlineInputBorder(
           borderSide: BorderSide(color: MysticColors.primary, width: 1.5),
@@ -684,11 +684,11 @@ class _RecurringSheetState extends State<_RecurringSheet> {
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
             color: selected
-                ? color.withOpacity(0.12)
+                ? color.withValues(alpha: 0.12)
                 : MysticColors.surfaceContainerHigh,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: selected ? color.withOpacity(0.4) : Colors.transparent,
+              color: selected ? color.withValues(alpha: 0.4) : Colors.transparent,
               width: 1.5,
             ),
           ),
@@ -698,7 +698,7 @@ class _RecurringSheetState extends State<_RecurringSheet> {
                     letterSpacing: 1.2,
                     color: selected
                         ? color
-                        : MysticColors.onSurfaceVariant.withOpacity(0.5))),
+                        : MysticColors.onSurfaceVariant.withValues(alpha: 0.5))),
           ),
         ),
       );
@@ -715,12 +715,12 @@ class _RecurringSheetState extends State<_RecurringSheet> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
             color: selected
-                ? MysticColors.primaryContainer.withOpacity(0.35)
+                ? MysticColors.primaryContainer.withValues(alpha: 0.35)
                 : MysticColors.surfaceContainerHigh,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: selected
-                  ? MysticColors.primaryContainer.withOpacity(0.6)
+                  ? MysticColors.primaryContainer.withValues(alpha: 0.6)
                   : Colors.transparent,
               width: 1.5,
             ),
@@ -730,7 +730,7 @@ class _RecurringSheetState extends State<_RecurringSheet> {
                   letterSpacing: 0.8,
                   color: selected
                       ? MysticColors.onSurface
-                      : MysticColors.onSurfaceVariant.withOpacity(0.6))),
+                      : MysticColors.onSurfaceVariant.withValues(alpha: 0.6))),
         ),
       );
 

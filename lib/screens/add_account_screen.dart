@@ -117,7 +117,7 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
             preferredSize: const Size.fromHeight(1.5),
             child: Container(
                 height: 1.5,
-                color: MysticColors.outlineVariant.withOpacity(0.5)),
+                color: MysticColors.outlineVariant.withValues(alpha: 0.5)),
           ),
         ),
         body: SafeArea(
@@ -132,7 +132,7 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
                     L10n.t('OPEN NEW VAULT'),
                     style: labelStyle(10,
                         letterSpacing: 2.0,
-                        color: MysticColors.onSurfaceVariant.withOpacity(0.7)),
+                        color: MysticColors.onSurfaceVariant.withValues(alpha: 0.7)),
                   ),
                   const SizedBox(height: 8),
                   Text(L10n.t('New Account'),
@@ -146,10 +146,10 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
                       color: MysticColors.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(28),
                       border: Border.all(
-                          color: MysticColors.outlineVariant.withOpacity(0.15)),
+                          color: MysticColors.outlineVariant.withValues(alpha: 0.15)),
                       boxShadow: [
                         BoxShadow(
-                          color: MysticColors.onSurface.withOpacity(0.05),
+                          color: MysticColors.onSurface.withValues(alpha: 0.05),
                           blurRadius: 24,
                           offset: const Offset(0, 8),
                         ),
@@ -163,7 +163,7 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
                             style: labelStyle(9,
                                 letterSpacing: 1.5,
                                 color: MysticColors.onSurfaceVariant
-                                    .withOpacity(0.6))),
+                                    .withValues(alpha: 0.6))),
                         const SizedBox(height: 12),
                         _TypeSelector(
                           selected: _type,
@@ -172,7 +172,7 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
                         const SizedBox(height: 28),
                         Container(
                             height: 1,
-                            color: MysticColors.outlineVariant.withOpacity(0.2)),
+                            color: MysticColors.outlineVariant.withValues(alpha: 0.2)),
                         const SizedBox(height: 24),
 
                         // Currency — set here because it is locked once the
@@ -181,10 +181,10 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
                             style: labelStyle(9,
                                 letterSpacing: 1.5,
                                 color: MysticColors.onSurfaceVariant
-                                    .withOpacity(0.6))),
+                                    .withValues(alpha: 0.6))),
                         const SizedBox(height: 8),
                         DropdownButtonFormField<String>(
-                          value: _currency,
+                          initialValue: _currency,
                           onChanged: (v) =>
                               setState(() => _pickedCurrency = v),
                           decoration: InputDecoration(
@@ -194,7 +194,7 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
                             enabledBorder: UnderlineInputBorder(
                               borderSide: BorderSide(
                                   color: MysticColors.outlineVariant
-                                      .withOpacity(0.3),
+                                      .withValues(alpha: 0.3),
                                   width: 1.5),
                             ),
                             focusedBorder: UnderlineInputBorder(
@@ -214,7 +214,7 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
                         const SizedBox(height: 28),
                         Container(
                             height: 1,
-                            color: MysticColors.outlineVariant.withOpacity(0.2)),
+                            color: MysticColors.outlineVariant.withValues(alpha: 0.2)),
                         const SizedBox(height: 24),
 
                         // Savings goal
@@ -223,7 +223,7 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
                               style: labelStyle(9,
                                   letterSpacing: 1.5,
                                   color: MysticColors.onSurfaceVariant
-                                      .withOpacity(0.6))),
+                                      .withValues(alpha: 0.6))),
                           const SizedBox(height: 8),
                           Row(
                             children: [
@@ -231,7 +231,7 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
                                   style: bodyStyle(18,
                                       weight: FontWeight.w700,
                                       color: MysticColors.primary
-                                          .withOpacity(0.7))),
+                                          .withValues(alpha: 0.7))),
                               Expanded(
                                 child: TextFormField(
                                   controller: _targetCtrl,
@@ -249,14 +249,14 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
                                         bodyStyle(16, weight: FontWeight.w600)
                                             .copyWith(
                                                 color: MysticColors.onSurface
-                                                    .withOpacity(0.25)),
+                                                    .withValues(alpha: 0.25)),
                                     contentPadding:
                                         const EdgeInsets.only(bottom: 8),
                                     isDense: true,
                                     enabledBorder: UnderlineInputBorder(
                                       borderSide: BorderSide(
                                           color: MysticColors.outlineVariant
-                                              .withOpacity(0.3),
+                                              .withValues(alpha: 0.3),
                                           width: 1.5),
                                     ),
                                     focusedBorder: UnderlineInputBorder(
@@ -282,7 +282,7 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
                           Container(
                               height: 1,
                               color: MysticColors.outlineVariant
-                                  .withOpacity(0.2)),
+                                  .withValues(alpha: 0.2)),
                           const SizedBox(height: 24),
                         ],
 
@@ -291,7 +291,7 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
                             style: labelStyle(9,
                                 letterSpacing: 1.5,
                                 color: MysticColors.onSurfaceVariant
-                                    .withOpacity(0.6))),
+                                    .withValues(alpha: 0.6))),
                         const SizedBox(height: 8),
                         TextFormField(
                           controller: _nameCtrl,
@@ -303,13 +303,13 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
                             hintStyle: bodyStyle(20, weight: FontWeight.w600)
                                 .copyWith(
                                     color: MysticColors.onSurface
-                                        .withOpacity(0.25)),
+                                        .withValues(alpha: 0.25)),
                             contentPadding: const EdgeInsets.only(bottom: 8),
                             isDense: true,
                             enabledBorder: UnderlineInputBorder(
                               borderSide: BorderSide(
                                   color: MysticColors.outlineVariant
-                                      .withOpacity(0.3),
+                                      .withValues(alpha: 0.3),
                                   width: 1.5),
                             ),
                             focusedBorder: UnderlineInputBorder(
@@ -329,7 +329,7 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
                               style: labelStyle(9,
                                   letterSpacing: 1.5,
                                   color: MysticColors.onSurfaceVariant
-                                      .withOpacity(0.5))),
+                                      .withValues(alpha: 0.5))),
                           const SizedBox(height: 10),
                           Wrap(
                             spacing: 8,
@@ -351,7 +351,7 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
                                     borderRadius: BorderRadius.circular(8),
                                     border: Border.all(
                                         color: MysticColors.outlineVariant
-                                            .withOpacity(0.2)),
+                                            .withValues(alpha: 0.2)),
                                   ),
                                   child: Text(s,
                                       style: labelStyle(10,
@@ -364,7 +364,7 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
                           Container(
                               height: 1,
                               color: MysticColors.outlineVariant
-                                  .withOpacity(0.2)),
+                                  .withValues(alpha: 0.2)),
                           const SizedBox(height: 24),
                         ],
 
@@ -378,7 +378,7 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
                               borderRadius: BorderRadius.circular(16),
                               boxShadow: [
                                 BoxShadow(
-                                  color: MysticColors.primary.withOpacity(0.35),
+                                  color: MysticColors.primary.withValues(alpha: 0.35),
                                   blurRadius: 20,
                                   offset: const Offset(0, 8),
                                 ),
@@ -453,12 +453,12 @@ class _TypeSelector extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   decoration: BoxDecoration(
                     color: active
-                        ? MysticColors.primaryContainer.withOpacity(0.25)
+                        ? MysticColors.primaryContainer.withValues(alpha: 0.25)
                         : MysticColors.surfaceContainerHigh,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: active
-                          ? MysticColors.primaryContainer.withOpacity(0.6)
+                          ? MysticColors.primaryContainer.withValues(alpha: 0.6)
                           : Colors.transparent,
                       width: 1.5,
                     ),
@@ -469,7 +469,7 @@ class _TypeSelector extends StatelessWidget {
                           size: 22,
                           color: active
                               ? MysticColors.primary
-                              : MysticColors.onSurfaceVariant.withOpacity(0.4)),
+                              : MysticColors.onSurfaceVariant.withValues(alpha: 0.4)),
                       const SizedBox(height: 6),
                       Text(
                         L10n.t(label).toUpperCase(),
@@ -478,7 +478,7 @@ class _TypeSelector extends StatelessWidget {
                             color: active
                                 ? MysticColors.primary
                                 : MysticColors.onSurfaceVariant
-                                    .withOpacity(0.5)),
+                                    .withValues(alpha: 0.5)),
                       ),
                     ],
                   ),

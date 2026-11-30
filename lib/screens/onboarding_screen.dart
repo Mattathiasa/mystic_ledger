@@ -204,7 +204,7 @@ class _Header extends StatelessWidget {
     return Column(
       children: [
         Icon(Icons.auto_awesome,
-            size: 34, color: MysticColors.primary.withOpacity(0.7)),
+            size: 34, color: MysticColors.primary.withValues(alpha: 0.7)),
         const SizedBox(height: 14),
         Text(L10n.t('First Steps'),
             style: headlineStyle(36, italic: true, weight: FontWeight.w900),
@@ -213,7 +213,7 @@ class _Header extends StatelessWidget {
         Text(L10n.t('SET UP YOUR LEDGER'),
             style: labelStyle(11,
                 letterSpacing: 2.0,
-                color: MysticColors.onSurfaceVariant.withOpacity(0.6)),
+                color: MysticColors.onSurfaceVariant.withValues(alpha: 0.6)),
             textAlign: TextAlign.center),
       ],
     );
@@ -274,7 +274,7 @@ class _CurrencyStep extends StatelessWidget {
             color: MysticColors.surfaceContainerLow,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-                color: MysticColors.outlineVariant.withOpacity(0.15)),
+                color: MysticColors.outlineVariant.withValues(alpha: 0.15)),
           ),
           child: Column(
             children: Currency.registry.map((c) {
@@ -286,7 +286,7 @@ class _CurrencyStep extends StatelessWidget {
                       const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
                   decoration: active
                       ? BoxDecoration(
-                          color: MysticColors.primaryContainer.withOpacity(0.2),
+                          color: MysticColors.primaryContainer.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(14),
                         )
                       : null,
@@ -357,12 +357,12 @@ class _AccountStep extends StatelessWidget {
           decoration: InputDecoration(
             hintText: L10n.t('e.g. CBE Bank, Telebirr, Cash'),
             hintStyle: bodyStyle(16)
-                .copyWith(color: MysticColors.onSurface.withOpacity(0.25)),
+                .copyWith(color: MysticColors.onSurface.withValues(alpha: 0.25)),
             contentPadding: const EdgeInsets.only(bottom: 8),
             isDense: true,
             enabledBorder: UnderlineInputBorder(
               borderSide: BorderSide(
-                  color: MysticColors.outlineVariant.withOpacity(0.3),
+                  color: MysticColors.outlineVariant.withValues(alpha: 0.3),
                   width: 1.5),
             ),
             focusedBorder: UnderlineInputBorder(
@@ -390,7 +390,7 @@ class _AccountStep extends StatelessWidget {
                   border: Border.all(
                     color: active
                         ? MysticColors.primary
-                        : MysticColors.outlineVariant.withOpacity(0.2),
+                        : MysticColors.outlineVariant.withValues(alpha: 0.2),
                   ),
                 ),
                 child: Row(
@@ -494,8 +494,8 @@ class _SmsStep extends StatelessWidget {
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
                   color: enabled
-                      ? MysticColors.secondary.withOpacity(0.5)
-                      : MysticColors.outlineVariant.withOpacity(0.2)),
+                      ? MysticColors.secondary.withValues(alpha: 0.5)
+                      : MysticColors.outlineVariant.withValues(alpha: 0.2)),
             ),
             child: Row(
               children: [
@@ -566,7 +566,7 @@ class _Footer extends StatelessWidget {
         color: MysticColors.appBarBackground,
         border: Border(
           top: BorderSide(
-              color: MysticColors.outlineVariant.withOpacity(0.3)),
+              color: MysticColors.outlineVariant.withValues(alpha: 0.3)),
         ),
       ),
       child: SafeArea(
@@ -589,7 +589,7 @@ class _Footer extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   decoration: BoxDecoration(
                     color: (saving || smsBusy || !canAdvance)
-                        ? MysticColors.onSurface.withOpacity(0.15)
+                        ? MysticColors.onSurface.withValues(alpha: 0.15)
                         : MysticColors.primary,
                     borderRadius: BorderRadius.circular(16),
                   ),
@@ -610,7 +610,7 @@ class _Footer extends StatelessWidget {
                                 weight: FontWeight.w900,
                                 color: (saving || smsBusy || !canAdvance)
                                     ? MysticColors.onSurfaceVariant
-                                        .withOpacity(0.5)
+                                        .withValues(alpha: 0.5)
                                     : MysticColors.onPrimary),
                           ),
                   ),
