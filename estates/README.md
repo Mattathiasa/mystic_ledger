@@ -54,16 +54,39 @@ stakeholder. Nothing is saved in sample mode.
 withholding, penalties. The building's accountant must confirm all of the
 above before anyone relies on the estimates.
 
-## Connect Firebase (phase 2)
+## Connect Firebase
 
 1. Create a **new** Firebase project for Estates. Don't reuse the personal
    Mystic Ledger project: one project has one rules file, and each deploy
    replaces it.
-2. `flutterfire configure --project=<estates-project>` (replaces
+2. In the Firebase console, enable **Authentication → Email/Password**.
+3. `flutterfire configure --project=<estates-project>` (replaces
    `lib/firebase_options.dart`)
-3. `firebase use <estates-project> && firebase deploy --only firestore:rules`, run from **this folder**
-4. Sign-in, building creation and member invites are the next phase. Until
-   then the app falls back to the sample building.
+4. `firebase use <estates-project> && firebase deploy --only firestore:rules`, run from **this folder**
+5. `flutter run`. Create an account, then set up the building in the
+   wizard, or join one with an invite code from its owner.
+
+## Moving an existing building in
+
+1. Run the setup wizard (floors and units).
+2. On **Floors & Units → Import tenants**, paste the tenant table from
+   Excel or Google Sheets, with columns `unit, tenant, rent` plus optional
+   `phone, due_day, start, deposit, opening_balance`.
+   `opening_balance` is what the tenant already owed on the day you start.
+   It is owed in the app but is not counted as this month's rent or as
+   taxable income.
+3. On **Rent & Invoices**, issue the current month's invoices.
+
+## Roadmap
+
+| Phase | Status |
+|---|---|
+| 1 · Screens, ledger logic, rules, sample building | done |
+| 2 · Sign-in, building setup wizard, invites, roles | done |
+| 3 · Units & leases, move-outs, opening balances, CSV import | done |
+| 4 · Collections: auto-invoicing (Cloud Function), reminders, receipts, credit, bank-SMS capture | next |
+| 5 · Tax & reports with the accountant: deadlines, PDF/Excel reports, closing periods, Ethiopian calendar | |
+| 6 · Release: Amharic, dark mode, offline, pagination, App Check, hosting, Play Store | |
 
 ## Layout
 
