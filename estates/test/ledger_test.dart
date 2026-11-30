@@ -105,13 +105,13 @@ void main() {
     });
 
     test('no VAT when the owner is not VAT-registered', () {
-      final b = Building(
+      const b = Building(
         id: 'b',
         name: 'x',
         city: 'x',
         floorCount: 1,
         ownership: OwnershipType.unset,
-        coOwners: const [],
+        coOwners: [],
         vatRegistered: false,
         approvalThreshold: 0,
         createdBy: 'u',

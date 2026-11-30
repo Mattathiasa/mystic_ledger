@@ -92,8 +92,8 @@ class TaxScreen extends StatelessWidget {
             else if (est.ownership == OwnershipType.company)
               Wrap(spacing: 24, runSpacing: 16, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 GoldFigure(amount: est.total, caption: 'ESTIMATED TAX SO FAR · FLAT ${s.rules.companyRentalRate ~/ 100}%'),
-                const ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: 460),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
                   child: Observation('A company pays one flat rate on its taxable rental income. '
                       'Dividends to shareholders are taxed separately.'),
                 ),

@@ -286,7 +286,7 @@ class _TaxRatesSection extends StatefulWidget {
 }
 
 class _TaxRatesSectionState extends State<_TaxRatesSection> {
-  late TaxRules _start = widget.state.rules;
+  late final TaxRules _start = widget.state.rules;
   late final _label = TextEditingController(text: _start.label);
   late final _company = TextEditingController(text: _pct(_start.companyRentalRate));
   late final _vat = TextEditingController(text: _pct(_start.vatRate));

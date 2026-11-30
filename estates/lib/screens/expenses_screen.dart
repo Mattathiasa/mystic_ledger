@@ -284,7 +284,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
             Row(children: [
               Expanded(
                 child: DropdownButtonFormField<int?>(
-                  value: _floor,
+                  initialValue: _floor,
                   decoration: const InputDecoration(labelText: 'WHERE'),
                   items: [
                     const DropdownMenuItem<int?>(value: null, child: Text('Whole building')),
@@ -297,7 +297,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
               const SizedBox(width: 10),
               Expanded(
                 child: DropdownButtonFormField<String>(
-                  value: _paidFrom,
+                  initialValue: _paidFrom,
                   decoration: const InputDecoration(labelText: 'PAID FROM'),
                   items: const [
                     DropdownMenuItem(value: 'Bank account', child: Text('Bank account')),

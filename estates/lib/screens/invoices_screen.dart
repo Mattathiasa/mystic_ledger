@@ -262,7 +262,7 @@ class RecordPaymentSheetState extends State<RecordPaymentSheet> {
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
               key: ValueKey(selected),
-              value: selected,
+              initialValue: selected,
               isExpanded: true,
               decoration: const InputDecoration(labelText: 'UNIT / TENANT'),
               items: [
@@ -306,8 +306,8 @@ class RecordPaymentSheetState extends State<RecordPaymentSheet> {
                                     style: const TextStyle(fontSize: 13)),
                               ),
                               Text(
-                                '${Money.format(preview![v.invoice.id]!)}'
-                                '${preview![v.invoice.id]! < v.balance ? '  (of ${Money.format(v.balance)})' : ''}',
+                                '${Money.format(preview[v.invoice.id]!)}'
+                                '${preview[v.invoice.id]! < v.balance ? '  (of ${Money.format(v.balance)})' : ''}',
                                 style: Grimoire.figure(13, weight: FontWeight.w600),
                               ),
                             ]),

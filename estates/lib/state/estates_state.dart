@@ -17,6 +17,8 @@ import '../models/invite.dart';
 import '../models/invoice.dart';
 import '../models/lease.dart';
 import '../models/member.dart';
+// Screens use role.canWrite / canManage; re-export so they get the extension.
+export '../models/member.dart' show Member, MemberRole, MemberRolePermissions;
 import '../models/money.dart';
 import '../models/payment.dart';
 import '../models/unit.dart';

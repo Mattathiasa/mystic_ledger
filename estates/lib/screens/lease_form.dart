@@ -231,7 +231,7 @@ Future<void> showAddUnitDialog(BuildContext context) async {
         title: Text('Add a Unit', style: Grimoire.display(22)),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           DropdownButtonFormField<int>(
-            value: floor,
+            initialValue: floor,
             decoration: const InputDecoration(labelText: 'FLOOR'),
             items: [
               for (var f = 0; f <= (s.building?.floorCount ?? 10); f++)

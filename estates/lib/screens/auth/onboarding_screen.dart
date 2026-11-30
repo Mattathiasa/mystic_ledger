@@ -218,7 +218,7 @@ class _SetupWizardState extends State<SetupWizard> {
   Widget build(BuildContext context) {
     final plans = _plans;
     final valid = plans != null && validatePlans(plans) == null;
-    final total = valid ? plans!.fold<int>(0, (s, p) => s + p.unitCount) : 0;
+    final total = valid ? plans.fold<int>(0, (s, p) => s + p.unitCount) : 0;
 
     return Slip(
       color: Grimoire.slip,
@@ -250,7 +250,7 @@ class _SetupWizardState extends State<SetupWizard> {
           ),
         ),
         Text(
-          valid ? '$total UNITS ACROSS ${plans!.fold<int>(0, (s, p) => s + p.floorCount)} FLOORS' : (plans == null ? '' : validatePlans(plans)!.toUpperCase()),
+          valid ? '$total UNITS ACROSS ${plans.fold<int>(0, (s, p) => s + p.floorCount)} FLOORS' : (plans == null ? '' : validatePlans(plans)!.toUpperCase()),
           style: Grimoire.label(color: valid ? Grimoire.forest : Grimoire.oxblood),
         ),
         const SizedBox(height: 18),
