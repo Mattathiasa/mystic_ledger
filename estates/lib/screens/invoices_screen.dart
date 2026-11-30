@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../domain/ledger_math.dart';
+import '../domain/sms_payment.dart';
 import '../models/invoice.dart';
 import '../models/money.dart';
 import '../models/payment.dart';
@@ -246,8 +247,18 @@ class RecordPaymentSheetState extends State<RecordPaymentSheet> {
           children: [
             Text('NEW ENTRY', style: Grimoire.label(color: Grimoire.gold)),
             Text('Record a Payment', style: Grimoire.display(28)),
-            const SizedBox(height: 16),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => _fromSms(s, owingUnits),
+                icon: const Icon(Icons.sms_outlined, size: 18),
+                label: const Text('FILL FROM A BANK SMS'),
+              ),
+            ),
+            const SizedBox(height: 8),
             DropdownButtonFormField<String>(
+              key: ValueKey(selected),
               value: selected,
               isExpanded: true,
               decoration: const InputDecoration(labelText: 'UNIT / TENANT'),
@@ -349,6 +360,44 @@ class RecordPaymentSheetState extends State<RecordPaymentSheet> {
         ),
       ),
     );
+  }
+
+  /// Paste a CBE / Telebirr / Awash alert; fill amount, method, reference
+  /// and — when the payer's name clearly matches — the tenant.
+  Future<void> _fromSms(EstatesState s, Map<String, List<InvoiceView>> owingUnits) async {
+    final text = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: Grimoire.parchment,
+        title: Text('Paste the Bank SMS', style: Grimoire.display(22)),
+        content: TextField(
+          controller: text,
+          autofocus: true,
+          minLines: 4,
+          maxLines: 8,
+          decoration: const InputDecoration(hintText: 'Your Account … has been credited by … with ETB …'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('READ IT')),
+        ],
+      ),
+    );
+    final body = text.text;
+    text.dispose();
+    if (ok != true || body.trim().isEmpty || !mounted) return;
+    final tenants = {for (final e in owingUnits.entries) e.key: e.value.first.invoice.tenantName};
+    final p = readPaymentSms(body, tenants);
+    prefill(unitId: p.unitId, amountValue: p.amount, via: p.method, ref: p.reference);
+    final notes = <String>[
+      if (p.bank == null) 'Bank not recognised — check every field.',
+      if (!p.incoming) 'This SMS looks like money going OUT, not a rent payment.',
+      if (p.amount == null) 'No amount found.',
+      if (p.unitId == null)
+        p.payer == null ? 'No payer name found — choose the unit.' : 'Could not match "${p.payer}" to a tenant — choose the unit.',
+    ];
+    setState(() => _error = notes.isEmpty ? null : notes.join(' '));
   }
 
   Future<void> _save(EstatesState s, String unitId) async {
