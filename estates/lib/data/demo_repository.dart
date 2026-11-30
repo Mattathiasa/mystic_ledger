@@ -50,6 +50,9 @@ class DemoEstatesRepository implements EstatesRepository {
   @override
   String newId() => 'demo${++_seq}';
 
+  @override
+  Stream<String> get syncErrors => const Stream<String>.empty();
+
   void _log(AuditKind kind, String summary, String ref, {DateTime? at, String? uid}) {
     final actor = _members.items.firstWhere((m) => m.uid == (uid ?? currentUid));
     _audit.put([

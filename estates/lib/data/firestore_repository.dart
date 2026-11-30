@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../domain/tax_rules.dart';
@@ -62,6 +64,43 @@ class FirestoreEstatesRepository implements EstatesRepository {
     T Function(String id, Map<String, Object?> data) fromMap,
   ) =>
       q.snapshots().map((s) => [for (final d in s.docs) fromMap(d.id, d.data())]);
+
+  // ── Offline-friendly writes ─────────────────────────────────────────────
+
+  final StreamController<String> _syncErrors = StreamController<String>.broadcast();
+
+  @override
+  Stream<String> get syncErrors => _syncErrors.stream;
+
+  /// Commits [batch] without hanging when offline.
+  ///
+  /// Firestore applies the batch to the local cache at once (screens update
+  /// immediately) but `commit()` only completes when the server confirms,
+  /// which never happens offline. So: wait up to a few seconds for the
+  /// server; after that, report success — the write is safely queued and
+  /// syncs when the connection returns. If the server later refuses it
+  /// (e.g. the month was closed meanwhile), the reason comes out on
+  /// [syncErrors] and the cache rolls the entry back.
+  Future<void> _commit(WriteBatch batch) {
+    final result = Completer<void>();
+    batch.commit().then(
+      (_) {
+        if (!result.isCompleted) result.complete();
+      },
+      onError: (Object e, StackTrace st) {
+        if (!result.isCompleted) {
+          result.completeError(e, st);
+        } else {
+          _syncErrors.add('An entry saved while offline was refused by the server: '
+              '${e is FirebaseException ? (e.message ?? e.code) : e}');
+        }
+      },
+    );
+    Future<void>.delayed(const Duration(seconds: 4), () {
+      if (!result.isCompleted) result.complete();
+    });
+    return result.future;
+  }
 
   Map<String, Object?> _audit(AuditKind kind, String summary, String ref) => {
         'at': FieldValue.serverTimestamp(),
@@ -133,7 +172,7 @@ class FirestoreEstatesRepository implements EstatesRepository {
       _col('audit').doc(auditId),
       _audit(AuditKind.invoice, summary, 'invoices'),
     );
-    await batch.commit();
+    await _commit(batch);
   }
 
   @override
@@ -153,7 +192,7 @@ class FirestoreEstatesRepository implements EstatesRepository {
         'payments/${payment.id}',
       ),
     );
-    await batch.commit();
+    await _commit(batch);
   }
 
   @override
@@ -197,7 +236,7 @@ class FirestoreEstatesRepository implements EstatesRepository {
         'expenses/${expense.id}',
       ),
     );
-    await batch.commit();
+    await _commit(batch);
   }
 
   @override
@@ -217,7 +256,7 @@ class FirestoreEstatesRepository implements EstatesRepository {
         'expenses/${expense.id}',
       ),
     );
-    await batch.commit();
+    await _commit(batch);
   }
 
   @override
@@ -226,7 +265,7 @@ class FirestoreEstatesRepository implements EstatesRepository {
       ..set(_col('units').doc(unit.id), unit.toMap())
       ..set(_col('audit').doc('unit_${unit.id}_${DateTime.now().millisecondsSinceEpoch}'),
           _audit(AuditKind.setting, summary, 'units/${unit.id}'));
-    await batch.commit();
+    await _commit(batch);
   }
 
   @override
@@ -235,7 +274,7 @@ class FirestoreEstatesRepository implements EstatesRepository {
       ..set(_col('leases').doc(lease.id), lease.toMap())
       ..set(_col('audit').doc('lease_${lease.id}_${DateTime.now().millisecondsSinceEpoch}'),
           _audit(AuditKind.lease, summary, 'leases/${lease.id}'));
-    await batch.commit();
+    await _commit(batch);
   }
 
   @override
@@ -263,7 +302,7 @@ class FirestoreEstatesRepository implements EstatesRepository {
         _audit(AuditKind.member, 'created a ${role.label} invite${note.trim().isEmpty ? '' : ' for ${note.trim()}'}',
             'invites/${invite.code}'),
       );
-    await batch.commit();
+    await _commit(batch);
     return invite;
   }
 
@@ -275,7 +314,7 @@ class FirestoreEstatesRepository implements EstatesRepository {
         _col('audit').doc('role_${member.uid}_${DateTime.now().millisecondsSinceEpoch}'),
         _audit(AuditKind.member, 'changed ${member.name} from ${member.role.label} to ${role.label}', 'members/${member.uid}'),
       );
-    await batch.commit();
+    await _commit(batch);
   }
 
   @override
@@ -286,7 +325,7 @@ class FirestoreEstatesRepository implements EstatesRepository {
         _col('audit').doc('remove_${member.uid}_${DateTime.now().millisecondsSinceEpoch}'),
         _audit(AuditKind.member, 'removed ${member.name} (${member.role.label})', 'members/${member.uid}'),
       );
-    await batch.commit();
+    await _commit(batch);
   }
 
   @override
@@ -312,7 +351,7 @@ class FirestoreEstatesRepository implements EstatesRepository {
       ..update(_building, changes)
       ..set(_col('audit').doc('settings_${DateTime.now().millisecondsSinceEpoch}'),
           _audit(AuditKind.setting, summary, 'buildings/$buildingId'));
-    await batch.commit();
+    await _commit(batch);
   }
 
   @override
@@ -321,7 +360,7 @@ class FirestoreEstatesRepository implements EstatesRepository {
       ..set(_col('deadlines').doc(deadline.id), deadline.toMap())
       ..set(_col('audit').doc('deadline_${deadline.id}_${DateTime.now().millisecondsSinceEpoch}'),
           _audit(AuditKind.setting, summary, 'deadlines/${deadline.id}'));
-    await batch.commit();
+    await _commit(batch);
   }
 
   @override
@@ -330,7 +369,7 @@ class FirestoreEstatesRepository implements EstatesRepository {
       ..delete(_col('deadlines').doc(deadline.id))
       ..set(_col('audit').doc('deadline_${deadline.id}_${DateTime.now().millisecondsSinceEpoch}'),
           _audit(AuditKind.setting, 'removed the deadline "${deadline.title}"', 'deadlines/${deadline.id}'));
-    await batch.commit();
+    await _commit(batch);
   }
 
   @override
@@ -339,7 +378,7 @@ class FirestoreEstatesRepository implements EstatesRepository {
       ..update(_building, {'closedThrough': lastDay})
       ..set(_col('audit').doc('close_${DateTime.now().millisecondsSinceEpoch}'),
           _audit(AuditKind.setting, summary, 'buildings/$buildingId'));
-    await batch.commit();
+    await _commit(batch);
   }
 
   @override
@@ -353,6 +392,6 @@ class FirestoreEstatesRepository implements EstatesRepository {
       _col('audit').doc('setting_${DateTime.now().millisecondsSinceEpoch}'),
       _audit(AuditKind.setting, 'set ownership to ${type.name}', 'buildings/$buildingId'),
     );
-    await batch.commit();
+    await _commit(batch);
   }
 }

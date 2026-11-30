@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -48,6 +51,24 @@ class EstatesShell extends StatefulWidget {
 
 class _EstatesShellState extends State<EstatesShell> {
   int _index = 0;
+  StreamSubscription<String>? _syncErrors;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncErrors ??= context.read<EstatesState>().repo.syncErrors.listen((message) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message), duration: const Duration(seconds: 8)),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _syncErrors?.cancel();
+    super.dispose();
+  }
 
   void select(String label) {
     final i = _destinations.indexWhere((d) => d.label == label);
@@ -62,7 +83,7 @@ class _EstatesShellState extends State<EstatesShell> {
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final body = KeyedSubtree(key: ValueKey(_index), child: _destinations[_index].builder());
 
-    final banner = state.repo.isDemo ? const _DemoBanner() : null;
+    final Widget banner = state.repo.isDemo ? const _DemoBanner() : const _OfflineBanner();
 
     if (wide) {
       return Scaffold(
@@ -70,7 +91,7 @@ class _EstatesShellState extends State<EstatesShell> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _Sidebar(index: _index, onSelect: (i) => setState(() => _index = i)),
-            Expanded(child: Column(children: [if (banner != null) banner, Expanded(child: body)])),
+            Expanded(child: Column(children: [banner, Expanded(child: body)])),
           ],
         ),
       );
@@ -101,7 +122,7 @@ class _EstatesShellState extends State<EstatesShell> {
           ),
         ),
       ),
-      body: Column(children: [if (banner != null) banner, Expanded(child: body)]),
+      body: Column(children: [banner, Expanded(child: body)]),
       bottomNavigationBar: NavigationBar(
         backgroundColor: Grimoire.nav,
         indicatorColor: Grimoire.goldWash,
@@ -282,6 +303,34 @@ class _RoleStamp extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6)),
       child: Text(role.label.toUpperCase(), style: Grimoire.label(size: 9, color: fg)),
+    );
+  }
+}
+
+/// Shown while the device has no network. Entries still save locally and
+/// sync when the connection returns.
+class _OfflineBanner extends StatelessWidget {
+  const _OfflineBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<List<ConnectivityResult>>(
+      stream: Connectivity().onConnectivityChanged,
+      builder: (context, snap) {
+        final results = snap.data;
+        final offline = results != null && results.every((r) => r == ConnectivityResult.none);
+        if (!offline) return const SizedBox.shrink();
+        return Container(
+          width: double.infinity,
+          color: Grimoire.ink,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+          child: Text(
+            'OFFLINE · ENTRIES ARE SAVED ON THIS DEVICE AND WILL SYNC WHEN YOU RECONNECT',
+            style: Grimoire.label(size: 10, color: Grimoire.parchment),
+            textAlign: TextAlign.center,
+          ),
+        );
+      },
     );
   }
 }

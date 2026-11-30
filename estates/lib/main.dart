@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
@@ -16,6 +17,12 @@ Future<void> main() async {
   if (!forceDemo) {
     try {
       await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+      // Keep a full local copy so the ledger opens and records entries with
+      // no connection (common on Ethiopian mobile data); writes sync later.
+      FirebaseFirestore.instance.settings = const Settings(
+        persistenceEnabled: true,
+        cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
+      );
       firebaseReady = true;
     } catch (e) {
       debugPrint('Estates: Firebase not available, opening the sample building ($e)');

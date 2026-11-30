@@ -36,6 +36,10 @@ abstract class EstatesRepository {
   Stream<List<AuditEntry>> watchAudit();
   Stream<List<Deadline>> watchDeadlines();
 
+  /// Problems with writes that were saved offline and refused later by the
+  /// server. The shell shows them as they arrive.
+  Stream<String> get syncErrors;
+
   /// A fresh document id for a payment or expense about to be created.
   String newId();
 
