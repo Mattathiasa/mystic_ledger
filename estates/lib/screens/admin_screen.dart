@@ -8,6 +8,7 @@ import '../models/money.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/grimoire_widgets.dart';
+import 'deadlines.dart';
 import 'shell.dart';
 import 'tax_screen.dart';
 
@@ -38,6 +39,23 @@ class AdminScreen extends StatelessWidget {
         ]),
         const SizedBox(height: 20),
         _TaxRatesSection(key: ValueKey(b.taxRules?.toMap().toString() ?? 'default'), state: s, canEdit: canEdit),
+        const SizedBox(height: 20),
+        Slip(
+          color: Grimoire.slip,
+          padding: const EdgeInsets.all(24),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            _sectionTitle('Deadlines', 'Filing and payment dates from your accountant'),
+            if (s.deadlines.isEmpty)
+              const Text('None yet. Ask the accountant for the VAT and rental-tax filing dates and add them here — '
+                  'the app does not guess them.'),
+            for (final d in [...s.openDeadlines, ...s.deadlines.where((d) => d.done)]) ...[
+              DeadlineRow(deadline: d),
+              const SizedBox(height: 6),
+            ],
+            if (s.role.canWrite)
+              TextButton(onPressed: () => showDeadlineForm(context), child: const Text('+ ADD DEADLINE')),
+          ]),
+        ),
         const SizedBox(height: 20),
         ResponsiveGrid(minItemWidth: 380, children: [
           _OwnershipSection(state: s, canEdit: canEdit),

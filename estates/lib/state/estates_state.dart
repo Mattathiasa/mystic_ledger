@@ -11,6 +11,7 @@ import '../domain/tenant_import.dart';
 import '../domain/unit_plan.dart';
 import '../models/audit_entry.dart';
 import '../models/building.dart';
+import '../models/deadline.dart';
 import '../models/expense.dart';
 import '../models/invite.dart';
 import '../models/invoice.dart';
@@ -38,6 +39,8 @@ class EstatesState extends ChangeNotifier {
       repo.watchExpenses().listen((v) => _set(() => expenses = [...v]..sort((a, b) => b.spentOn.compareTo(a.spentOn))),
           onError: _fail),
       repo.watchAudit().listen((v) => _set(() => audit = [...v]..sort((a, b) => b.at.compareTo(a.at))), onError: _fail),
+      repo.watchDeadlines().listen((v) => _set(() => deadlines = [...v]..sort((a, b) => a.dueDate.compareTo(b.dueDate))),
+          onError: _fail),
     ]);
   }
 
@@ -64,6 +67,7 @@ class EstatesState extends ChangeNotifier {
   List<Payment> payments = const [];
   List<Expense> expenses = const [];
   List<AuditEntry> audit = const [];
+  List<Deadline> deadlines = const [];
 
   List<InvoiceView>? _views;
 
@@ -510,6 +514,53 @@ class EstatesState extends ChangeNotifier {
       summary: 'changed tax rates: company ${next.companyRentalRate / 100}%, VAT ${next.vatRate / 100}%, '
           '${next.individualRentalBrackets.length} individual brackets',
     );
+  }
+
+  // ── Deadlines ───────────────────────────────────────────────────────────
+
+  /// Open deadlines, soonest first (overdue ones lead).
+  List<Deadline> get openDeadlines => deadlines.where((d) => !d.done).toList();
+
+  /// Open deadlines due within [days] (or already past).
+  List<Deadline> deadlinesWithin(int days) => openDeadlines.where((d) => d.daysLeft(today) <= days).toList();
+
+  Future<void> saveDeadline({
+    Deadline? existing,
+    required String title,
+    required DateTime dueDate,
+    Santim? amount,
+    String note = '',
+  }) {
+    _require(role.canWrite);
+    if (title.trim().isEmpty) throw ArgumentError('Say what is due.');
+    final d = existing == null
+        ? Deadline(
+            id: repo.newId(),
+            title: title.trim(),
+            dueDate: dueDate,
+            amount: amount,
+            note: note.trim(),
+            createdByName: repo.currentName,
+          )
+        : existing.copyWith(title: title.trim(), dueDate: dueDate, amount: amount, clearAmount: amount == null, note: note.trim());
+    return repo.saveDeadline(
+      d,
+      summary: '${existing == null ? 'added' : 'updated'} the deadline "${d.title}" '
+          '(${monthName3(d.dueDate.month)} ${d.dueDate.day}, ${d.dueDate.year})',
+    );
+  }
+
+  Future<void> markDeadlineDone(Deadline d, {bool done = true}) {
+    _require(role.canWrite);
+    return repo.saveDeadline(
+      d.copyWith(done: done, doneAt: done ? today : null),
+      summary: '${done ? 'marked done' : 'reopened'}: "${d.title}"',
+    );
+  }
+
+  Future<void> deleteDeadline(Deadline d) {
+    _require(role.canManage);
+    return repo.deleteDeadline(d);
   }
 
   // ── Closing months ──────────────────────────────────────────────────────

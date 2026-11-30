@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../domain/tax_rules.dart';
 import '../models/audit_entry.dart';
 import '../models/building.dart';
+import '../models/deadline.dart';
 import '../models/expense.dart';
 import '../models/invite.dart';
 import '../models/invoice.dart';
@@ -105,6 +106,10 @@ class FirestoreEstatesRepository implements EstatesRepository {
         _col('audit').orderBy('at', descending: true).limit(200),
         AuditEntry.fromMap,
       );
+
+  @override
+  Stream<List<Deadline>> watchDeadlines() =>
+      _list(_col('deadlines').orderBy('dueDate'), Deadline.fromMap);
 
   // ── Writes ──────────────────────────────────────────────────────────────
 
@@ -307,6 +312,24 @@ class FirestoreEstatesRepository implements EstatesRepository {
       ..update(_building, changes)
       ..set(_col('audit').doc('settings_${DateTime.now().millisecondsSinceEpoch}'),
           _audit(AuditKind.setting, summary, 'buildings/$buildingId'));
+    await batch.commit();
+  }
+
+  @override
+  Future<void> saveDeadline(Deadline deadline, {required String summary}) async {
+    final batch = _db.batch()
+      ..set(_col('deadlines').doc(deadline.id), deadline.toMap())
+      ..set(_col('audit').doc('deadline_${deadline.id}_${DateTime.now().millisecondsSinceEpoch}'),
+          _audit(AuditKind.setting, summary, 'deadlines/${deadline.id}'));
+    await batch.commit();
+  }
+
+  @override
+  Future<void> deleteDeadline(Deadline deadline) async {
+    final batch = _db.batch()
+      ..delete(_col('deadlines').doc(deadline.id))
+      ..set(_col('audit').doc('deadline_${deadline.id}_${DateTime.now().millisecondsSinceEpoch}'),
+          _audit(AuditKind.setting, 'removed the deadline "${deadline.title}"', 'deadlines/${deadline.id}'));
     await batch.commit();
   }
 

@@ -8,6 +8,7 @@ import '../models/money.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/grimoire_widgets.dart';
+import 'deadlines.dart';
 
 class TaxScreen extends StatelessWidget {
   const TaxScreen({super.key});
@@ -143,9 +144,16 @@ class TaxScreen extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 10),
-            Text('FILING DEADLINES: SET BY YOUR ACCOUNTANT (REMINDERS COME IN A LATER PHASE)',
-                style: Grimoire.label(size: 9, color: Grimoire.oxblood)),
+            const SizedBox(height: 18),
+            Text('Deadlines', style: Grimoire.display(20)),
+            const SizedBox(height: 8),
+            if (s.openDeadlines.isEmpty)
+              Text('NONE ENTERED · ADD THE ACCOUNTANT\'S DATES IN ADMIN', style: Grimoire.label(size: 9, color: Grimoire.oxblood))
+            else
+              for (final d in s.openDeadlines.take(5)) ...[
+                DeadlineRow(deadline: d, compact: true),
+                const SizedBox(height: 6),
+              ],
           ]),
         ),
       ],

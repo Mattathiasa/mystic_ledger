@@ -1,0 +1,62 @@
+import 'firestore_codec.dart';
+import 'money.dart';
+
+/// A filing or payment date the accountant gives the building (VAT return,
+/// rental income tax, land lease, insurance…). Entered by people, never
+/// guessed by the app.
+class Deadline {
+  const Deadline({
+    required this.id,
+    required this.title,
+    required this.dueDate,
+    this.amount,
+    this.note = '',
+    this.done = false,
+    this.doneAt,
+    required this.createdByName,
+  });
+
+  final String id;
+  final String title;
+  final DateTime dueDate;
+  final Santim? amount;
+  final String note;
+  final bool done;
+  final DateTime? doneAt;
+  final String createdByName;
+
+  int daysLeft(DateTime today) => dateOnly(dueDate).difference(dateOnly(today)).inDays;
+
+  Deadline copyWith({String? title, DateTime? dueDate, Santim? amount, bool clearAmount = false, String? note, bool? done, DateTime? doneAt}) =>
+      Deadline(
+        id: id,
+        title: title ?? this.title,
+        dueDate: dueDate ?? this.dueDate,
+        amount: clearAmount ? null : (amount ?? this.amount),
+        note: note ?? this.note,
+        done: done ?? this.done,
+        doneAt: doneAt ?? this.doneAt,
+        createdByName: createdByName,
+      );
+
+  Map<String, Object?> toMap() => {
+        'title': title,
+        'dueDate': dueDate,
+        'amount': amount,
+        'note': note,
+        'done': done,
+        'doneAt': doneAt,
+        'createdByName': createdByName,
+      };
+
+  factory Deadline.fromMap(String id, Map<String, Object?> m) => Deadline(
+        id: id,
+        title: readString(m['title']),
+        dueDate: readDate(m['dueDate']),
+        amount: m['amount'] == null ? null : readInt(m['amount']),
+        note: readString(m['note']),
+        done: m['done'] == true,
+        doneAt: readDateOrNull(m['doneAt']),
+        createdByName: readString(m['createdByName']),
+      );
+}

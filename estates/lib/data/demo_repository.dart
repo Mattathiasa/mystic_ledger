@@ -4,6 +4,7 @@ import '../domain/invoice_generator.dart';
 import '../domain/tax_rules.dart';
 import '../models/audit_entry.dart';
 import '../models/building.dart';
+import '../models/deadline.dart';
 import '../models/expense.dart';
 import '../models/invite.dart';
 import '../models/invoice.dart';
@@ -43,6 +44,7 @@ class DemoEstatesRepository implements EstatesRepository {
   final _payments = _Table<Payment>([]);
   final _expenses = _Table<Expense>([]);
   final _audit = _Table<AuditEntry>([]);
+  final _deadlines = _Table<Deadline>([]);
   int _seq = 0;
 
   @override
@@ -83,6 +85,8 @@ class DemoEstatesRepository implements EstatesRepository {
   Stream<List<Expense>> watchExpenses() => _expenses.watch();
   @override
   Stream<List<AuditEntry>> watchAudit() => _audit.watch();
+  @override
+  Stream<List<Deadline>> watchDeadlines() => _deadlines.watch();
 
   // ── Writes ──────────────────────────────────────────────────────────────
 
@@ -165,6 +169,19 @@ class DemoEstatesRepository implements EstatesRepository {
       ),
     ]);
     _log(AuditKind.setting, summary, 'buildings/demo');
+  }
+
+  @override
+  Future<void> saveDeadline(Deadline deadline, {required String summary}) async {
+    final exists = _deadlines.items.any((d) => d.id == deadline.id);
+    _deadlines.put(exists ? [for (final d in _deadlines.items) d.id == deadline.id ? deadline : d] : [..._deadlines.items, deadline]);
+    _log(AuditKind.setting, summary, 'deadlines/${deadline.id}');
+  }
+
+  @override
+  Future<void> deleteDeadline(Deadline deadline) async {
+    _deadlines.put([for (final d in _deadlines.items) if (d.id != deadline.id) d]);
+    _log(AuditKind.setting, 'removed the deadline "${deadline.title}"', 'deadlines/${deadline.id}');
   }
 
   @override

@@ -1,6 +1,7 @@
 import '../domain/tax_rules.dart';
 import '../models/audit_entry.dart';
 import '../models/building.dart';
+import '../models/deadline.dart';
 import '../models/expense.dart';
 import '../models/invite.dart';
 import '../models/invoice.dart';
@@ -33,6 +34,7 @@ abstract class EstatesRepository {
   Stream<List<Payment>> watchPayments();
   Stream<List<Expense>> watchExpenses();
   Stream<List<AuditEntry>> watchAudit();
+  Stream<List<Deadline>> watchDeadlines();
 
   /// A fresh document id for a payment or expense about to be created.
   String newId();
@@ -64,6 +66,10 @@ abstract class EstatesRepository {
     bool resetTaxRules = false,
     required String summary,
   });
+
+  Future<void> saveDeadline(Deadline deadline, {required String summary});
+
+  Future<void> deleteDeadline(Deadline deadline);
 
   /// Closes the books through [lastDay] (null reopens everything).
   Future<void> setClosedThrough(DateTime? lastDay, {required String summary});

@@ -193,6 +193,17 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      // ── Deadlines the accountant gives the building ───────────────────────
+      match /deadlines/{id} {
+        allow read: if isMember();
+        allow create, update: if canWrite()
+          && isShortString(data().title)
+          && data().dueDate is timestamp
+          && data().done is bool
+          && (data().amount == null || (data().amount is int && data().amount >= 0));
+        allow delete: if isOwner();
+      }
+
       // ── Audit scroll: append-only ────────────────────────────────────────
       match /audit/{id} {
         allow read: if isMember();

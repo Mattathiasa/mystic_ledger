@@ -11,6 +11,7 @@ import '../models/unit.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/grimoire_widgets.dart';
+import 'deadlines.dart';
 import 'invoices_screen.dart';
 import 'shell.dart';
 
@@ -246,6 +247,10 @@ class _TaxObligations extends StatelessWidget {
               Text(Money.format(vat.net), style: Grimoire.figure(15)),
             ]),
           ),
+          for (final d in state.deadlinesWithin(14)) ...[
+            const SizedBox(height: 8),
+            DeadlineRow(deadline: d, compact: true),
+          ],
           const SizedBox(height: 8),
           LedgerRow(
             onTap: () => EstatesShell.goTo(context, 'Tax Center'),
