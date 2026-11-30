@@ -84,9 +84,22 @@ above before anyone relies on the estimates.
 | 1 · Screens, ledger logic, rules, sample building | done |
 | 2 · Sign-in, building setup wizard, invites, roles | done |
 | 3 · Units & leases, move-outs, opening balances, CSV import | done |
-| 4 · Collections: auto-invoicing (Cloud Function), reminders, receipts, credit, bank-SMS capture | next |
-| 5 · Tax & reports with the accountant: deadlines, PDF/Excel reports, closing periods, Ethiopian calendar | |
+| 4 · Collections: month-start invoice prompt, pay several months at once, fill a payment from a bank SMS, reminders and receipts via SMS/WhatsApp | done |
+| 5 · Tax & reports with the accountant: deadlines, PDF/Excel reports, closing periods, Ethiopian calendar | next |
 | 6 · Release: Amharic, dark mode, offline, pagination, App Check, hosting, Play Store | |
+
+## Staying on the free plan
+
+Estates is built for Firebase's free **Spark** plan: no Cloud Functions,
+no Cloud Storage, no SMS gateway.
+
+* Monthly invoices are issued from the app. The Overview asks the first
+  owner or finance member who opens it in a new month.
+* Reminders and receipts open the phone's own SMS or WhatsApp with the
+  message written; a person presses send.
+* Bank alerts are pasted into the payment sheet, not read automatically.
+* Not yet supported (would need Storage or Blaze): receipt photos,
+  fully automatic invoicing at midnight, automatic SMS.
 
 ## Layout
 
