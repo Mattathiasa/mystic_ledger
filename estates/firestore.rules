@@ -1,0 +1,180 @@
+rules_version = '2';
+
+// Mystic Ledger Estates — security rules.
+//
+// Deploy from THIS folder (estates/), against the Estates Firebase project:
+//   firebase use <estates-project-id>
+//   firebase deploy --only firestore:rules
+// Never deploy these to the personal Mystic Ledger project, or the other way
+// round: one project has one rules file, and each deploy replaces it.
+//
+// Three promises these rules keep for stakeholders:
+//   1. Only members of a building can read it; roles decide who can write.
+//   2. Money entries (payments, invoices, expenses) are never edited or
+//      deleted. Corrections are reversal entries.
+//   3. Every money write is committed together with its audit entry —
+//      enforced with existsAfter()/getAfter(), not trusted to the client.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function data() { return request.resource.data; }
+
+    function isAmount(v) { return v is int && v > 0 && v <= 100000000000; } // ≤ 1bn birr in santim
+    function isSignedAmount(v) { return v is int && v != 0 && v >= -100000000000 && v <= 100000000000; }
+    function isShortString(v) { return v is string && v.size() > 0 && v.size() <= 200; }
+    function optString(key, max) {
+      return !(key in data()) || data()[key] == null || (data()[key] is string && data()[key].size() <= max);
+    }
+
+    match /buildings/{b} {
+      function memberPath(uid) { return /databases/$(database)/documents/buildings/$(b)/members/$(uid); }
+      function auditPath(id) { return /databases/$(database)/documents/buildings/$(b)/audit/$(id); }
+      function isMember() { return signedIn() && exists(memberPath(request.auth.uid)); }
+      function role() { return get(memberPath(request.auth.uid)).data.role; }
+      function canWrite() { return isMember() && role() in ['owner', 'finance']; }
+      function isOwner() { return isMember() && role() == 'owner'; }
+      function threshold() { return get(/databases/$(database)/documents/buildings/$(b)).data.approvalThreshold; }
+
+      // ── The building itself ──────────────────────────────────────────────
+      allow read: if isMember();
+      // Creating a building: the creator becomes its first owner in the same
+      // batch (see members rule below).
+      allow create: if signedIn()
+        && data().createdBy == request.auth.uid
+        && isShortString(data().name)
+        && data().floorCount is int && data().floorCount > 0 && data().floorCount <= 200
+        && data().ownership in ['unset', 'company', 'individuals']
+        && data().vatRegistered is bool
+        && data().approvalThreshold is int && data().approvalThreshold >= 0
+        && existsAfter(memberPath(request.auth.uid));
+      // Owners may change settings, not who created it.
+      allow update: if isOwner()
+        && !data().diff(resource.data).affectedKeys().hasAny(['createdBy'])
+        && data().ownership in ['unset', 'company', 'individuals']
+        && data().coOwners is list;
+      allow delete: if false;
+
+      // ── Members ──────────────────────────────────────────────────────────
+      match /members/{uid} {
+        allow read: if isMember();
+        allow create: if (
+            // An owner invites someone.
+            isOwner()
+          ) || (
+            // Bootstrap: the building's creator adds themself as owner while
+            // creating the building in the same batch.
+            signedIn() && uid == request.auth.uid
+            && data().role == 'owner'
+            && getAfter(/databases/$(database)/documents/buildings/$(b)).data.createdBy == request.auth.uid
+            && !exists(/databases/$(database)/documents/buildings/$(b))
+          );
+        // Owners change roles, but never their own (no accidental lock-out).
+        allow update: if isOwner() && uid != request.auth.uid
+          && data().role in ['owner', 'finance', 'stakeholder'];
+        allow delete: if isOwner() && uid != request.auth.uid;
+      }
+
+      // ── Units and leases: editable by finance/owner, never deleted ───────
+      match /units/{id} {
+        allow read: if isMember();
+        allow create, update: if canWrite()
+          && data().floor is int && isShortString(data().label)
+          && data().use in ['commercial', 'residential']
+          && data().chargesVat is bool;
+        allow delete: if false;
+      }
+
+      match /leases/{id} {
+        allow read: if isMember();
+        allow create, update: if canWrite()
+          && isShortString(data().unitId) && isShortString(data().tenantName)
+          && isAmount(data().monthlyRent)
+          && data().dueDay is int && data().dueDay >= 1 && data().dueDay <= 31
+          && data().start is timestamp;
+        allow delete: if false;
+      }
+
+      // ── Invoices: created in an audited batch, only ever voided ──────────
+      match /invoices/{id} {
+        allow read: if isMember();
+        allow create: if canWrite()
+          && isAmount(data().rent)
+          && data().vat is int && data().vat >= 0
+          && data().year is int && data().month is int && data().month >= 1 && data().month <= 12
+          && data().voided == false
+          && id == data().leaseId + '_' + string(data().year)
+                  + (data().month < 10 ? '0' : '') + string(data().month)
+          && getAfter(auditPath(data().issueAuditId)).data.kind == 'invoice'
+          && getAfter(auditPath(data().issueAuditId)).data.at == request.time;
+        allow update: if canWrite()
+          && data().diff(resource.data).affectedKeys().hasOnly(['voided'])
+          && resource.data.voided == false && data().voided == true;
+        allow delete: if false;
+      }
+
+      // ── Payments: write-once; reversals are negative payments ────────────
+      match /payments/{id} {
+        allow read: if isMember();
+        allow create: if canWrite()
+          && isSignedAmount(data().amount)
+          && (data().amount > 0 || isShortString(data().reversesPaymentId))
+          && data().allocations is map
+          && data().method in ['bank', 'telebirr', 'cash', 'cheque']
+          && data().receivedOn is timestamp
+          && data().recordedBy == request.auth.uid
+          && data().recordedAt == request.time
+          && optString('reference', 100) && optString('note', 500)
+          && existsAfter(auditPath('payment_' + id));
+        allow update, delete: if false;
+      }
+
+      // ── Expenses: pending until an owner decides (above the threshold) ───
+      match /expenses/{id} {
+        allow read: if isMember();
+        allow create: if canWrite()
+          && isAmount(data().amount)
+          && data().inputVat is int && data().inputVat >= 0 && data().inputVat < data().amount
+          && isShortString(data().title)
+          && data().spentOn is timestamp
+          && data().createdBy == request.auth.uid
+          && data().createdAt == request.time
+          && (
+            data().status == 'pending'
+            // Small expenses, or ones an owner enters, count immediately.
+            || (data().status == 'approved' && (isOwner() || data().amount < threshold()))
+          )
+          && existsAfter(auditPath('expense_' + id));
+        // Only the decision fields change, only once, only by an owner.
+        allow update: if isOwner()
+          && resource.data.status == 'pending'
+          && data().status in ['approved', 'rejected']
+          && data().diff(resource.data).affectedKeys()
+               .hasOnly(['status', 'decidedBy', 'decidedByName', 'decidedAt'])
+          && data().decidedBy == request.auth.uid
+          && data().decidedAt == request.time
+          && existsAfter(auditPath('decision_' + id));
+        allow delete: if false;
+      }
+
+      // ── Audit scroll: append-only ────────────────────────────────────────
+      match /audit/{id} {
+        allow read: if isMember();
+        allow create: if (canWrite() || (signedIn() && !exists(/databases/$(database)/documents/buildings/$(b))))
+          && data().actorUid == request.auth.uid
+          && data().at == request.time
+          && data().kind in ['payment', 'reversal', 'expense', 'approval', 'invoice', 'member', 'setting']
+          && isShortString(data().summary);
+        allow update, delete: if false;
+      }
+    }
+
+    // Which buildings a user belongs to — a pointer only. Reading a building
+    // still requires a members/{uid} document, so writing a wrong pointer
+    // here grants nothing.
+    match /userBuildings/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+  }
+}

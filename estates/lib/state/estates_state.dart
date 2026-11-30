@@ -1,0 +1,296 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../data/demo_repository.dart';
+import '../data/estates_repository.dart';
+import '../domain/invoice_generator.dart';
+import '../domain/ledger_math.dart';
+import '../domain/tax_rules.dart';
+import '../models/audit_entry.dart';
+import '../models/building.dart';
+import '../models/expense.dart';
+import '../models/invoice.dart';
+import '../models/lease.dart';
+import '../models/member.dart';
+import '../models/money.dart';
+import '../models/payment.dart';
+import '../models/unit.dart';
+
+/// Live view of one building for the whole widget tree.
+///
+/// Subscribes to every repository stream once and derives what the screens
+/// show (balances, statuses, summaries) in one place, so two screens can
+/// never disagree about a number.
+class EstatesState extends ChangeNotifier {
+  EstatesState(this.repo, {this.rules = TaxRules.ethiopia2025, DateTime Function()? clock})
+      : _clock = clock ?? DateTime.now {
+    _subs.addAll([
+      repo.watchBuilding().listen((v) => _set(() => building = v)),
+      repo.watchMembers().listen((v) => _set(() => members = v)),
+      repo.watchUnits().listen((v) => _set(() => units = [...v]..sort(_byLabel))),
+      repo.watchLeases().listen((v) => _set(() => leases = v)),
+      repo.watchInvoices().listen((v) => _set(() => _invoices = v)),
+      repo.watchPayments().listen((v) => _set(() => payments = v)),
+      repo.watchExpenses().listen((v) => _set(() => expenses = [...v]..sort((a, b) => b.spentOn.compareTo(a.spentOn)))),
+      repo.watchAudit().listen((v) => _set(() => audit = [...v]..sort((a, b) => b.at.compareTo(a.at)))),
+    ]);
+  }
+
+  final EstatesRepository repo;
+  final TaxRules rules;
+  final DateTime Function() _clock;
+  final List<StreamSubscription<Object?>> _subs = [];
+
+  Building? building;
+  List<Member> members = const [];
+  List<Unit> units = const [];
+  List<Lease> leases = const [];
+  List<Invoice> _invoices = const [];
+  List<Payment> payments = const [];
+  List<Expense> expenses = const [];
+  List<AuditEntry> audit = const [];
+
+  List<InvoiceView>? _views;
+
+  static int _byLabel(Unit a, Unit b) =>
+      a.floor != b.floor ? a.floor.compareTo(b.floor) : a.label.compareTo(b.label);
+
+  void _set(void Function() change) {
+    change();
+    _views = null;
+    notifyListeners();
+  }
+
+  DateTime get today => _clock();
+  bool get ready => building != null && members.isNotEmpty;
+
+  Member? get me {
+    for (final m in members) {
+      if (m.uid == repo.currentUid) return m;
+    }
+    return null;
+  }
+
+  MemberRole get role => me?.role ?? MemberRole.stakeholder;
+
+  /// Demo only: act as another member to see their permissions.
+  void actAs(String uid) {
+    final r = repo;
+    if (r is DemoEstatesRepository) {
+      r.currentUid = uid;
+      notifyListeners();
+    }
+  }
+
+  // ── Derived views ───────────────────────────────────────────────────────
+
+  List<InvoiceView> get invoiceViews {
+    return _views ??= viewInvoices(_invoices, payments, today)
+      ..sort((a, b) {
+        final byDue = b.invoice.dueDate.compareTo(a.invoice.dueDate);
+        return byDue != 0 ? byDue : a.invoice.unitLabel.compareTo(b.invoice.unitLabel);
+      });
+  }
+
+  List<Invoice> get invoices => _invoices;
+
+  MonthSummary get thisMonth => summarizeMonth(
+        year: today.year,
+        month: today.month,
+        invoices: invoiceViews,
+        expenses: expenses,
+      );
+
+  /// Unpaid invoices, most urgent first.
+  List<InvoiceView> get owing {
+    final out = invoiceViews.where((v) => v.balance > 0).toList()
+      ..sort((a, b) => a.invoice.dueDate.compareTo(b.invoice.dueDate));
+    return out;
+  }
+
+  Lease? activeLeaseFor(String unitId) {
+    for (final l in leases) {
+      if (l.unitId == unitId && l.isActiveOn(today)) return l;
+    }
+    return null;
+  }
+
+  Santim balanceForUnit(String unitId) =>
+      invoiceViews.where((v) => v.invoice.unitId == unitId).fold<int>(0, (s, v) => s + v.balance);
+
+  InvoiceStatus? worstStatusForUnit(String unitId) {
+    InvoiceStatus? worst;
+    for (final v in invoiceViews.where((v) => v.invoice.unitId == unitId)) {
+      if (v.status == InvoiceStatus.overdue) return InvoiceStatus.overdue;
+      if (v.status == InvoiceStatus.due || v.status == InvoiceStatus.partial) worst = v.status;
+    }
+    return worst ?? (activeLeaseFor(unitId) == null ? null : InvoiceStatus.paid);
+  }
+
+  Map<int, List<Unit>> get unitsByFloor {
+    final out = <int, List<Unit>>{};
+    for (final u in units) {
+      (out[u.floor] ??= []).add(u);
+    }
+    return out;
+  }
+
+  int get occupiedCount => units.where((u) => activeLeaseFor(u.id) != null).length;
+
+  Unit? unit(String id) {
+    for (final u in units) {
+      if (u.id == id) return u;
+    }
+    return null;
+  }
+
+  // ── Tax ─────────────────────────────────────────────────────────────────
+
+  DateTime get fiscalYearStart => rules.fiscalYearStart(today);
+
+  /// Rent (before VAT) invoiced since the fiscal year began.
+  Santim get fiscalYearRent => _invoices
+      .where((i) => !i.voided && !i.dueDate.isBefore(fiscalYearStart))
+      .fold<int>(0, (s, i) => s + i.rent);
+
+  /// Approved expenses since the fiscal year began, excluding recoverable VAT.
+  Santim get fiscalYearExpenses => expenses
+      .where((e) => e.counts && !e.spentOn.isBefore(fiscalYearStart))
+      .fold<int>(0, (s, e) => s + e.netOfVat);
+
+  RentalTaxEstimate? get rentalTaxSoFar {
+    final b = building;
+    if (b == null) return null;
+    return estimateRentalTax(
+      building: b,
+      income: fiscalYearRent,
+      deductibleExpenses: fiscalYearExpenses,
+      rules: rules,
+    );
+  }
+
+  /// Newest first, the last [count] months.
+  List<VatMonth> vatMonths(int count) => [
+        for (var i = 0; i < count; i++)
+          (() {
+            final d = DateTime(today.year, today.month - i, 1);
+            return vatForMonth(d.year, d.month, _invoices, expenses);
+          })(),
+      ];
+
+  // ── Actions (permission checks here mirror the Firestore rules) ─────────
+
+  List<Invoice> invoicesToIssue(int year, int month) {
+    final b = building;
+    if (b == null) return const [];
+    return invoicesForMonth(
+      year: year,
+      month: month,
+      building: b,
+      leases: leases,
+      unitsById: {for (final u in units) u.id: u},
+      existingInvoiceIds: {for (final i in _invoices) i.id},
+      issuedAt: today,
+      rules: rules,
+    );
+  }
+
+  Future<int> issueInvoices(int year, int month, String periodLabel) async {
+    _require(role.canWrite);
+    final list = invoicesToIssue(year, month);
+    await repo.issueInvoices(list, periodLabel: periodLabel);
+    return list.length;
+  }
+
+  Future<void> recordPayment({
+    required InvoiceView invoice,
+    required Santim amount,
+    required PaymentMethod method,
+    required String reference,
+    required DateTime receivedOn,
+  }) {
+    _require(role.canWrite);
+    if (amount <= 0) throw ArgumentError('Amount must be positive');
+    if (amount > invoice.balance) {
+      throw ArgumentError('More than the ${Money.format(invoice.balance)} owed');
+    }
+    final inv = invoice.invoice;
+    return repo.recordPayment(
+      Payment(
+        id: repo.newId(),
+        unitId: inv.unitId,
+        allocations: {inv.id: amount},
+        amount: amount,
+        method: method,
+        reference: reference.trim(),
+        receivedOn: receivedOn,
+        recordedBy: repo.currentUid,
+        recordedByName: repo.currentName,
+        recordedAt: today,
+      ),
+      summary: 'recorded payment ${Money.signed(amount)} from ${inv.unitLabel} (${inv.tenantName})'
+          '${reference.trim().isEmpty ? '' : ', ref ${reference.trim()}'}',
+    );
+  }
+
+  Future<void> reversePayment(Payment p, String reason) {
+    _require(role.canWrite);
+    if (p.isReversal) throw StateError('A reversal cannot be reversed');
+    if (reversedPaymentIds(payments).contains(p.id)) throw StateError('Already reversed');
+    return repo.reversePayment(p, reason: reason);
+  }
+
+  Future<void> addExpense({
+    required String title,
+    required ExpenseCategory category,
+    required Santim amount,
+    required bool hasVatInvoice,
+    required String paidFrom,
+    required DateTime spentOn,
+    int? floor,
+  }) {
+    _require(role.canWrite);
+    final b = building!;
+    final needsApproval = role != MemberRole.owner && amount >= b.approvalThreshold;
+    return repo.addExpense(Expense(
+      id: repo.newId(),
+      title: title.trim(),
+      category: category,
+      amount: amount,
+      inputVat: hasVatInvoice ? Money.vatInsideGross(amount, rules.vatRate) : 0,
+      floor: floor,
+      paidFrom: paidFrom,
+      spentOn: spentOn,
+      status: needsApproval ? ExpenseStatus.pending : ExpenseStatus.approved,
+      createdBy: repo.currentUid,
+      createdByName: repo.currentName,
+      createdAt: today,
+    ));
+  }
+
+  Future<void> decideExpense(Expense e, {required bool approve}) {
+    _require(role.canApprove);
+    return repo.decideExpense(e, approve: approve);
+  }
+
+  Future<void> setOwnership(OwnershipType type, List<CoOwner> owners) {
+    _require(role.canManage);
+    if (type == OwnershipType.individuals && owners.fold<int>(0, (s, o) => s + o.shareBps) != 10000) {
+      throw ArgumentError('Co-owner shares must add up to 100%');
+    }
+    return repo.updateOwnership(type, owners);
+  }
+
+  void _require(bool allowed) {
+    if (!allowed) throw StateError('Your role (${role.label}) cannot do this');
+  }
+
+  @override
+  void dispose() {
+    for (final s in _subs) {
+      s.cancel();
+    }
+    super.dispose();
+  }
+}

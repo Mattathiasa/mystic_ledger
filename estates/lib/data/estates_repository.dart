@@ -1,0 +1,51 @@
+import '../models/audit_entry.dart';
+import '../models/building.dart';
+import '../models/expense.dart';
+import '../models/invoice.dart';
+import '../models/lease.dart';
+import '../models/member.dart';
+import '../models/payment.dart';
+import '../models/unit.dart';
+
+/// Everything the screens may read or write, for ONE building.
+///
+/// Two implementations: [FirestoreEstatesRepository] (real, shared between
+/// stakeholders) and [DemoEstatesRepository] (in memory, seeded with sample
+/// data so the UI runs before Firebase is configured).
+///
+/// Every write method records its audit entry itself. Screens never write
+/// audit entries directly.
+abstract class EstatesRepository {
+  /// True for the in-memory sample building.
+  bool get isDemo;
+
+  String get currentUid;
+  String get currentName;
+
+  Stream<Building?> watchBuilding();
+  Stream<List<Member>> watchMembers();
+  Stream<List<Unit>> watchUnits();
+  Stream<List<Lease>> watchLeases();
+  Stream<List<Invoice>> watchInvoices();
+  Stream<List<Payment>> watchPayments();
+  Stream<List<Expense>> watchExpenses();
+  Stream<List<AuditEntry>> watchAudit();
+
+  /// A fresh document id for a payment or expense about to be created.
+  String newId();
+
+  /// Writes [invoices] (already built by `invoicesForMonth`). Existing ids are
+  /// skipped by the caller; the rules refuse overwrites anyway.
+  Future<void> issueInvoices(List<Invoice> invoices, {required String periodLabel});
+
+  Future<void> recordPayment(Payment payment, {required String summary});
+
+  /// Records a negative payment that cancels [original].
+  Future<void> reversePayment(Payment original, {required String reason});
+
+  Future<void> addExpense(Expense expense);
+
+  Future<void> decideExpense(Expense expense, {required bool approve});
+
+  Future<void> updateOwnership(OwnershipType type, List<CoOwner> coOwners);
+}

@@ -1,0 +1,236 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../models/member.dart';
+import '../state/estates_state.dart';
+import '../theme/estates_theme.dart';
+import 'expenses_screen.dart';
+import 'invoices_screen.dart';
+import 'members_screen.dart';
+import 'overview_screen.dart';
+import 'tax_screen.dart';
+import 'units_screen.dart';
+
+class _Dest {
+  const _Dest(this.label, this.icon, this.builder);
+  final String label;
+  final IconData icon;
+  final Widget Function() builder;
+}
+
+final _destinations = <_Dest>[
+  _Dest('Overview', Icons.auto_stories_outlined, () => const OverviewScreen()),
+  _Dest('Floors & Units', Icons.apartment_outlined, () => const UnitsScreen()),
+  _Dest('Rent & Invoices', Icons.receipt_long_outlined, () => const InvoicesScreen()),
+  _Dest('Expenses', Icons.payments_outlined, () => const ExpensesScreen()),
+  _Dest('Tax Center', Icons.account_balance_outlined, () => const TaxScreen()),
+  _Dest('Members & Audit', Icons.group_outlined, () => const MembersScreen()),
+];
+
+/// Navigation shell. Wide screens (stakeholders on a laptop) get the sidebar
+/// from the web designs; phones (finance staff) get the bottom bar from the
+/// mobile designs, with Tax and Members in the drawer.
+class EstatesShell extends StatefulWidget {
+  const EstatesShell({super.key});
+
+  /// Lets any screen jump to another tab, e.g. "All invoices →".
+  static void goTo(BuildContext context, String label) =>
+      context.findAncestorStateOfType<_EstatesShellState>()?.select(label);
+
+  @override
+  State<EstatesShell> createState() => _EstatesShellState();
+}
+
+class _EstatesShellState extends State<EstatesShell> {
+  int _index = 0;
+
+  void select(String label) {
+    final i = _destinations.indexWhere((d) => d.label == label);
+    if (i >= 0) setState(() => _index = i);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<EstatesState>();
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final body = KeyedSubtree(key: ValueKey(_index), child: _destinations[_index].builder());
+
+    final banner = state.repo.isDemo ? const _DemoBanner() : null;
+
+    if (wide) {
+      return Scaffold(
+        body: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Sidebar(index: _index, onSelect: (i) => setState(() => _index = i)),
+            Expanded(child: Column(children: [if (banner != null) banner, Expanded(child: body)])),
+          ],
+        ),
+      );
+    }
+
+    // Phone: four tabs at the bottom, the rest in the drawer.
+    const bottom = [0, 1, 2, 3];
+    final bottomIndex = bottom.contains(_index) ? bottom.indexOf(_index) : 0;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Mystic Ledger', style: Grimoire.display(21)),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: Center(child: _RoleStamp(role: state.role)),
+          ),
+        ],
+      ),
+      drawer: Drawer(
+        backgroundColor: Grimoire.nav,
+        child: SafeArea(
+          child: _Sidebar(
+            index: _index,
+            onSelect: (i) {
+              Navigator.of(context).pop();
+              setState(() => _index = i);
+            },
+          ),
+        ),
+      ),
+      body: Column(children: [if (banner != null) banner, Expanded(child: body)]),
+      bottomNavigationBar: NavigationBar(
+        backgroundColor: Grimoire.nav,
+        indicatorColor: Grimoire.goldWash,
+        selectedIndex: bottom.contains(_index) ? bottomIndex : 0,
+        onDestinationSelected: (i) => setState(() => _index = bottom[i]),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.auto_stories_outlined), label: 'Today'),
+          NavigationDestination(icon: Icon(Icons.apartment_outlined), label: 'Units'),
+          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), label: 'Ledger'),
+          NavigationDestination(icon: Icon(Icons.payments_outlined), label: 'Expenses'),
+        ],
+      ),
+    );
+  }
+}
+
+class _Sidebar extends StatelessWidget {
+  const _Sidebar({required this.index, required this.onSelect});
+  final int index;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<EstatesState>();
+    return Container(
+      width: 248,
+      color: Grimoire.nav,
+      padding: const EdgeInsets.fromLTRB(16, 28, 16, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 0, 10, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Mystic Ledger', style: Grimoire.display(24)),
+                const SizedBox(height: 2),
+                Text(
+                  'ESTATES · ${(state.building?.name ?? '').toUpperCase()}',
+                  style: Grimoire.label(size: 11, color: Grimoire.gold),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          for (var i = 0; i < _destinations.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Material(
+                color: i == index ? Grimoire.goldWash : Colors.transparent,
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => onSelect(i),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    child: Row(children: [
+                      Icon(_destinations[i].icon, size: 20, color: i == index ? Grimoire.onGoldWash : Grimoire.inkSoft),
+                      const SizedBox(width: 12),
+                      Text(
+                        _destinations[i].label,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: i == index ? FontWeight.w700 : FontWeight.w600,
+                          color: i == index ? Grimoire.onGoldWash : Grimoire.inkSoft,
+                        ),
+                      ),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          const Spacer(),
+          Transform.rotate(
+            angle: Grimoire.tilt(-1),
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: Grimoire.slipHigh, borderRadius: BorderRadius.circular(14)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('YOUR SEAL', style: Grimoire.label(color: Grimoire.gold)),
+                  const SizedBox(height: 4),
+                  Text('${state.me?.name ?? '—'} · ${state.role.label}',
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text(_roleLine(state.role), style: const TextStyle(fontSize: 12, color: Grimoire.inkSoft)),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String _roleLine(MemberRole r) => switch (r) {
+      MemberRole.owner => 'Sees all, approves, manages members',
+      MemberRole.finance => 'May record and reverse entries',
+      MemberRole.stakeholder => 'May read every page',
+    };
+
+class _RoleStamp extends StatelessWidget {
+  const _RoleStamp({required this.role});
+  final MemberRole role;
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg) = switch (role) {
+      MemberRole.owner => (Grimoire.goldWash, Grimoire.onGoldWash),
+      MemberRole.finance => (Grimoire.forestWash, Grimoire.onForestWash),
+      MemberRole.stakeholder => (Grimoire.slipHighest, Grimoire.inkSoft),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6)),
+      child: Text(role.label.toUpperCase(), style: Grimoire.label(size: 9, color: fg)),
+    );
+  }
+}
+
+class _DemoBanner extends StatelessWidget {
+  const _DemoBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      color: Grimoire.goldWash,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      child: Text(
+        'SAMPLE BUILDING · NOTHING IS SAVED · CONNECT FIREBASE TO USE REAL DATA',
+        style: Grimoire.label(size: 10, color: Grimoire.onGoldWash),
+        textAlign: TextAlign.center,
+      ),
+    );
+  }
+}

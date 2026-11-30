@@ -1,0 +1,316 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../domain/ledger_math.dart';
+import '../models/invoice.dart';
+import '../models/money.dart';
+import '../models/payment.dart';
+import '../models/unit.dart';
+import '../state/estates_state.dart';
+import '../theme/estates_theme.dart';
+import '../widgets/grimoire_widgets.dart';
+import 'invoices_screen.dart';
+
+class UnitsScreen extends StatelessWidget {
+  const UnitsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<EstatesState>();
+    final floors = s.unitsByFloor.keys.toList()..sort((a, b) => b.compareTo(a));
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(24, 28, 24, 40),
+      children: [
+        PageHeader(
+          eyebrow: 'The building · ${s.building?.floorCount ?? 0} floors · ${s.units.length} units',
+          title: 'Floors & Units',
+        ),
+        const SizedBox(height: 16),
+        Wrap(spacing: 18, runSpacing: 8, children: [
+          _legend(Grimoire.forestWash, 'Paid this month'),
+          _legend(Grimoire.goldWash, 'Due / partial'),
+          _legend(Grimoire.oxbloodWash, 'Overdue'),
+          _legend(Grimoire.parchment, 'Vacant', dashed: true),
+        ]),
+        const SizedBox(height: 16),
+        Slip(
+          padding: const EdgeInsets.all(20),
+          child: Column(children: [
+            for (final f in floors) _FloorRow(floor: f, units: s.unitsByFloor[f]!),
+          ]),
+        ),
+      ],
+    );
+  }
+
+  Widget _legend(Color c, String text, {bool dashed = false}) => Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(
+            color: c,
+            borderRadius: BorderRadius.circular(4),
+            border: dashed ? Border.all(color: Grimoire.outline) : null,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(text.toUpperCase(), style: Grimoire.label(size: 10)),
+      ]);
+}
+
+class _FloorRow extends StatelessWidget {
+  const _FloorRow({required this.floor, required this.units});
+  final int floor;
+  final List<Unit> units;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<EstatesState>();
+    final commercial = units.isNotEmpty && units.first.use == UnitUse.commercial;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SizedBox(
+          width: 92,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Floor $floor', style: Grimoire.display(16)),
+            Text(commercial ? 'COMMERCIAL' : 'RESIDENTIAL', style: Grimoire.label(size: 9)),
+          ]),
+        ),
+        Expanded(
+          child: LayoutBuilder(builder: (context, c) {
+            // Six tiles a row on wide screens, three on phones.
+            final perRow = c.maxWidth >= 560 ? 6 : 3;
+            final w = (c.maxWidth - 8 * (perRow - 1)) / perRow;
+            return Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final u in units) SizedBox(width: w, child: _UnitTile(unit: u, state: s)),
+            ]);
+          }),
+        ),
+      ]),
+    );
+  }
+}
+
+class _UnitTile extends StatelessWidget {
+  const _UnitTile({required this.unit, required this.state});
+  final Unit unit;
+  final EstatesState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final lease = state.activeLeaseFor(unit.id);
+    final status = state.worstStatusForUnit(unit.id);
+    final color = switch (status) {
+      null => Grimoire.parchment,
+      InvoiceStatus.paid || InvoiceStatus.voided => Grimoire.forestWash,
+      InvoiceStatus.due || InvoiceStatus.partial => Grimoire.goldWash,
+      InvoiceStatus.overdue => Grimoire.oxbloodWash,
+    };
+    return Material(
+      color: color,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: lease == null ? const BorderSide(color: Grimoire.outline) : BorderSide.none,
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => showUnitSheet(context, unit),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(unit.label, style: Grimoire.label(size: 11, color: Grimoire.ink)),
+            Text(lease?.tenantName ?? 'Vacant',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Grimoire.inkSoft)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Unit detail (the mobile "Unit detail" design, also used on web) ───────
+
+Future<void> showUnitSheet(BuildContext context, Unit unit) => showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Grimoire.parchment,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (_) => ChangeNotifierProvider.value(
+        value: context.read<EstatesState>(),
+        child: DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.85,
+          maxChildSize: 0.95,
+          builder: (context, scroll) => _UnitDetail(unit: unit, scroll: scroll),
+        ),
+      ),
+    );
+
+class _UnitDetail extends StatelessWidget {
+  const _UnitDetail({required this.unit, required this.scroll});
+  final Unit unit;
+  final ScrollController scroll;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<EstatesState>();
+    final lease = s.activeLeaseFor(unit.id);
+    final balance = s.balanceForUnit(unit.id);
+    final views = s.invoiceViews.where((v) => v.invoice.unitId == unit.id).toList();
+    final payments = s.payments.where((p) => p.unitId == unit.id).toList();
+    final reversed = reversedPaymentIds(s.payments);
+    final status = s.worstStatusForUnit(unit.id);
+    final owing = views.where((v) => v.balance > 0).toList()
+      ..sort((a, b) => a.invoice.dueDate.compareTo(b.invoice.dueDate));
+
+    return ListView(
+      controller: scroll,
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+      children: [
+        Text(
+          'FLOOR ${unit.floor} · ${unit.description.toUpperCase()} · ${unit.use.name.toUpperCase()}'
+          '${unit.chargesVat ? ' · VAT 15%' : ''}',
+          style: Grimoire.label(),
+        ),
+        const SizedBox(height: 4),
+        Row(children: [
+          Expanded(child: Text('Unit ${unit.label}', style: Grimoire.display(32))),
+          if (status != null) Stamp.forStatus(status),
+        ]),
+        const SizedBox(height: 16),
+        if (lease == null)
+          const Observation('This unit stands empty. Add a lease to start invoicing it.')
+        else ...[
+          Align(
+            alignment: Alignment.centerLeft,
+            child: GoldFigure(
+              amount: balance,
+              caption: 'BALANCE OWED',
+              size: 28,
+              wash: balance > 0 ? Grimoire.oxbloodWash : Grimoire.forestWash,
+              ink: balance > 0 ? Grimoire.oxblood : Grimoire.onForestWash,
+            ),
+          ),
+          const SizedBox(height: 18),
+          Slip(
+            color: Grimoire.slip,
+            raised: true,
+            padding: const EdgeInsets.all(16),
+            child: Column(children: [
+              _kv('Tenant', lease.tenantName, bold: true),
+              if (lease.tenantPhone.isNotEmpty) _kv('Phone', lease.tenantPhone),
+              _kv('Lease', '${shortDate(lease.start)} ${lease.start.year} – ${lease.end == null ? 'open' : '${shortDate(lease.end!)} ${lease.end!.year}'}'),
+              _kv('Rent', '${Money.format(lease.monthlyRent)}${unit.chargesVat ? ' + VAT' : ''}'),
+              _kv('Due day', '${lease.dueDay} of each month'),
+              _kv('Deposit held', Money.format(lease.deposit)),
+            ]),
+          ),
+          const SizedBox(height: 14),
+          if (s.role.canWrite && owing.isNotEmpty)
+            FilledButton(
+              onPressed: () => showRecordPaymentSheet(context, preselect: owing.first),
+              child: const Text('RECORD PAYMENT'),
+            ),
+        ],
+        const SizedBox(height: 22),
+        Text('Invoices', style: Grimoire.display(22)),
+        const SizedBox(height: 8),
+        if (views.isEmpty) const Text('No invoices yet.'),
+        for (final v in views) ...[
+          LedgerRow(
+            color: Grimoire.slipLow,
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${monthName(v.invoice.month)} rent', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text('DUE ${shortDate(v.invoice.dueDate).toUpperCase()} · PAID ${Money.format(v.paid)}',
+                      style: Grimoire.label(size: 9, weight: FontWeight.w500)),
+                ]),
+              ),
+              Text(Money.format(v.invoice.total), style: Grimoire.figure(14)),
+              const SizedBox(width: 10),
+              Stamp.forStatus(v.status),
+            ]),
+          ),
+          const SizedBox(height: 6),
+        ],
+        const SizedBox(height: 16),
+        Text('Payment History', style: Grimoire.display(22)),
+        const SizedBox(height: 8),
+        if (payments.isEmpty) const Text('No payments recorded.'),
+        for (final p in payments) ...[
+          LedgerRow(
+            color: Grimoire.slip,
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(p.isReversal ? 'Reversal · ${p.note}' : p.method.label,
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text(
+                    '${shortDate(p.receivedOn).toUpperCase()} · ${p.recordedByName.toUpperCase()}'
+                    '${p.reference.isEmpty ? '' : ' · ${p.reference}'}'
+                    '${reversed.contains(p.id) ? ' · REVERSED' : ''}',
+                    style: Grimoire.label(size: 9, weight: FontWeight.w500),
+                  ),
+                ]),
+              ),
+              Text(Money.signed(p.amount),
+                  style: Grimoire.figure(14, color: p.amount < 0 ? Grimoire.oxblood : Grimoire.forest)),
+              if (s.role.canWrite && !p.isReversal && !reversed.contains(p.id))
+                IconButton(
+                  tooltip: 'Reverse this payment',
+                  icon: const Icon(Icons.undo, size: 20),
+                  onPressed: () => _reverse(context, s, p),
+                ),
+            ]),
+          ),
+          const SizedBox(height: 6),
+        ],
+      ],
+    );
+  }
+
+  Widget _kv(String k, String v, {bool bold = false}) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(children: [
+          Expanded(child: Text(k, style: const TextStyle(color: Grimoire.inkSoft))),
+          Flexible(
+            child: Text(v,
+                textAlign: TextAlign.right,
+                style: Grimoire.figure(14, weight: bold ? FontWeight.w800 : FontWeight.w600)),
+          ),
+        ]),
+      );
+
+  Future<void> _reverse(BuildContext context, EstatesState s, Payment p) async {
+    final reason = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('Reverse ${Money.format(p.amount)}?'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('The original entry stays in the ledger. A reversal entry cancels it, and both appear in the audit scroll.'),
+          const SizedBox(height: 12),
+          TextField(controller: reason, decoration: const InputDecoration(labelText: 'REASON (REQUIRED)')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(c, reason.text.trim().isNotEmpty), child: const Text('REVERSE')),
+        ],
+      ),
+    );
+    final text = reason.text.trim();
+    reason.dispose();
+    if (ok != true || text.isEmpty || !context.mounted) return;
+    try {
+      await s.reversePayment(p, text);
+      if (context.mounted) showResult(context, 'Payment reversed');
+    } catch (e) {
+      if (context.mounted) showResult(context, 'Could not reverse: $e');
+    }
+  }
+}

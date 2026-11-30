@@ -1,0 +1,173 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../models/audit_entry.dart';
+import '../models/member.dart';
+import '../state/estates_state.dart';
+import '../theme/estates_theme.dart';
+import '../widgets/grimoire_widgets.dart';
+
+class MembersScreen extends StatelessWidget {
+  const MembersScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<EstatesState>();
+    final members = [...s.members]..sort((a, b) => a.role.index.compareTo(b.role.index));
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(24, 28, 24, 40),
+      children: [
+        const PageHeader(eyebrow: 'Who holds a key · what they did', title: 'Members & Archives'),
+        const SizedBox(height: 22),
+        const ResponsiveGrid(columns: 3, minItemWidth: 220, gap: 18, children: [
+          _RoleCard(
+            role: 'Owner',
+            title: 'Holds the seal',
+            body: 'Sees everything, approves large expenses, sets ownership and tax settings, manages members.',
+            color: Grimoire.goldWash,
+            ink: Grimoire.onGoldWash,
+            tilt: -0.6,
+          ),
+          _RoleCard(
+            role: 'Finance',
+            title: 'Keeps the ledger',
+            body: 'Records payments and expenses, issues invoices, files reversals. Cannot delete anything.',
+            color: Grimoire.forestWash,
+            ink: Grimoire.onForestWash,
+            tilt: 0.5,
+          ),
+          _RoleCard(
+            role: 'Stakeholder',
+            title: 'Reads the ledger',
+            body: 'Sees every figure, report and audit entry. Cannot change anything.',
+            color: Grimoire.slipHigh,
+            ink: Grimoire.inkSoft,
+            tilt: -0.4,
+          ),
+        ]),
+        const SizedBox(height: 24),
+        ResponsiveGrid(children: [
+          Slip(
+            padding: const EdgeInsets.all(24),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Members', style: Grimoire.display(22)),
+              if (s.repo.isDemo)
+                Text('SAMPLE BUILDING · TAP A MEMBER TO VIEW THE APP AS THEM', style: Grimoire.label(size: 9, color: Grimoire.gold)),
+              const SizedBox(height: 14),
+              for (final m in members) ...[
+                LedgerRow(
+                  color: m.uid == s.repo.currentUid ? Grimoire.goldWash : Grimoire.parchment,
+                  onTap: s.repo.isDemo ? () => s.actAs(m.uid) : null,
+                  child: Row(children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: Grimoire.slipHighest, borderRadius: BorderRadius.circular(12)),
+                      child: Text(m.name.isEmpty ? '?' : m.name[0], style: Grimoire.display(18, color: Grimoire.gold)),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(m.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                        Text(m.note.isEmpty ? m.email : m.note, style: const TextStyle(fontSize: 12, color: Grimoire.inkSoft)),
+                      ]),
+                    ),
+                    _roleStamp(m.role),
+                  ]),
+                ),
+                const SizedBox(height: 8),
+              ],
+              if (s.role.canManage)
+                TextButton(
+                  onPressed: () => showResult(context, 'Inviting members arrives with sign-in (phase 2).'),
+                  child: const Text('+ INVITE MEMBER'),
+                ),
+            ]),
+          ),
+          Slip(
+            color: Grimoire.slip,
+            padding: const EdgeInsets.all(24),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('The Audit Scroll', style: Grimoire.display(22)),
+              Text('WRITE-ONCE · NOTHING HERE CAN BE EDITED', style: Grimoire.label()),
+              const SizedBox(height: 14),
+              for (final e in s.audit.take(60)) ...[
+                _AuditRow(entry: e),
+                const SizedBox(height: 8),
+              ],
+            ]),
+          ),
+        ]),
+      ],
+    );
+  }
+
+  Widget _roleStamp(MemberRole r) => switch (r) {
+        MemberRole.owner => const Stamp('Owner', background: Grimoire.goldWash, foreground: Grimoire.onGoldWash),
+        MemberRole.finance => const Stamp('Finance', background: Grimoire.forestWash, foreground: Grimoire.onForestWash),
+        MemberRole.stakeholder => const Stamp('Stakeholder', background: Grimoire.slipHighest, foreground: Grimoire.inkSoft),
+      };
+}
+
+class _RoleCard extends StatelessWidget {
+  const _RoleCard({
+    required this.role,
+    required this.title,
+    required this.body,
+    required this.color,
+    required this.ink,
+    required this.tilt,
+  });
+  final String role, title, body;
+  final Color color, ink;
+  final double tilt;
+
+  @override
+  Widget build(BuildContext context) {
+    return Slip(
+      color: color,
+      tiltDegrees: tilt,
+      raised: true,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(role.toUpperCase(), style: Grimoire.label(color: ink)),
+        const SizedBox(height: 6),
+        Text(title, style: Grimoire.display(20)),
+        const SizedBox(height: 6),
+        Text(body, style: TextStyle(fontSize: 13, color: ink)),
+      ]),
+    );
+  }
+}
+
+class _AuditRow extends StatelessWidget {
+  const _AuditRow({required this.entry});
+  final AuditEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg) = switch (entry.kind) {
+      AuditKind.payment => (Grimoire.forestWash, Grimoire.onForestWash),
+      AuditKind.expense => (Grimoire.oxbloodWash, Grimoire.oxblood),
+      AuditKind.reversal => (Grimoire.ink, Grimoire.parchment),
+      AuditKind.approval => (Grimoire.goldWash, Grimoire.onGoldWash),
+      AuditKind.invoice || AuditKind.member || AuditKind.setting => (Grimoire.slipHighest, Grimoire.inkSoft),
+    };
+    final t = entry.at;
+    final time = '${shortDate(t).toUpperCase()} ${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+    return LedgerRow(
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SizedBox(width: 92, child: Padding(padding: const EdgeInsets.only(top: 2), child: Text(time, style: Grimoire.label(size: 10)))),
+        Expanded(
+          child: Text.rich(TextSpan(children: [
+            TextSpan(text: entry.actorName, style: const TextStyle(fontWeight: FontWeight.w700)),
+            TextSpan(text: ' ${entry.summary}'),
+          ])),
+        ),
+        const SizedBox(width: 8),
+        Stamp(entry.kind.name, background: bg, foreground: fg),
+      ]),
+    );
+  }
+}

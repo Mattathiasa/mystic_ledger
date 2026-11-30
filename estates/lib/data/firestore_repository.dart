@@ -1,0 +1,229 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../models/audit_entry.dart';
+import '../models/building.dart';
+import '../models/expense.dart';
+import '../models/invoice.dart';
+import '../models/lease.dart';
+import '../models/member.dart';
+import '../models/money.dart';
+import '../models/payment.dart';
+import '../models/unit.dart';
+import 'estates_repository.dart';
+
+/// Firestore layout (all under one building):
+///
+///   buildings/{buildingId}
+///     members/{uid}      role: owner | finance | stakeholder
+///     units/{unitId}
+///     leases/{leaseId}
+///     invoices/{leaseId_yyyymm}
+///     payments/{id}      write-once; corrections are reversal payments
+///     expenses/{id}      pending → approved/rejected by an owner
+///     audit/{id}         write-once
+///
+/// Each money write goes in ONE batch with its audit entry. The security
+/// rules check `existsAfter(audit/...)`, so a client that skips the audit
+/// entry is refused — the audit scroll can't be bypassed.
+class FirestoreEstatesRepository implements EstatesRepository {
+  FirestoreEstatesRepository({
+    required this.buildingId,
+    required this.currentUid,
+    required this.currentName,
+    FirebaseFirestore? db,
+  }) : _db = db ?? FirebaseFirestore.instance;
+
+  final String buildingId;
+  final FirebaseFirestore _db;
+
+  /// The building this user last opened, from `userBuildings/{uid}`, or null.
+  static Future<String?> buildingFor(String uid, {FirebaseFirestore? db}) async {
+    final snap = await (db ?? FirebaseFirestore.instance).collection('userBuildings').doc(uid).get();
+    final id = snap.data()?['buildingId'];
+    return id is String && id.isNotEmpty ? id : null;
+  }
+
+  @override
+  final String currentUid;
+  @override
+  final String currentName;
+  @override
+  bool get isDemo => false;
+
+  DocumentReference<Map<String, dynamic>> get _building =>
+      _db.collection('buildings').doc(buildingId);
+  CollectionReference<Map<String, dynamic>> _col(String name) => _building.collection(name);
+
+  Stream<List<T>> _list<T>(
+    Query<Map<String, dynamic>> q,
+    T Function(String id, Map<String, Object?> data) fromMap,
+  ) =>
+      q.snapshots().map((s) => [for (final d in s.docs) fromMap(d.id, d.data())]);
+
+  Map<String, Object?> _audit(AuditKind kind, String summary, String ref) => {
+        'at': FieldValue.serverTimestamp(),
+        'actorUid': currentUid,
+        'actorName': currentName,
+        'kind': kind.name,
+        'summary': summary,
+        'ref': ref,
+      };
+
+  // ── Reads ───────────────────────────────────────────────────────────────
+
+  @override
+  Stream<Building?> watchBuilding() => _building
+      .snapshots()
+      .map((d) => d.exists ? Building.fromMap(d.id, d.data()!) : null);
+
+  @override
+  Stream<List<Member>> watchMembers() => _list(_col('members'), Member.fromMap);
+
+  @override
+  Stream<List<Unit>> watchUnits() => _list(_col('units'), Unit.fromMap);
+
+  @override
+  Stream<List<Lease>> watchLeases() => _list(_col('leases'), Lease.fromMap);
+
+  // TODO(phase 3): limit to the current and previous fiscal year once the
+  // building has more than a year of history.
+  @override
+  Stream<List<Invoice>> watchInvoices() => _list(_col('invoices'), Invoice.fromMap);
+
+  @override
+  Stream<List<Payment>> watchPayments() =>
+      _list(_col('payments').orderBy('receivedOn', descending: true), Payment.fromMap);
+
+  @override
+  Stream<List<Expense>> watchExpenses() =>
+      _list(_col('expenses').orderBy('spentOn', descending: true), Expense.fromMap);
+
+  @override
+  Stream<List<AuditEntry>> watchAudit() => _list(
+        _col('audit').orderBy('at', descending: true).limit(200),
+        AuditEntry.fromMap,
+      );
+
+  // ── Writes ──────────────────────────────────────────────────────────────
+
+  @override
+  String newId() => _col('payments').doc().id;
+
+  @override
+  Future<void> issueInvoices(List<Invoice> invoices, {required String periodLabel}) async {
+    if (invoices.isEmpty) return;
+    final auditId = 'issue_${DateTime.now().millisecondsSinceEpoch}_$currentUid';
+    // Firestore batches hold 500 writes; one building's month is far below.
+    final batch = _db.batch();
+    for (final inv in invoices) {
+      batch.set(_col('invoices').doc(inv.id), {
+        ...inv.toMap(),
+        'issuedAt': FieldValue.serverTimestamp(),
+        'issueAuditId': auditId,
+      });
+    }
+    batch.set(
+      _col('audit').doc(auditId),
+      _audit(AuditKind.invoice, 'issued ${invoices.length} rent invoices for $periodLabel', 'invoices'),
+    );
+    await batch.commit();
+  }
+
+  @override
+  Future<void> recordPayment(Payment payment, {required String summary}) async {
+    final batch = _db.batch();
+    batch.set(_col('payments').doc(payment.id), {
+      ...payment.toMap(),
+      'recordedBy': currentUid,
+      'recordedByName': currentName,
+      'recordedAt': FieldValue.serverTimestamp(),
+    });
+    batch.set(
+      _col('audit').doc('payment_${payment.id}'),
+      _audit(
+        payment.isReversal ? AuditKind.reversal : AuditKind.payment,
+        summary,
+        'payments/${payment.id}',
+      ),
+    );
+    await batch.commit();
+  }
+
+  @override
+  Future<void> reversePayment(Payment original, {required String reason}) {
+    final reversal = Payment(
+      id: newId(),
+      unitId: original.unitId,
+      allocations: original.allocations.map((k, v) => MapEntry(k, -v)),
+      amount: -original.amount,
+      method: original.method,
+      reference: original.reference,
+      receivedOn: DateTime.now(),
+      recordedBy: currentUid,
+      recordedByName: currentName,
+      recordedAt: DateTime.now(),
+      reversesPaymentId: original.id,
+      note: reason,
+    );
+    return recordPayment(
+      reversal,
+      summary: 'reversed payment ${Money.signed(original.amount)} — "$reason". Original entry kept.',
+    );
+  }
+
+  @override
+  Future<void> addExpense(Expense expense) async {
+    final batch = _db.batch();
+    batch.set(_col('expenses').doc(expense.id), {
+      ...expense.toMap(),
+      'createdBy': currentUid,
+      'createdByName': currentName,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    final pending = expense.status == ExpenseStatus.pending;
+    batch.set(
+      _col('audit').doc('expense_${expense.id}'),
+      _audit(
+        AuditKind.expense,
+        'added expense "${expense.title}" −${Money.format(expense.amount)}'
+        '${pending ? ', sent for approval' : ''}',
+        'expenses/${expense.id}',
+      ),
+    );
+    await batch.commit();
+  }
+
+  @override
+  Future<void> decideExpense(Expense expense, {required bool approve}) async {
+    final batch = _db.batch();
+    batch.update(_col('expenses').doc(expense.id), {
+      'status': approve ? ExpenseStatus.approved.name : ExpenseStatus.rejected.name,
+      'decidedBy': currentUid,
+      'decidedByName': currentName,
+      'decidedAt': FieldValue.serverTimestamp(),
+    });
+    batch.set(
+      _col('audit').doc('decision_${expense.id}'),
+      _audit(
+        AuditKind.approval,
+        '${approve ? 'approved' : 'rejected'} "${expense.title}" −${Money.format(expense.amount)}',
+        'expenses/${expense.id}',
+      ),
+    );
+    await batch.commit();
+  }
+
+  @override
+  Future<void> updateOwnership(OwnershipType type, List<CoOwner> coOwners) async {
+    final batch = _db.batch();
+    batch.update(_building, {
+      'ownership': type.name,
+      'coOwners': coOwners.map((o) => o.toMap()).toList(),
+    });
+    batch.set(
+      _col('audit').doc('setting_${DateTime.now().millisecondsSinceEpoch}'),
+      _audit(AuditKind.setting, 'set ownership to ${type.name}', 'buildings/$buildingId'),
+    );
+    await batch.commit();
+  }
+}

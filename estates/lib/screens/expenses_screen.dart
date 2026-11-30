@@ -1,0 +1,382 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../models/expense.dart';
+import '../models/member.dart';
+import '../models/money.dart';
+import '../state/estates_state.dart';
+import '../theme/estates_theme.dart';
+import '../widgets/grimoire_widgets.dart';
+
+class ExpensesScreen extends StatelessWidget {
+  const ExpensesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<EstatesState>();
+    final today = s.today;
+    final pending = s.expenses.where((e) => e.status == ExpenseStatus.pending).toList();
+    final thisMonth = s.expenses
+        .where((e) => e.spentOn.year == today.year && e.spentOn.month == today.month && e.counts)
+        .toList();
+    final byCat = <ExpenseCategory, Santim>{};
+    for (final e in thisMonth) {
+      byCat[e.category] = (byCat[e.category] ?? 0) + e.amount;
+    }
+    final cats = byCat.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    final total = thisMonth.fold<int>(0, (t, e) => t + e.amount);
+    final biggest = cats.isEmpty ? 1 : cats.first.value;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(24, 28, 24, 40),
+      children: [
+        PageHeader(
+          eyebrow: '${monthName(today.month)} ${today.year} · where the money went',
+          title: 'Expenses',
+          actions: [
+            if (s.role.canWrite)
+              FilledButton(onPressed: () => showAddExpenseSheet(context), child: const Text('+ ADD EXPENSE')),
+          ],
+        ),
+        const SizedBox(height: 22),
+        if (pending.isNotEmpty) ...[
+          Slip(
+            color: Grimoire.goldWash,
+            tiltDegrees: -0.4,
+            raised: true,
+            padding: const EdgeInsets.all(22),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text("Awaiting the Owner's Seal", style: Grimoire.display(22, color: Grimoire.onGoldWash)),
+              Text(
+                'EXPENSES OF ${Money.format(s.building?.approvalThreshold ?? 0)} OR MORE NEED APPROVAL',
+                style: Grimoire.label(color: Grimoire.onGoldWash),
+              ),
+              const SizedBox(height: 12),
+              for (final e in pending) ...[
+                _PendingRow(expense: e, canDecide: s.role.canApprove),
+                const SizedBox(height: 8),
+              ],
+            ]),
+          ),
+          const SizedBox(height: 24),
+        ],
+        ResponsiveGrid(children: [
+          Slip(
+            padding: const EdgeInsets.all(24),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('By Category', style: Grimoire.display(22)),
+              const SizedBox(height: 6),
+              Text.rich(TextSpan(children: [
+                TextSpan(text: Money.format(total), style: Grimoire.figure(28, color: Grimoire.oxblood)),
+                TextSpan(text: '  ETB APPROVED', style: Grimoire.label(size: 11)),
+              ])),
+              const SizedBox(height: 16),
+              if (cats.isEmpty) const Text('Nothing spent this month yet.'),
+              for (final c in cats)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Expanded(child: Text(c.key.label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
+                      Text(Money.format(c.value), style: Grimoire.figure(13)),
+                    ]),
+                    const SizedBox(height: 5),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: c.value / biggest,
+                        minHeight: 8,
+                        backgroundColor: Grimoire.slipHighest,
+                        color: Grimoire.oxblood,
+                      ),
+                    ),
+                  ]),
+                ),
+            ]),
+          ),
+          Slip(
+            color: Grimoire.slip,
+            padding: const EdgeInsets.all(24),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('The Expense Scroll', style: Grimoire.display(22)),
+              Text('NEWEST FIRST', style: Grimoire.label()),
+              const SizedBox(height: 14),
+              for (final e in s.expenses.where((e) => e.status != ExpenseStatus.pending)) ...[
+                _ExpenseRow(expense: e),
+                const SizedBox(height: 8),
+              ],
+            ]),
+          ),
+        ]),
+      ],
+    );
+  }
+}
+
+class _PendingRow extends StatelessWidget {
+  const _PendingRow({required this.expense, required this.canDecide});
+  final Expense expense;
+  final bool canDecide;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.read<EstatesState>();
+    Future<void> decide(bool approve) async {
+      try {
+        await s.decideExpense(expense, approve: approve);
+        if (context.mounted) showResult(context, '${approve ? 'Approved' : 'Rejected'} "${expense.title}"');
+      } catch (e) {
+        if (context.mounted) showResult(context, '$e');
+      }
+    }
+
+    return LedgerRow(
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(expense.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text('${expense.category.label} · by ${expense.createdByName} · ${shortDate(expense.spentOn)}',
+                style: const TextStyle(fontSize: 12, color: Grimoire.inkSoft)),
+          ]),
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            Text(Money.format(expense.amount), style: Grimoire.figure(18)),
+            if (canDecide) ...[
+              const SizedBox(width: 10),
+              FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: Grimoire.forest),
+                onPressed: () => decide(true),
+                child: const Text('APPROVE'),
+              ),
+              const SizedBox(width: 6),
+              TextButton(onPressed: () => decide(false), child: const Text('REJECT')),
+            ] else ...[
+              const SizedBox(width: 10),
+              Text('WAITING FOR OWNER', style: Grimoire.label(color: Grimoire.onGoldWash)),
+            ],
+          ]),
+        ],
+      ),
+    );
+  }
+}
+
+class _ExpenseRow extends StatelessWidget {
+  const _ExpenseRow({required this.expense});
+  final Expense expense;
+
+  @override
+  Widget build(BuildContext context) {
+    final rejected = expense.status == ExpenseStatus.rejected;
+    return LedgerRow(
+      child: Row(children: [
+        Container(
+          width: 40,
+          height: 40,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: Grimoire.oxbloodWash, borderRadius: BorderRadius.circular(10)),
+          child: Text(expense.category.tag, style: Grimoire.label(size: 12, color: Grimoire.oxblood)),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(expense.title,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  decoration: rejected ? TextDecoration.lineThrough : null,
+                )),
+            Text(
+              '${shortDate(expense.spentOn).toUpperCase()} · ${expense.createdByName.toUpperCase()}'
+              '${expense.decidedByName != null ? ' · ${rejected ? 'REJECTED' : 'APPROVED'} BY ${expense.decidedByName!.toUpperCase()}' : ''}'
+              '${expense.inputVat > 0 ? ' · VAT ${Money.format(expense.inputVat)}' : ''}',
+              style: Grimoire.label(size: 9, weight: FontWeight.w500),
+            ),
+          ]),
+        ),
+        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text('−${Money.format(expense.amount)}', style: Grimoire.figure(14, color: rejected ? Grimoire.inkSoft : Grimoire.oxblood)),
+          Text(expense.paidFrom.toUpperCase(), style: Grimoire.label(size: 9, weight: FontWeight.w500)),
+        ]),
+      ]),
+    );
+  }
+}
+
+// ── Add an expense ────────────────────────────────────────────────────────
+
+Future<void> showAddExpenseSheet(BuildContext context) => showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Grimoire.parchment,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (_) => ChangeNotifierProvider.value(
+        value: context.read<EstatesState>(),
+        child: const _AddExpenseSheet(),
+      ),
+    );
+
+class _AddExpenseSheet extends StatefulWidget {
+  const _AddExpenseSheet();
+
+  @override
+  State<_AddExpenseSheet> createState() => _AddExpenseSheetState();
+}
+
+class _AddExpenseSheetState extends State<_AddExpenseSheet> {
+  final _amount = TextEditingController();
+  final _title = TextEditingController();
+  ExpenseCategory _category = ExpenseCategory.repairs;
+  String _paidFrom = 'Bank account';
+  bool _vatInvoice = false;
+  int? _floor;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _title.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<EstatesState>();
+    final amount = Money.parse(_amount.text);
+    final threshold = s.building?.approvalThreshold ?? 0;
+    final needsApproval = amount != null && s.role != MemberRole.owner && amount >= threshold;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(24, 20, 24, 24 + MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('NEW ENTRY', style: Grimoire.label(color: Grimoire.gold)),
+            Text('Add an Expense', style: Grimoire.display(28)),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _amount,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              style: Grimoire.figure(28, color: Grimoire.oxblood),
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(labelText: 'AMOUNT PAID (ETB, VAT INCLUDED)', fillColor: Grimoire.oxbloodWash),
+            ),
+            const SizedBox(height: 12),
+            TextField(controller: _title, decoration: const InputDecoration(labelText: 'WHAT FOR')),
+            const SizedBox(height: 14),
+            Text('CATEGORY', style: Grimoire.label()),
+            const SizedBox(height: 6),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final c in ExpenseCategory.values)
+                ChoiceChip(
+                  label: Text(c.label),
+                  selected: _category == c,
+                  showCheckmark: false,
+                  onSelected: (_) => setState(() => _category = c),
+                ),
+            ]),
+            const SizedBox(height: 14),
+            Row(children: [
+              Expanded(
+                child: DropdownButtonFormField<int?>(
+                  value: _floor,
+                  decoration: const InputDecoration(labelText: 'WHERE'),
+                  items: [
+                    const DropdownMenuItem<int?>(value: null, child: Text('Whole building')),
+                    for (var f = 1; f <= (s.building?.floorCount ?? 10); f++)
+                      DropdownMenuItem<int?>(value: f, child: Text('Floor $f')),
+                  ],
+                  onChanged: (v) => setState(() => _floor = v),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  value: _paidFrom,
+                  decoration: const InputDecoration(labelText: 'PAID FROM'),
+                  items: const [
+                    DropdownMenuItem(value: 'Bank account', child: Text('Bank account')),
+                    DropdownMenuItem(value: 'Cash box', child: Text('Cash box')),
+                    DropdownMenuItem(value: 'Telebirr', child: Text('Telebirr')),
+                  ],
+                  onChanged: (v) => setState(() => _paidFrom = v ?? _paidFrom),
+                ),
+              ),
+            ]),
+            const SizedBox(height: 6),
+            CheckboxListTile(
+              value: _vatInvoice,
+              onChanged: (v) => setState(() => _vatInvoice = v ?? false),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              title: const Text('VAT invoice received'),
+              subtitle: Text(
+                amount != null && _vatInvoice
+                    ? 'Input VAT ${Money.format(Money.vatInsideGross(amount, s.rules.vatRate))} can offset VAT owed'
+                    : 'Tick if the supplier gave a VAT receipt',
+              ),
+            ),
+            if (needsApproval)
+              Transform.rotate(
+                angle: Grimoire.tilt(0.4),
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: Grimoire.goldWash, borderRadius: BorderRadius.circular(12)),
+                  child: Text(
+                    '${Money.format(threshold)} or more — an owner must approve this before it counts.',
+                    style: const TextStyle(color: Grimoire.onGoldWash, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+            if (_error != null) ...[
+              const SizedBox(height: 8),
+              Text(_error!, style: const TextStyle(color: Grimoire.oxblood, fontWeight: FontWeight.w600)),
+            ],
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: _saving ? null : () => _save(s),
+              child: Text(_saving ? 'SEALING…' : needsApproval ? 'SEND FOR APPROVAL' : 'SEAL THE ENTRY'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _save(EstatesState s) async {
+    final amount = Money.parse(_amount.text);
+    if (amount == null || _title.text.trim().isEmpty) {
+      setState(() => _error = amount == null ? 'Enter the amount paid.' : 'Say what it was for.');
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await s.addExpense(
+        title: _title.text,
+        category: _category,
+        amount: amount,
+        hasVatInvoice: _vatInvoice,
+        paidFrom: _paidFrom,
+        spentOn: DateTime.now(),
+        floor: _floor,
+      );
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.of(context).pop();
+      messenger.showSnackBar(SnackBar(content: Text('Expense "${_title.text.trim()}" recorded')));
+    } catch (e) {
+      setState(() {
+        _saving = false;
+        _error = '$e';
+      });
+    }
+  }
+}

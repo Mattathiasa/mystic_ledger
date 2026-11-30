@@ -1,0 +1,341 @@
+import 'dart:async';
+
+import '../domain/invoice_generator.dart';
+import '../models/audit_entry.dart';
+import '../models/building.dart';
+import '../models/expense.dart';
+import '../models/invoice.dart';
+import '../models/lease.dart';
+import '../models/member.dart';
+import '../models/money.dart';
+import '../models/payment.dart';
+import '../models/unit.dart';
+import 'estates_repository.dart';
+
+/// In-memory building with SAMPLE data, mirroring the design canvas.
+///
+/// Lets the app run (and every screen be checked) before Firebase is set up.
+/// Nothing is saved: restarting the app resets the sample building.
+class DemoEstatesRepository implements EstatesRepository {
+  DemoEstatesRepository({DateTime? today}) {
+    _seed(today ?? DateTime.now());
+  }
+
+  @override
+  bool get isDemo => true;
+
+  /// Demo only: who the app is acting as. Change it to see the screens as a
+  /// stakeholder or finance member.
+  @override
+  String currentUid = 'yonas';
+
+  @override
+  String get currentName =>
+      _members.items.firstWhere((m) => m.uid == currentUid, orElse: () => _members.items.first).name;
+
+  final _building = _Table<Building>([]);
+  final _members = _Table<Member>([]);
+  final _units = _Table<Unit>([]);
+  final _leases = _Table<Lease>([]);
+  final _invoices = _Table<Invoice>([]);
+  final _payments = _Table<Payment>([]);
+  final _expenses = _Table<Expense>([]);
+  final _audit = _Table<AuditEntry>([]);
+  int _seq = 0;
+
+  @override
+  String newId() => 'demo${++_seq}';
+
+  void _log(AuditKind kind, String summary, String ref, {DateTime? at, String? uid}) {
+    final actor = _members.items.firstWhere((m) => m.uid == (uid ?? currentUid));
+    _audit.put([
+      AuditEntry(
+        id: newId(),
+        at: at ?? DateTime.now(),
+        actorUid: actor.uid,
+        actorName: actor.name,
+        kind: kind,
+        summary: summary,
+        ref: ref,
+      ),
+      ..._audit.items,
+    ]);
+  }
+
+  // ── Reads ───────────────────────────────────────────────────────────────
+
+  @override
+  Stream<Building?> watchBuilding() =>
+      _building.watch().map((l) => l.isEmpty ? null : l.first);
+  @override
+  Stream<List<Member>> watchMembers() => _members.watch();
+  @override
+  Stream<List<Unit>> watchUnits() => _units.watch();
+  @override
+  Stream<List<Lease>> watchLeases() => _leases.watch();
+  @override
+  Stream<List<Invoice>> watchInvoices() => _invoices.watch();
+  @override
+  Stream<List<Payment>> watchPayments() => _payments.watch();
+  @override
+  Stream<List<Expense>> watchExpenses() => _expenses.watch();
+  @override
+  Stream<List<AuditEntry>> watchAudit() => _audit.watch();
+
+  // ── Writes ──────────────────────────────────────────────────────────────
+
+  @override
+  Future<void> issueInvoices(List<Invoice> invoices, {required String periodLabel}) async {
+    if (invoices.isEmpty) return;
+    final existing = {for (final i in _invoices.items) i.id};
+    _invoices.put([..._invoices.items, ...invoices.where((i) => !existing.contains(i.id))]);
+    _log(AuditKind.invoice, 'issued ${invoices.length} rent invoices for $periodLabel', 'invoices');
+  }
+
+  @override
+  Future<void> recordPayment(Payment payment, {required String summary}) async {
+    _payments.put([payment, ..._payments.items]);
+    _log(payment.isReversal ? AuditKind.reversal : AuditKind.payment, summary, 'payments/${payment.id}');
+  }
+
+  @override
+  Future<void> reversePayment(Payment original, {required String reason}) {
+    final now = DateTime.now();
+    return recordPayment(
+      Payment(
+        id: newId(),
+        unitId: original.unitId,
+        allocations: original.allocations.map((k, v) => MapEntry(k, -v)),
+        amount: -original.amount,
+        method: original.method,
+        reference: original.reference,
+        receivedOn: now,
+        recordedBy: currentUid,
+        recordedByName: currentName,
+        recordedAt: now,
+        reversesPaymentId: original.id,
+        note: reason,
+      ),
+      summary: 'reversed payment ${Money.signed(original.amount)} — "$reason". Original entry kept.',
+    );
+  }
+
+  @override
+  Future<void> addExpense(Expense expense) async {
+    _expenses.put([expense, ..._expenses.items]);
+    _log(
+      AuditKind.expense,
+      'added expense "${expense.title}" −${Money.format(expense.amount)}'
+      '${expense.status == ExpenseStatus.pending ? ', sent for approval' : ''}',
+      'expenses/${expense.id}',
+    );
+  }
+
+  @override
+  Future<void> decideExpense(Expense expense, {required bool approve}) async {
+    final decided = expense.decided(approve: approve, uid: currentUid, name: currentName, at: DateTime.now());
+    _expenses.put([for (final e in _expenses.items) e.id == expense.id ? decided : e]);
+    _log(
+      AuditKind.approval,
+      '${approve ? 'approved' : 'rejected'} "${expense.title}" −${Money.format(expense.amount)}',
+      'expenses/${expense.id}',
+    );
+  }
+
+  @override
+  Future<void> updateOwnership(OwnershipType type, List<CoOwner> coOwners) async {
+    _building.put([_building.items.first.copyWith(ownership: type, coOwners: coOwners)]);
+    _log(AuditKind.setting, 'set ownership to ${type.name}', 'buildings/demo');
+  }
+
+  // ── Sample building ─────────────────────────────────────────────────────
+
+  void _seed(DateTime today) {
+    final building = Building(
+      id: 'demo',
+      name: '[Building name]',
+      city: 'Addis Ababa',
+      floorCount: 10,
+      ownership: OwnershipType.unset,
+      coOwners: const [],
+      vatRegistered: true,
+      approvalThreshold: Money.birr(30000),
+      createdBy: 'yonas',
+    );
+    _building.put([building]);
+
+    _members.put(const [
+      Member(uid: 'yonas', name: 'Yonas A.', email: 'yonas@example.com', role: MemberRole.owner, note: '50% share'),
+      Member(uid: 'meron', name: 'Meron T.', email: 'meron@example.com', role: MemberRole.finance, note: 'Front office'),
+      Member(uid: 'biruk', name: 'Biruk H.', email: 'biruk@example.com', role: MemberRole.finance, note: 'External accountant'),
+      Member(uid: 'tigist', name: 'Tigist A.', email: 'tigist@example.com', role: MemberRole.stakeholder, note: '30% share'),
+      Member(uid: 'kebede', name: 'Kebede A.', email: 'kebede@example.com', role: MemberRole.stakeholder, note: '20% share'),
+    ]);
+
+    // Floors 1–3 commercial (4 units), 4–10 residential (6 units).
+    const commercialTenants = {
+      1: ['Café Buna', 'Abeba Pharmacy', 'Mobile Shop', 'Bank ATM'],
+      2: ['Nile Insurance', 'Habesha Tech', 'Tsehay Law', 'Addis Clinic'],
+      3: ['Lemma Architects', 'Selam Trading PLC', null, 'Zemen Consult'],
+    };
+    const commercialRent = [70000, 83000, 90000, 100000];
+    const residents = [
+      'Mekdes Girma', 'Dawit Alemu', 'Hanna Tesfaye', 'Bethel Kebede', 'Samuel Worku', 'Liya Mesfin',
+      'Abel Tadesse', 'Ruth Bekele', 'Yared Sisay', 'Saron Desta', 'Kidus Fikre', 'Eden Hailu',
+    ];
+    // Vacant residential units, as on the design canvas.
+    const vacant = {'5-05', '8-03', '8-06', '10-06'};
+
+    final units = <Unit>[];
+    final leases = <Lease>[];
+    final start = DateTime(today.year - 1, today.month, 1);
+    for (var floor = 1; floor <= 10; floor++) {
+      final commercial = floor <= 3;
+      final count = commercial ? 4 : 6;
+      for (var i = 0; i < count; i++) {
+        final label = '$floor-${(i + 1).toString().padLeft(2, '0')}';
+        final unit = Unit(
+          id: 'u$floor${i + 1}',
+          floor: floor,
+          label: label,
+          use: commercial ? UnitUse.commercial : UnitUse.residential,
+          description: commercial ? 'Shop / office' : 'Apartment',
+        );
+        units.add(unit);
+        final tenant = commercial ? commercialTenants[floor]![i] : residents[(floor * 3 + i) % residents.length];
+        if (tenant == null || vacant.contains(label)) continue;
+        final rent = commercial ? commercialRent[i] : 22000 + ((floor + i) % 3) * 2000;
+        leases.add(Lease(
+          id: 'L${unit.id}',
+          unitId: unit.id,
+          tenantName: tenant,
+          tenantPhone: '+251 9•• ••• •${10 + floor + i}',
+          monthlyRent: Money.birr(rent),
+          dueDay: (floor + i) % 3 == 0 ? 10 : (commercial ? 1 : 5),
+          start: start,
+          deposit: Money.birr(rent * 2),
+        ));
+      }
+    }
+    _units.put(units);
+    _leases.put(leases);
+
+    final unitsById = {for (final u in units) u.id: u};
+    final prev = DateTime(today.year, today.month - 1, 1);
+    final invoices = <Invoice>[
+      ...invoicesForMonth(
+        year: prev.year,
+        month: prev.month,
+        building: building,
+        leases: leases,
+        unitsById: unitsById,
+        existingInvoiceIds: const {},
+        issuedAt: prev,
+      ),
+      ...invoicesForMonth(
+        year: today.year,
+        month: today.month,
+        building: building,
+        leases: leases,
+        unitsById: unitsById,
+        existingInvoiceIds: const {},
+        issuedAt: DateTime(today.year, today.month, 1),
+      ),
+    ];
+    _invoices.put(invoices);
+
+    // Last month: all paid except two (now overdue). This month: three in
+    // four paid, one partial.
+    final payments = <Payment>[];
+    var n = 0;
+    for (final inv in invoices) {
+      n++;
+      final isPrev = inv.month == prev.month && inv.year == prev.year;
+      Santim amount;
+      if (isPrev) {
+        if (inv.unitLabel == '3-02' || inv.unitLabel == '8-04') continue;
+        amount = inv.total;
+      } else {
+        if (n % 4 == 0 || inv.unitLabel == '3-02' || inv.unitLabel == '8-04') continue;
+        amount = n % 9 == 0 ? inv.total ~/ 2 : inv.total;
+      }
+      final day = inv.dueDate.isAfter(today) ? today : inv.dueDate;
+      payments.add(Payment(
+        id: 'seed$n',
+        unitId: inv.unitId,
+        allocations: {inv.id: amount},
+        amount: amount,
+        method: n % 3 == 0 ? PaymentMethod.telebirr : PaymentMethod.bank,
+        reference: 'FT${inv.year % 100}${(300 + n).toString()}',
+        receivedOn: day,
+        recordedBy: 'meron',
+        recordedByName: 'Meron T.',
+        recordedAt: day,
+      ));
+    }
+    payments.sort((a, b) => b.receivedOn.compareTo(a.receivedOn));
+    _payments.put(payments);
+
+    DateTime on(int d) => DateTime(today.year, today.month, d > today.day ? today.day : d);
+    Expense exp(String id, String title, ExpenseCategory c, int birr, int day,
+            {ExpenseStatus status = ExpenseStatus.approved, int? floor, String from = 'CBE account', int vat = 0}) =>
+        Expense(
+          id: id,
+          title: title,
+          category: c,
+          amount: Money.birr(birr),
+          inputVat: Money.birr(vat),
+          floor: floor,
+          paidFrom: from,
+          spentOn: on(day),
+          status: status,
+          createdBy: 'meron',
+          createdByName: 'Meron T.',
+          createdAt: on(day),
+          decidedBy: status == ExpenseStatus.pending ? null : 'yonas',
+          decidedByName: status == ExpenseStatus.pending ? null : 'Yonas A.',
+          decidedAt: status == ExpenseStatus.pending ? null : on(day),
+        );
+    _expenses.put([
+      exp('e1', 'Water pump replacement', ExpenseCategory.repairs, 46000, 29, status: ExpenseStatus.pending, vat: 6000),
+      exp('e2', 'Lobby repainting', ExpenseCategory.repairs, 35000, 29, status: ExpenseStatus.pending),
+      exp('e3', 'Generator diesel · 200 L', ExpenseCategory.fuel, 18500, 28, from: 'Cash box'),
+      exp('e4', 'Elevator quarterly service', ExpenseCategory.elevator, 42000, 26, vat: 5478),
+      exp('e5', 'Electricity bill', ExpenseCategory.utilities, 51200, 20),
+      exp('e6', 'Generator diesel · 200 L', ExpenseCategory.fuel, 18500, 14, from: 'Cash box'),
+      exp('e7', 'Water bill', ExpenseCategory.utilities, 13700, 12, from: 'Telebirr'),
+      exp('e8', 'Floor 8 corridor lights', ExpenseCategory.repairs, 28500, 9, floor: 8, from: 'Cash box', vat: 3717),
+      exp('e9', 'Cleaning supplies', ExpenseCategory.cleaning, 20000, 6),
+      exp('e10', 'Salaries · 6 staff', ExpenseCategory.salaries, 120000, 5),
+    ]);
+
+    _log(AuditKind.member, 'invited Biruk H. as Finance', 'members/biruk', at: prev, uid: 'yonas');
+    _log(AuditKind.invoice, 'issued ${invoices.length} rent invoices', 'invoices',
+        at: DateTime(today.year, today.month, 1), uid: 'meron');
+    for (final p in payments.take(5).toList().reversed) {
+      _log(AuditKind.payment, 'recorded payment ${Money.signed(p.amount)} from unit ${unitsById[p.unitId]?.label}',
+          'payments/${p.id}', at: p.receivedOn, uid: 'meron');
+    }
+    _log(AuditKind.approval, 'approved "Elevator quarterly service" −42,000', 'expenses/e4', at: on(26), uid: 'yonas');
+  }
+}
+
+/// A list that remembers its latest value and replays it to new listeners.
+class _Table<T> {
+  _Table(this._items);
+
+  List<T> _items;
+  final StreamController<List<T>> _changes = StreamController<List<T>>.broadcast();
+
+  List<T> get items => _items;
+
+  Stream<List<T>> watch() async* {
+    yield List<T>.unmodifiable(_items);
+    yield* _changes.stream;
+  }
+
+  void put(List<T> next) {
+    _items = next;
+    _changes.add(List<T>.unmodifiable(next));
+  }
+}

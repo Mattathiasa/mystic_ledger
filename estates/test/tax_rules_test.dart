@@ -1,0 +1,117 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mystic_ledger_estates/domain/tax_rules.dart';
+import 'package:mystic_ledger_estates/models/building.dart';
+import 'package:mystic_ledger_estates/models/money.dart';
+
+Building _building(OwnershipType t, [List<CoOwner> owners = const []]) => Building(
+      id: 'b',
+      name: 'Test Tower',
+      city: 'Addis Ababa',
+      floorCount: 10,
+      ownership: t,
+      coOwners: owners,
+      vatRegistered: true,
+      approvalThreshold: Money.birr(30000),
+      createdBy: 'u',
+    );
+
+void main() {
+  const rules = TaxRules.ethiopia2025;
+
+  group('individual rental brackets', () {
+    test('exempt up to 24,000 birr', () {
+      expect(rules.individualRentalTax(Money.birr(24000)), 0);
+      expect(rules.individualRentalTax(0), 0);
+    });
+
+    test('first taxed slice is 15%', () {
+      // 6,000 over the exemption × 15% = 900
+      expect(rules.individualRentalTax(Money.birr(30000)), Money.birr(900));
+    });
+
+    test('tax at the top of the 30% bracket is 34,200', () {
+      // 0 + 3,600 + 7,200 + 9,000 + 14,400
+      expect(rules.individualRentalTax(Money.birr(168000)), Money.birr(34200));
+    });
+
+    test('35% above 168,000', () {
+      expect(rules.individualRentalTax(Money.birr(7930000)), Money.birr(2750900));
+    });
+  });
+
+  test('company pays a flat 30%', () {
+    expect(rules.companyRentalTax(Money.birr(15860000)), Money.birr(4758000));
+  });
+
+  group('estimateRentalTax', () {
+    test('refuses to guess when ownership is unset', () {
+      expect(
+        estimateRentalTax(
+          building: _building(OwnershipType.unset),
+          income: Money.birr(1000000),
+          deductibleExpenses: 0,
+        ),
+        isNull,
+      );
+    });
+
+    test('refuses when co-owner shares do not add up to 100%', () {
+      final b = _building(OwnershipType.individuals, const [
+        CoOwner(name: 'A', shareBps: 5000),
+        CoOwner(name: 'B', shareBps: 3000),
+      ]);
+      expect(estimateRentalTax(building: b, income: Money.birr(100000), deductibleExpenses: 0), isNull);
+    });
+
+    test('splits taxable income by share and taxes each owner separately', () {
+      final b = _building(OwnershipType.individuals, const [
+        CoOwner(name: 'Yonas', shareBps: 5000),
+        CoOwner(name: 'Tigist', shareBps: 3000),
+        CoOwner(name: 'Kebede', shareBps: 2000),
+      ]);
+      final est = estimateRentalTax(
+        building: b,
+        income: Money.birr(19700000),
+        deductibleExpenses: Money.birr(3840000),
+      )!;
+      expect(est.taxable, Money.birr(15860000));
+      expect(est.perOwner.map((o) => o.taxableShare).reduce((a, b) => a + b), est.taxable);
+      expect(est.perOwner.map((o) => o.tax).toList(),
+          [Money.birr(2750900), Money.birr(1640700), Money.birr(1085600)]);
+      expect(est.total, Money.birr(5477200));
+    });
+
+    test('expenses larger than income give zero tax, not negative', () {
+      final est = estimateRentalTax(
+        building: _building(OwnershipType.company),
+        income: Money.birr(1000),
+        deductibleExpenses: Money.birr(5000),
+      )!;
+      expect(est.taxable, 0);
+      expect(est.total, 0);
+    });
+  });
+
+  test('fiscal year starts on 8 July', () {
+    expect(rules.fiscalYearStart(DateTime(2026, 12, 30)), DateTime(2026, 7, 8));
+    expect(rules.fiscalYearStart(DateTime(2026, 7, 7)), DateTime(2025, 7, 8));
+  });
+
+  group('Money', () {
+    test('percentOf rounds half up to the santim', () {
+      expect(Money.percentOf(Money.birr(83000), 1500), Money.birr(12450));
+      expect(Money.percentOf(1, 5000), 1); // 0.5 santim → 1
+    });
+
+    test('vatInsideGross extracts VAT from an inclusive amount', () {
+      expect(Money.vatInsideGross(Money.birr(115), 1500), Money.birr(15));
+    });
+
+    test('parse accepts commas and rejects junk', () {
+      expect(Money.parse('95,450'), Money.birr(95450));
+      expect(Money.parse('12.5'), 1250);
+      expect(Money.parse('abc'), isNull);
+      expect(Money.parse('-5'), isNull);
+    });
+  });
+}

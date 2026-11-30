@@ -1,0 +1,13 @@
+.DS_Store
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+*.iml
+.idea/
+# Firebase config generated per developer machine
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
