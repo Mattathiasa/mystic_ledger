@@ -27,6 +27,55 @@ The sample building matches the design canvas. On the **Members & Audit**
 page, tap a member to see the app as an owner, finance member or
 stakeholder. Nothing is saved in sample mode.
 
+## Release
+
+App id everywhere: `com.mattathiasa.estates`. Display name: **Estates**.
+
+### Android (Play Store)
+
+1. Create the upload key **once** and keep it safe. Losing it means you can
+   never update the app:
+   ```
+   keytool -genkey -v -keystore ~/estates-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+   ```
+2. Create `estates/android/key.properties` (gitignored, never commit it):
+   ```
+   storePassword=<the password you chose>
+   keyPassword=<the password you chose>
+   keyAlias=upload
+   storeFile=/Users/<you>/estates-upload.jks
+   ```
+3. Bump `version:` in `pubspec.yaml` (e.g. `0.2.0+2`), then
+   `flutter build appbundle --release` and upload
+   `build/app/outputs/bundle/release/app-release.aab` in the Play Console.
+   Play charges a one-time USD 25 developer fee. Skip it by sharing the APK
+   directly (`flutter build apk --release`), as Mystic Ledger does.
+
+### Web
+
+`flutter build web --release && firebase deploy --only hosting`
+(see "Put it on the web").
+
+### App Check (recommended before real data)
+
+App Check stops scripts that aren't your app from calling your Firestore,
+even with a valid sign-in. It's free on Spark. Turn it on when the app is
+live:
+
+1. Firebase console → **App Check** → register the web app with
+   **reCAPTCHA Enterprise** (or v3) and the Android app with **Play
+   Integrity** (needs the app in the Play Console).
+2. `flutter pub add firebase_app_check`, choosing the version that matches
+   `firebase_core` (`flutter pub outdated` shows it).
+3. In `main.dart`, after `Firebase.initializeApp`, call
+   `FirebaseAppCheck.instance.activate(...)` with the web site key, and use
+   `AndroidProvider.debug` while developing.
+4. Watch the App Check metrics for a few days, then click **Enforce** for
+   Firestore.
+
+The security rules already protect the data. App Check adds a second lock,
+so do it before real tenants' data goes in, not before the first test.
+
 ## Test the security rules
 
 All the security is in `firestore.rules`. The suite in `rules_test/` checks
@@ -117,7 +166,8 @@ cached for a week.
 | 4 · Collections: month-start invoice prompt, pay several months at once, fill a payment from a bank SMS, reminders and receipts via SMS/WhatsApp | done |
 | 5 · Reports & CSV exports, closing months, accountant's deadlines, Ethiopian calendar, Admin page with editable tax rates | done (rates & dates still need the accountant's sign-off) |
 | 6a · Offline use, web hosting config, security-rules test suite | done |
-| 6b · Amharic UI, dark mode, App Check, Play Store build | after the first successful `flutter analyze` / `flutter test` / `npm test` |
+| 6b · Amharic UI, app identity, release signing, App Check guide | done |
+| 6c · Dark mode | dropped for now (every screen uses fixed colours; low value for a daytime ledger) |
 
 ## Admin page (owners)
 
