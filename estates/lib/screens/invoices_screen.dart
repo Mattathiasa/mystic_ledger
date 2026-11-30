@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../domain/ledger_math.dart';
 import '../domain/sms_payment.dart';
+import 'reminders.dart';
 import '../models/invoice.dart';
 import '../models/money.dart';
 import '../models/payment.dart';
@@ -41,6 +42,8 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                 onPressed: () => _issue(context, s, toIssue.length),
                 child: Text('ISSUE ${toIssue.length} FOR ${monthName(today.month).toUpperCase()}'),
               ),
+            if (s.role.canWrite && s.owing.isNotEmpty)
+              OutlinedButton(onPressed: () => showRemindersList(context), child: const Text('REMINDERS')),
             if (s.role.canWrite)
               FilledButton(onPressed: () => showRecordPaymentSheet(context), child: const Text('+ RECORD PAYMENT')),
           ],

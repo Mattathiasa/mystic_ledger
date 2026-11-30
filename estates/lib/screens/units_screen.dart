@@ -12,6 +12,7 @@ import '../widgets/grimoire_widgets.dart';
 import 'invoices_screen.dart';
 import 'import_screen.dart';
 import 'lease_form.dart';
+import 'reminders.dart';
 
 class UnitsScreen extends StatelessWidget {
   const UnitsScreen({super.key});
@@ -202,6 +203,8 @@ class _UnitDetail extends StatelessWidget {
                 if (!s.hasOpeningBalance(lease.id))
                   OutlinedButton(onPressed: () => showOpeningBalanceDialog(context, lease), child: const Text('OPENING BALANCE')),
               ],
+              if (balance > 0)
+                OutlinedButton(onPressed: () => showReminderFor(context, unit.id), child: const Text('REMIND')),
               TextButton(onPressed: () => _editUnit(context, s, unit), child: const Text('EDIT UNIT')),
             ]),
           ),
@@ -284,6 +287,12 @@ class _UnitDetail extends StatelessWidget {
               ),
               Text(Money.signed(p.amount),
                   style: Grimoire.figure(14, color: p.amount < 0 ? Grimoire.oxblood : Grimoire.forest)),
+              if (!p.isReversal && !reversed.contains(p.id))
+                IconButton(
+                  tooltip: 'Send a receipt',
+                  icon: const Icon(Icons.receipt_outlined, size: 20),
+                  onPressed: () => showReceiptFor(context, p),
+                ),
               if (s.role.canWrite && !p.isReversal && !reversed.contains(p.id))
                 IconButton(
                   tooltip: 'Reverse this payment',

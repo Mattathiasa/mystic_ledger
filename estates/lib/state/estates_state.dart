@@ -122,6 +122,13 @@ class EstatesState extends ChangeNotifier {
     return out;
   }
 
+  Lease? leaseById(String id) {
+    for (final l in leases) {
+      if (l.id == id) return l;
+    }
+    return null;
+  }
+
   Lease? activeLeaseFor(String unitId) {
     for (final l in leases) {
       if (l.unitId == unitId && l.isActiveOn(today)) return l;
