@@ -66,6 +66,21 @@ above before anyone relies on the estimates.
 5. `flutter run`. Create an account, then set up the building in the
    wizard, or join one with an invite code from its owner.
 
+## Put it on the web (free)
+
+Stakeholders can open Estates in a browser. Firebase Hosting is included
+in the free Spark plan.
+
+```bash
+cd estates
+flutter build web --release
+firebase deploy --only hosting      # → https://<estates-project>.web.app
+```
+
+`index.html` and the app's main script are served with `no-cache`, so
+everyone gets a new release on their next visit. Images and fonts are
+cached for a week.
+
 ## Moving an existing building in
 
 1. Run the setup wizard (floors and units).
