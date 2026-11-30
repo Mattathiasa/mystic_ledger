@@ -1,11 +1,11 @@
 {
-    "name": "mystic_ledger_estates",
-    "short_name": "mystic_ledger_estates",
+    "name": "Mystic Ledger Estates",
+    "short_name": "Estates",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#FBFBE2",
+    "theme_color": "#735C00",
+    "description": "One shared ledger for a rental building: rent, expenses and tax.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
