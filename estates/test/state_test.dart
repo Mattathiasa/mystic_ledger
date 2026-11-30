@@ -32,8 +32,8 @@ void main() {
     final target = s.owing.first;
     final auditBefore = s.audit.length;
     await s.recordPayment(
-      invoice: target,
-      amount: target.balance,
+      unitId: target.invoice.unitId,
+      amount: s.owingFor(target.invoice.unitId).fold<int>(0, (t, v) => t + v.balance),
       method: PaymentMethod.cash,
       reference: '',
       receivedOn: today,
@@ -48,8 +48,8 @@ void main() {
     final target = s.owing.first;
     expect(
       () => s.recordPayment(
-        invoice: target,
-        amount: target.balance + 100,
+        unitId: target.invoice.unitId,
+        amount: s.owingFor(target.invoice.unitId).fold<int>(0, (t, v) => t + v.balance) + 100,
         method: PaymentMethod.cash,
         reference: '',
         receivedOn: today,

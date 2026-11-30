@@ -155,3 +155,27 @@ VatMonth vatForMonth(int year, int month, List<Invoice> invoices, List<Expense> 
   }
   return VatMonth(year, month, base, output, input);
 }
+
+/// Spreads [amount] over the unit's unpaid invoices, oldest due date first —
+/// how tenants pay arrears in practice ("this covers November and part of
+/// December"). Throws when [amount] is more than everything owed: credit
+/// for overpayment is deliberately not modelled yet.
+Map<String, Santim> allocateOldestFirst(List<InvoiceView> invoices, Santim amount) {
+  if (amount <= 0) throw ArgumentError('Amount must be positive');
+  final open = invoices.where((v) => v.balance > 0).toList()
+    ..sort((a, b) {
+      final d = a.invoice.dueDate.compareTo(b.invoice.dueDate);
+      return d != 0 ? d : a.invoice.id.compareTo(b.invoice.id);
+    });
+  final owed = open.fold<int>(0, (s, v) => s + v.balance);
+  if (amount > owed) throw ArgumentError('More than the ${Money.format(owed)} owed');
+  final out = <String, Santim>{};
+  var left = amount;
+  for (final v in open) {
+    if (left == 0) break;
+    final take = left < v.balance ? left : v.balance;
+    out[v.invoice.id] = take;
+    left -= take;
+  }
+  return out;
+}

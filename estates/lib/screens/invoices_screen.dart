@@ -152,6 +152,8 @@ class _InvoiceRow extends StatelessWidget {
 
 // ── Record a payment ──────────────────────────────────────────────────────
 
+/// [preselect] picks the unit; the amount is spread over that unit's unpaid
+/// invoices, oldest first.
 Future<void> showRecordPaymentSheet(BuildContext context, {InvoiceView? preselect}) {
   return showModalBottomSheet<void>(
     context: context,
@@ -160,52 +162,79 @@ Future<void> showRecordPaymentSheet(BuildContext context, {InvoiceView? preselec
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     builder: (_) => ChangeNotifierProvider.value(
       value: context.read<EstatesState>(),
-      child: _RecordPaymentSheet(preselect: preselect),
+      child: RecordPaymentSheet(unitId: preselect?.invoice.unitId),
     ),
   );
 }
 
-class _RecordPaymentSheet extends StatefulWidget {
-  const _RecordPaymentSheet({this.preselect});
-  final InvoiceView? preselect;
+class RecordPaymentSheet extends StatefulWidget {
+  const RecordPaymentSheet({super.key, this.unitId});
+  final String? unitId;
 
   @override
-  State<_RecordPaymentSheet> createState() => _RecordPaymentSheetState();
+  State<RecordPaymentSheet> createState() => RecordPaymentSheetState();
 }
 
-class _RecordPaymentSheetState extends State<_RecordPaymentSheet> {
-  String? _invoiceId;
-  final _amount = TextEditingController();
-  final _reference = TextEditingController();
-  PaymentMethod _method = PaymentMethod.bank;
-  DateTime _receivedOn = DateTime.now();
+class RecordPaymentSheetState extends State<RecordPaymentSheet> {
+  String? _unitId;
+  final amount = TextEditingController();
+  final reference = TextEditingController();
+  PaymentMethod method = PaymentMethod.bank;
+  DateTime receivedOn = DateTime.now();
   bool _saving = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    final p = widget.preselect;
-    if (p != null) {
-      _invoiceId = p.invoice.id;
-      _amount.text = Money.format(p.balance);
+    _unitId = widget.unitId;
+    if (_unitId != null) {
+      final s = context.read<EstatesState>();
+      amount.text = Money.format(_owed(s, _unitId!));
     }
   }
 
   @override
   void dispose() {
-    _amount.dispose();
-    _reference.dispose();
+    amount.dispose();
+    reference.dispose();
     super.dispose();
+  }
+
+  static Santim _owed(EstatesState s, String unitId) =>
+      s.owingFor(unitId).fold<int>(0, (t, v) => t + v.balance);
+
+  /// Used by the bank-SMS prefill: choose a unit and fill the fields.
+  void prefill({String? unitId, Santim? amountValue, PaymentMethod? via, String? ref, DateTime? on}) {
+    setState(() {
+      if (unitId != null) _unitId = unitId;
+      if (amountValue != null) amount.text = Money.format(amountValue);
+      if (via != null) method = via;
+      if (ref != null) reference.text = ref;
+      if (on != null) receivedOn = on;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final s = context.watch<EstatesState>();
-    final owing = s.owing;
-    InvoiceView? selected;
-    for (final v in owing) {
-      if (v.invoice.id == _invoiceId) selected = v;
+    final owingUnits = <String, List<InvoiceView>>{};
+    for (final v in s.owing) {
+      (owingUnits[v.invoice.unitId] ??= []).add(v);
+    }
+    final unitIds = owingUnits.keys.toList()
+      ..sort((a, b) => owingUnits[a]!.first.invoice.unitLabel.compareTo(owingUnits[b]!.first.invoice.unitLabel));
+    final selected = _unitId != null && owingUnits.containsKey(_unitId) ? _unitId : null;
+    final parsed = Money.parse(amount.text);
+
+    Map<String, Santim>? preview;
+    String? previewError;
+    if (selected != null && parsed != null) {
+      try {
+        preview = allocateOldestFirst(owingUnits[selected]!, parsed);
+      } on ArgumentError catch (e) {
+        previewError = '${e.message}';
+      }
     }
 
     return Padding(
@@ -219,43 +248,58 @@ class _RecordPaymentSheetState extends State<_RecordPaymentSheet> {
             Text('Record a Payment', style: Grimoire.display(28)),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
-              value: selected?.invoice.id,
+              value: selected,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'UNIT / INVOICE'),
+              decoration: const InputDecoration(labelText: 'UNIT / TENANT'),
               items: [
-                for (final v in owing)
+                for (final id in unitIds)
                   DropdownMenuItem(
-                    value: v.invoice.id,
+                    value: id,
                     child: Text(
-                      '${v.invoice.unitLabel} · ${v.invoice.tenantName} · ${monthName(v.invoice.month).substring(0, 3)} · owes ${Money.format(v.balance)}',
+                      '${owingUnits[id]!.first.invoice.unitLabel} · ${owingUnits[id]!.first.invoice.tenantName} · owes ${Money.format(_owed(s, id))}',
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
               ],
               onChanged: (id) => setState(() {
-                _invoiceId = id;
-                final v = owing.firstWhere((x) => x.invoice.id == id);
-                _amount.text = Money.format(v.balance);
+                _unitId = id;
+                if (id != null) amount.text = Money.format(_owed(s, id));
               }),
             ),
-            if (selected != null) ...[
+            const SizedBox(height: 14),
+            TextField(
+              controller: amount,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              style: Grimoire.figure(28),
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(labelText: 'AMOUNT RECEIVED (ETB)', fillColor: Grimoire.goldWash),
+            ),
+            if (selected != null && (preview != null || previewError != null)) ...[
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(color: Grimoire.slip, borderRadius: BorderRadius.circular(12)),
-                child: Row(children: [
-                  Expanded(child: Text('Rent ${Money.format(selected.invoice.rent)}  ·  VAT ${Money.format(selected.invoice.vat)}', style: Grimoire.figure(13, weight: FontWeight.w500))),
-                  Text('owes ${Money.format(selected.balance)}', style: Grimoire.figure(13, color: Grimoire.oxblood)),
-                ]),
+                child: previewError != null
+                    ? Text(previewError, style: const TextStyle(color: Grimoire.oxblood, fontWeight: FontWeight.w600))
+                    : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('APPLIED OLDEST FIRST', style: Grimoire.label(size: 9)),
+                        const SizedBox(height: 4),
+                        for (final v in owingUnits[selected]!)
+                          if (preview![v.invoice.id] != null)
+                            Row(children: [
+                              Expanded(
+                                child: Text(v.invoice.isOpening ? 'Opening balance' : '${monthName(v.invoice.month)} rent',
+                                    style: const TextStyle(fontSize: 13)),
+                              ),
+                              Text(
+                                '${Money.format(preview![v.invoice.id]!)}'
+                                '${preview![v.invoice.id]! < v.balance ? '  (of ${Money.format(v.balance)})' : ''}',
+                                style: Grimoire.figure(13, weight: FontWeight.w600),
+                              ),
+                            ]),
+                      ]),
               ),
             ],
-            const SizedBox(height: 14),
-            TextField(
-              controller: _amount,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              style: Grimoire.figure(28),
-              decoration: const InputDecoration(labelText: 'AMOUNT RECEIVED (ETB)', fillColor: Grimoire.goldWash),
-            ),
             const SizedBox(height: 14),
             Text('METHOD', style: Grimoire.label()),
             const SizedBox(height: 6),
@@ -263,14 +307,14 @@ class _RecordPaymentSheetState extends State<_RecordPaymentSheet> {
               for (final m in PaymentMethod.values)
                 ChoiceChip(
                   label: Text(m.label),
-                  selected: _method == m,
+                  selected: method == m,
                   showCheckmark: false,
-                  onSelected: (_) => setState(() => _method = m),
+                  onSelected: (_) => setState(() => method = m),
                 ),
             ]),
             const SizedBox(height: 14),
             TextField(
-              controller: _reference,
+              controller: reference,
               decoration: const InputDecoration(labelText: 'BANK / TELEBIRR REFERENCE', hintText: 'e.g. FT26334XXXX'),
             ),
             const SizedBox(height: 10),
@@ -278,14 +322,14 @@ class _RecordPaymentSheetState extends State<_RecordPaymentSheet> {
               onPressed: () async {
                 final d = await showDatePicker(
                   context: context,
-                  initialDate: _receivedOn,
+                  initialDate: receivedOn,
                   firstDate: DateTime(2020),
                   lastDate: DateTime.now(),
                 );
-                if (d != null) setState(() => _receivedOn = d);
+                if (d != null) setState(() => receivedOn = d);
               },
               icon: const Icon(Icons.event_outlined),
-              label: Text('Received ${shortDate(_receivedOn)} ${_receivedOn.year}'),
+              label: Text('Received ${shortDate(receivedOn)} ${receivedOn.year}'),
             ),
             if (_error != null) ...[
               const SizedBox(height: 8),
@@ -293,7 +337,7 @@ class _RecordPaymentSheetState extends State<_RecordPaymentSheet> {
             ],
             const SizedBox(height: 12),
             FilledButton(
-              onPressed: _saving || selected == null ? null : () => _save(s, selected!),
+              onPressed: _saving || selected == null || preview == null ? null : () => _save(s, selected),
               child: Text(_saving ? 'SEALING…' : 'SEAL THE ENTRY'),
             ),
             const SizedBox(height: 8),
@@ -307,9 +351,9 @@ class _RecordPaymentSheetState extends State<_RecordPaymentSheet> {
     );
   }
 
-  Future<void> _save(EstatesState s, InvoiceView v) async {
-    final amount = Money.parse(_amount.text);
-    if (amount == null) {
+  Future<void> _save(EstatesState s, String unitId) async {
+    final value = Money.parse(amount.text);
+    if (value == null) {
       setState(() => _error = 'Enter the amount received.');
       return;
     }
@@ -319,18 +363,16 @@ class _RecordPaymentSheetState extends State<_RecordPaymentSheet> {
     });
     try {
       await s.recordPayment(
-        invoice: v,
-        amount: amount,
-        method: _method,
-        reference: _reference.text,
-        receivedOn: _receivedOn,
+        unitId: unitId,
+        amount: value,
+        method: method,
+        reference: reference.text,
+        receivedOn: receivedOn,
       );
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop();
-      messenger.showSnackBar(
-        SnackBar(content: Text('Payment of ${Money.format(amount)} sealed for ${v.invoice.unitLabel}')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text('Payment of ${Money.format(value)} sealed')));
     } catch (e) {
       setState(() {
         _saving = false;

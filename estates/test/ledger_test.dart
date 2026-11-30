@@ -192,4 +192,27 @@ void main() {
       expect(s.net, Money.birr(31500));
     });
   });
+
+  group('allocateOldestFirst', () {
+    final nov = invoicesForMonth(
+      year: 2026, month: 11, building: _building, leases: [_officeLease],
+      unitsById: units, existingInvoiceIds: const {}, issuedAt: DateTime(2026, 11, 1),
+    ).single;
+    final dec = invoicesForMonth(
+      year: 2026, month: 12, building: _building, leases: [_officeLease],
+      unitsById: units, existingInvoiceIds: const {}, issuedAt: DateTime(2026, 12, 1),
+    ).single;
+    final views = viewInvoices([dec, nov], const [], DateTime(2026, 12, 10));
+
+    test('covers the oldest month first, then part of the next', () {
+      final a = allocateOldestFirst(views, Money.birr(120000));
+      expect(a[nov.id], Money.birr(95450));
+      expect(a[dec.id], Money.birr(24550));
+      expect(a.values.reduce((x, y) => x + y), Money.birr(120000));
+    });
+
+    test('refuses more than is owed', () {
+      expect(() => allocateOldestFirst(views, Money.birr(200000)), throwsArgumentError);
+    });
+  });
 }

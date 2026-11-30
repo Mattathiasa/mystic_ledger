@@ -216,34 +216,43 @@ class EstatesState extends ChangeNotifier {
     return list.length;
   }
 
+  /// Unpaid invoices for one unit, oldest first.
+  List<InvoiceView> owingFor(String unitId) => owing.where((v) => v.invoice.unitId == unitId).toList();
+
+  /// Records money received for [unitId], applied oldest invoice first.
   Future<void> recordPayment({
-    required InvoiceView invoice,
+    required String unitId,
     required Santim amount,
     required PaymentMethod method,
     required String reference,
     required DateTime receivedOn,
   }) {
     _require(role.canWrite);
-    if (amount <= 0) throw ArgumentError('Amount must be positive');
-    if (amount > invoice.balance) {
-      throw ArgumentError('More than the ${Money.format(invoice.balance)} owed');
-    }
-    final inv = invoice.invoice;
+    final open = owingFor(unitId);
+    if (open.isEmpty) throw ArgumentError('This unit owes nothing');
+    final allocations = allocateOldestFirst(open, amount);
+    final byId = {for (final v in open) v.invoice.id: v.invoice};
+    final covered = [
+      for (final id in allocations.keys)
+        byId[id]!.isOpening ? 'opening balance' : monthName3(byId[id]!.month),
+    ].join(', ');
+    final first = open.first.invoice;
+    final ref = reference.trim();
     return repo.recordPayment(
       Payment(
         id: repo.newId(),
-        unitId: inv.unitId,
-        allocations: {inv.id: amount},
+        unitId: unitId,
+        allocations: allocations,
         amount: amount,
         method: method,
-        reference: reference.trim(),
+        reference: ref,
         receivedOn: receivedOn,
         recordedBy: repo.currentUid,
         recordedByName: repo.currentName,
         recordedAt: today,
       ),
-      summary: 'recorded payment ${Money.signed(amount)} from ${inv.unitLabel} (${inv.tenantName})'
-          '${reference.trim().isEmpty ? '' : ', ref ${reference.trim()}'}',
+      summary: 'recorded payment ${Money.signed(amount)} from ${first.unitLabel} (${first.tenantName}) '
+          'for $covered${ref.isEmpty ? '' : ', ref $ref'}',
     );
   }
 
@@ -460,6 +469,9 @@ class EstatesState extends ChangeNotifier {
     super.dispose();
   }
 }
+
+String monthName3(int m) =>
+    const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1];
 
 class ImportCheck {
   const ImportCheck(this.row, this.unit, this.problem);
