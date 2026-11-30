@@ -38,6 +38,7 @@ class OverviewScreen extends StatelessWidget {
               ),
           ],
         ),
+        if (s.role.canWrite) _IssueBanner(state: s),
         const SizedBox(height: 24),
         Wrap(
           spacing: 28,
@@ -289,6 +290,79 @@ class _RecentEntries extends StatelessWidget {
               ]), style: const TextStyle(fontSize: 13, color: Grimoire.inkSoft)),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Free-plan replacement for a scheduled job: the first owner/finance member
+/// to open the app in a new month is asked to issue its invoices. Doing it
+/// twice is harmless — invoice ids are per lease per month and the rules
+/// refuse duplicates.
+class _IssueBanner extends StatefulWidget {
+  const _IssueBanner({required this.state});
+  final EstatesState state;
+
+  @override
+  State<_IssueBanner> createState() => _IssueBannerState();
+}
+
+class _IssueBannerState extends State<_IssueBanner> {
+  bool _busy = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.state;
+    final today = s.today;
+    final pending = s.invoicesToIssue(today.year, today.month);
+    if (pending.isEmpty) return const SizedBox.shrink();
+    final label = '${monthName(today.month)} ${today.year}';
+    final total = pending.fold<int>(0, (t, i) => t + i.total);
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: Slip(
+        color: Grimoire.goldWash,
+        tiltDegrees: -0.3,
+        raised: true,
+        padding: const EdgeInsets.all(18),
+        child: Wrap(
+          spacing: 16,
+          runSpacing: 12,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Text.rich(TextSpan(children: [
+                TextSpan(text: '$label is open. ', style: Grimoire.display(18, color: Grimoire.onGoldWash)),
+                TextSpan(
+                  text: '${pending.length} rent invoices (${Money.format(total)} ETB) have not been issued yet.',
+                  style: const TextStyle(color: Grimoire.onGoldWash, fontWeight: FontWeight.w600),
+                ),
+              ])),
+            ),
+            FilledButton(
+              onPressed: _busy
+                  ? null
+                  : () async {
+                      setState(() => _busy = true);
+                      try {
+                        final n = await s.issueInvoices(today.year, today.month, label);
+                        if (context.mounted) showResult(context, 'Issued $n invoices for $label');
+                      } catch (e) {
+                        if (context.mounted) {
+                          showResult(context, '$e'.contains('permission-denied')
+                              ? 'Someone else just issued them — the list will refresh.'
+                              : 'Could not issue invoices: $e');
+                        }
+                      } finally {
+                        if (mounted) setState(() => _busy = false);
+                      }
+                    },
+              child: Text(_busy ? 'ISSUING…' : 'ISSUE ${pending.length} INVOICES'),
+            ),
+          ],
+        ),
       ),
     );
   }
