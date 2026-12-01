@@ -57,13 +57,58 @@ cd rules_test && npm test   # after ANY change to firestore.rules (needs Java 21
   writes, write-once payments (reversals instead), audit via
   `existsAfter`, approval threshold, closed months, one-time invites.
 
-## Status (Nov 2026)
+## Status (Dec 2026)
 
 Phases 1–6 done: screens, roles, invites, setup wizard, leases, opening
 balances, CSV import, multi-month payments, bank-SMS fill, reminders &
 receipts, reports & exports, closing months, deadlines, Admin page,
 Ethiopian calendar, offline, hosting config, rules tests, Amharic UI, app id
 `com.mattathiasa.estates`, release signing. Dark mode deliberately dropped.
+
+`design/` holds the visual spec: 13 `.dc.html` mockups plus `canvas.json`
+(9 web screens, 4 mobile). Match their layout, copy, colours and component
+shapes. **Every name, amount and bank in them is sample data** — never seed
+it. The five shareholder names belong in tests only; in the app they are
+entered through Admin.
+
+Steps 1–3 of the 13-step build-out are done:
+
+1. **Building settings** — `tin`, `vatNumber`, `goLiveDate` on `Building`,
+   owner-only and validated in rules (10 digits; the go-live date cannot move
+   once a month is closed). Legal form and `vatRegistered` already existed.
+2. **Floors & units** — one basement level (`floorPrefix` renders −1 as "B"),
+   six `UnitType`s, `sizeSqm` and `defaultRent`. `UnitUse` is now **derived**
+   from the type. The unit **id is the label**: `G-01`, `2-01`, `9-PH`,
+   `10-T`, `P1` — rules check `label == id`. VAT by type: office, terrace and
+   parking yes; apartment, penthouse, storage no. Admin section 4 has the
+   "Mixed-use B + G + 10" preset (34 units + 20 bays), refused once units
+   exist.
+3. **Shareholder shares** — `Building.shares`, a list of at most 10, totalling
+   exactly 10000 bps, enforced in rules by an **unrolled sum** (rules have no
+   fold, which is what caps it at ten). `domain/shares.dart` has
+   `sharesProblem`, `splitNet` (last holder takes the remainder so parts
+   reconcile exactly) and `formatBps`. Overview has the Five Shares card;
+   Admin section 2 edits them.
+
+Two things worth knowing before Steps 4–12:
+
+- **`Building.shares` ≠ `Building.coOwners`.** Shares split the company's
+  profit (the Five Shares card). `coOwners` exists only for the `individuals`
+  legal form, where each owner is taxed personally — `estimateRentalTax`
+  still uses it, with tests. Don't merge them.
+- **Rules cannot check that a share's uid is an owner member.** That needs one
+  document read per shareholder, past the per-request limit. `sharesProblem()`
+  checks it instead; the rules file says so where it matters.
+
+Still to do (Steps 4–12): bank accounts and reconciliation, leases with
+withholding and expiry alerts, record-payment with withholding, two-owner
+approval, staff and payroll, the Tax Center rebuild, the Admin wizard, the
+seal and full backup, and the Overview/mobile redesign.
+
+The audit `kind` whitelist in `firestore.rules` is a closed list
+(`payment, reversal, expense, approval, invoice, member, setting, lease`).
+Steps 4, 7, 8 and 11 add new audited actions and must each extend it; Steps 1
+and 3 deliberately reused `setting`.
 
 ## Next (needs Matty / the building)
 
