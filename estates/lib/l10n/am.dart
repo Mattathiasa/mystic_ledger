@@ -337,4 +337,36 @@ const Map<String, String> amharic = {
       'ገና ክፍሎች የሉም። ሕንፃው የተነደፈበትን ቀድሞ የተዘጋጀ ይተግብሩ፣ ከዚያ ማንኛውንም ረድፍ ይቀይሩ — ወይም ከወለሎችና ክፍሎች አንድ በአንድ ይጨምሩ።',
   'Writes 20 basement parking bays, 3 ground-floor offices, an office on 1, 4 apartments each on floors 2 to 8, the penthouse on 9 and the roof terrace on 10 — 34 units and 20 bays. Sizes and rents stay empty for you to fill in.':
       '20 የምድር ቤት መኪና ማቆሚያዎች፣ 3 የምድር ወለል ቢሮዎች፣ በ1 ላይ አንድ ቢሮ፣ በ2 እስከ 8 ወለሎች ላይ በየአንዳንዱ 4 አፓርትመንቶች፣ በ9 ላይ ፔንትሃውስ እና በ10 ላይ የጣራ በረንዳ ይጽፋል — 34 ክፍሎችና 20 ማቆሚያዎች። መጠኖችና ኪራዮች እርስዎ እንዲሞሉ ባዶ ይቀራሉ።',
+
+  // ── Shareholders & the Five Shares card ───────────────────────────────────
+  'Shareholders': 'ባለአክሲዮኖች',
+  'SHAREHOLDERS': 'ባለአክሲዮኖች',
+  'Shares': 'ድርሻዎች',
+  'The One Shares': 'አንድ ድርሻ',
+  'The Two Shares': 'ሁለቱ ድርሻዎች',
+  'The Three Shares': 'ሦስቱ ድርሻዎች',
+  'The Four Shares': 'አራቱ ድርሻዎች',
+  'The Five Shares': 'አምስቱ ድርሻዎች',
+  'The Shares': 'ድርሻዎቹ',
+  'Who owns the building and how much': 'ሕንፃውን ማን ይዞታል እና በምን መጠን',
+  'Edit shares': 'ድርሻዎችን አስተካክል',
+  'SAVE SHARES': 'ድርሻዎችን አስቀምጥ',
+  'Shares saved': 'ድርሻዎች ተቀምጠዋል',
+  'ADDS UP': 'ድምሩ ትክክል ነው',
+  'of 100%': 'ከ100%',
+  "Each stakeholder's part of this month's": 'የእያንዳንዱ ባለድርሻ ከዚህ ወር',
+  'net, before profit tax': 'ከትርፍ ግብር በፊት የተጣራ ገንዘብ ድርሻ',
+  "Can't save until the shares add up to exactly 100%.":
+      'ድርሻዎቹ በትክክል 100% እስኪሆኑ ድረስ ማስቀመጥ አይቻልም።',
+  'No shares set yet. An owner enters each shareholder and their percentage in Admin; they must add up to exactly 100% before anything is shown here.':
+      'ገና ድርሻ አልተቀመጠም። ባለቤት በአስተዳደር ውስጥ እያንዳንዱን ባለአክሲዮንና መቶኛውን ያስገባል፤ እዚህ ምንም ከመታየቱ በፊት ድምሩ በትክክል 100% መሆን አለበት።',
+  'Only owners can hold a share. Invite the shareholders as owners from Members & Audit first, then set their percentages here.':
+      'ድርሻ መያዝ የሚችሉት ባለቤቶች ብቻ ናቸው። በመጀመሪያ ባለአክሲዮኖቹን ከአባላትና ኦዲት እንደ ባለቤት ይጋብዙ፣ ከዚያ መቶኛቸውን እዚህ ያስገቡ።',
+  'Every share needs a shareholder.': 'እያንዳንዱ ድርሻ ባለአክሲዮን ይፈልጋል።',
+  'One person cannot hold two shares — add their parts together.':
+      'አንድ ሰው ሁለት ድርሻ መያዝ አይችልም — ድርሻዎቹን ደምረው ያስገቡ።',
+  'A share must be more than 0%.': 'ድርሻ ከ0% በላይ መሆን አለበት።',
+  'A share cannot be more than 100%.': 'ድርሻ ከ100% በላይ መሆን አይችልም።',
+  'A share points at somebody who is not a member of this building.':
+      'አንድ ድርሻ የዚህ ሕንፃ አባል ያልሆነን ሰው ያመለክታል።',
 };

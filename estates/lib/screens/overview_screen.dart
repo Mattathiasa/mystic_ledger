@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../l10n/l10n.dart';
 import '../domain/ethiopian_calendar.dart';
 import '../domain/ledger_math.dart';
+import '../domain/shares.dart';
 import '../models/audit_entry.dart';
 import '../models/building.dart';
 import '../models/invoice.dart';
@@ -104,10 +105,95 @@ class OverviewScreen extends StatelessWidget {
           _Occupancy(state: s),
           _DuesApproaching(state: s),
           _TaxObligations(state: s, vat: vat),
+          _Shares(state: s),
           _RecentEntries(entries: s.audit.take(5).toList()),
         ]),
       ],
     );
+  }
+}
+
+/// "The Five Shares" — each shareholder's part of this month's net, before
+/// profit tax. The heading counts whoever actually holds a share, so it reads
+/// "The Three Shares" for three of them rather than lying about five.
+///
+/// Shows nothing but a prompt until an owner has set the shares in Admin:
+/// a split that does not make 100% would put wrong figures in front of
+/// stakeholders, which is worse than showing none.
+class _Shares extends StatelessWidget {
+  const _Shares({required this.state});
+
+  final EstatesState state;
+
+  static const _words = [
+    'No', 'One', 'Two', 'Three', 'Four', 'Five',
+    'Six', 'Seven', 'Eight', 'Nine', 'Ten',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final net = state.netThisMonthBeforeProfitTax;
+    final parts = state.sharesOf(net);
+    final count = parts.length;
+    final title = count < _words.length ? 'The ${_words[count]} Shares' : 'The Shares';
+
+    return Slip(
+      padding: const EdgeInsets.all(22),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SectionTitle(
+          count == 0 ? 'Shares' : title,
+          action: state.role.canManage ? 'Edit shares' : null,
+          onAction: state.role.canManage ? () => EstatesShell.goTo(context, 'Admin') : null,
+        ),
+        Text(tr('SHAREHOLDERS'), style: Grimoire.label(size: 9, color: Grimoire.gold)),
+        const SizedBox(height: 8),
+        if (count == 0)
+          const T('No shares set yet. An owner enters each shareholder and their percentage '
+              'in Admin; they must add up to exactly 100% before anything is shown here.')
+        else ...[
+          Text(
+            '${tr("Each stakeholder's part of this month's")} ${Money.format(net)} '
+            '${tr('net, before profit tax')}',
+            style: Grimoire.label(size: 9),
+          ),
+          const SizedBox(height: 12),
+          for (final p in parts) ...[
+            _ShareRow(name: state.nameFor(p.uid), bps: p.bps, amount: p.amount),
+            const SizedBox(height: 8),
+          ],
+        ],
+      ]),
+    );
+  }
+}
+
+class _ShareRow extends StatelessWidget {
+  const _ShareRow({required this.name, required this.bps, required this.amount});
+
+  final String name;
+  final BasisPoints bps;
+  final Santim amount;
+
+  @override
+  Widget build(BuildContext context) {
+    final initial = name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
+    return Row(children: [
+      Container(
+        width: 30,
+        height: 30,
+        alignment: Alignment.center,
+        decoration: const BoxDecoration(color: Grimoire.goldWash, shape: BoxShape.circle),
+        child: Text(initial, style: Grimoire.figure(13, color: Grimoire.onGoldWash)),
+      ),
+      const SizedBox(width: 10),
+      Expanded(child: Text(name, style: Grimoire.figure(14))),
+      Text(formatBps(bps), style: Grimoire.label(size: 10, color: Grimoire.gold)),
+      const SizedBox(width: 12),
+      Text(
+        Money.format(amount),
+        style: Grimoire.figure(15, color: amount >= 0 ? Grimoire.ink : Grimoire.oxblood),
+      ),
+    ]);
   }
 }
 

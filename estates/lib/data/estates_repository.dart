@@ -59,6 +59,10 @@ abstract class EstatesRepository {
 
   Future<void> updateOwnership(OwnershipType type, List<CoOwner> coOwners);
 
+  /// Replaces the whole share list in one write, so the rules can check the
+  /// total makes 100%.
+  Future<void> updateShares(List<Share> shares, {required String summary});
+
   /// Owner settings from the Admin page. Only the given fields change;
   /// [resetTaxRules] goes back to the built-in rates.
   Future<void> updateSettings({

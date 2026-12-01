@@ -6,6 +6,29 @@ import 'money.dart';
 /// applies, so it is a stored setting — never assumed in code.
 enum OwnershipType { unset, company, individuals }
 
+/// One shareholder's slice of the building, pointing at the member who holds
+/// it. Names are never copied in here — they are read from `members/{uid}`,
+/// so renaming a member renames them everywhere at once.
+///
+/// This is NOT the same idea as [CoOwner]. Shares split the profit between
+/// the people who own the company and drive the "Five Shares" card;
+/// [CoOwner] exists only for the `individuals` legal form, where each owner
+/// is taxed personally on their slice of rental income. A company-owned
+/// building uses [Building.shares] and leaves [Building.coOwners] empty.
+class Share {
+  final String uid;
+
+  /// Basis points: 20% = 2000. Every share together must make 10000.
+  final BasisPoints bps;
+
+  const Share({required this.uid, required this.bps});
+
+  Map<String, Object?> toMap() => {'uid': uid, 'bps': bps};
+
+  factory Share.fromMap(Map<String, Object?> m) =>
+      Share(uid: readString(m['uid']), bps: readInt(m['bps']));
+}
+
 class CoOwner {
   final String name;
 
@@ -41,7 +64,15 @@ class Building {
 
   final int floorCount;
   final OwnershipType ownership;
+
+  /// Legal co-owners, used only when [ownership] is
+  /// [OwnershipType.individuals] — see [CoOwner].
   final List<CoOwner> coOwners;
+
+  /// How the profit is split between the people who own the building.
+  /// Empty until an owner sets it; once any share is set they must total
+  /// 10000 basis points, which `firestore.rules` enforces.
+  final List<Share> shares;
 
   /// Whether the owner is VAT-registered. VAT is charged only when this is
   /// true AND the unit is commercial.
@@ -77,6 +108,7 @@ class Building {
     required this.floorCount,
     required this.ownership,
     required this.coOwners,
+    this.shares = const [],
     required this.vatRegistered,
     required this.approvalThreshold,
     required this.createdBy,
@@ -95,6 +127,7 @@ class Building {
     DateTime? goLiveDate,
     OwnershipType? ownership,
     List<CoOwner>? coOwners,
+    List<Share>? shares,
     bool? vatRegistered,
     Santim? approvalThreshold,
     DateTime? closedThrough,
@@ -112,6 +145,7 @@ class Building {
         floorCount: floorCount,
         ownership: ownership ?? this.ownership,
         coOwners: coOwners ?? this.coOwners,
+        shares: shares ?? this.shares,
         vatRegistered: vatRegistered ?? this.vatRegistered,
         approvalThreshold: approvalThreshold ?? this.approvalThreshold,
         taxRules: defaultTaxRules ? null : (taxRules ?? this.taxRules),
@@ -128,6 +162,7 @@ class Building {
         'floorCount': floorCount,
         'ownership': ownership.name,
         'coOwners': coOwners.map((o) => o.toMap()).toList(),
+        'shares': shares.map((s) => s.toMap()).toList(),
         'vatRegistered': vatRegistered,
         'approvalThreshold': approvalThreshold,
         'createdBy': createdBy,
@@ -146,6 +181,9 @@ class Building {
         ownership: readEnum(OwnershipType.values, m['ownership'], OwnershipType.unset),
         coOwners: ((m['coOwners'] as List?) ?? const [])
             .map((e) => CoOwner.fromMap(Map<String, Object?>.from(e as Map)))
+            .toList(),
+        shares: ((m['shares'] as List?) ?? const [])
+            .map((e) => Share.fromMap(Map<String, Object?>.from(e as Map)))
             .toList(),
         vatRegistered: m['vatRegistered'] == true,
         approvalThreshold: readInt(m['approvalThreshold']),

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../l10n/l10n.dart';
 import '../domain/ethiopian_calendar.dart';
+import '../domain/shares.dart';
 import '../domain/tax_rules.dart';
 import '../domain/unit_plan.dart';
 import '../models/building.dart';
@@ -40,6 +41,8 @@ class AdminScreen extends StatelessWidget {
           _BuildingSection(key: ValueKey('b${b.name}${b.city}${b.vatRegistered}${b.approvalThreshold}'), building: b, canEdit: canEdit),
           _BooksSection(state: s, canEdit: canEdit),
         ]),
+        const SizedBox(height: 20),
+        _SharesSection(key: ValueKey(b.shares.map((x) => '${x.uid}:${x.bps}').join('|')), state: s, canEdit: canEdit),
         const SizedBox(height: 20),
         _FloorsSection(state: s),
         const SizedBox(height: 20),
@@ -211,6 +214,143 @@ class _BuildingSectionState extends State<_BuildingSection> {
         if (on) ...[
           const SizedBox(height: 14),
           FilledButton(onPressed: _busy ? null : _save, child: Text(tr(_busy ? 'SAVING…' : 'SAVE'))),
+        ],
+      ]),
+    );
+  }
+}
+
+// ── Shareholders ────────────────────────────────────────────────────────────
+
+/// Admin section 2: who owns the building and what percentage each holds.
+/// Only owners may hold a share, and the total has to be exactly 100% before
+/// anything can be saved — the same rule `firestore.rules` enforces.
+class _SharesSection extends StatefulWidget {
+  const _SharesSection({super.key, required this.state, required this.canEdit});
+
+  final EstatesState state;
+  final bool canEdit;
+
+  @override
+  State<_SharesSection> createState() => _SharesSectionState();
+}
+
+class _SharesSectionState extends State<_SharesSection> {
+  /// uid → percentage text, so a half-typed total can be shown live.
+  late final Map<String, TextEditingController> _pct = {
+    for (final m in _eligible)
+      m.uid: TextEditingController(text: _initialFor(m.uid)),
+  };
+  bool _busy = false;
+
+  List<Member> get _eligible =>
+      widget.state.members.where((m) => m.role == MemberRole.owner).toList();
+
+  String _initialFor(String uid) {
+    final existing = widget.state.building?.shares.where((s) => s.uid == uid).firstOrNull;
+    return existing == null ? '' : (existing.bps / 100).toString().replaceAll(RegExp(r'\.0$'), '');
+  }
+
+  @override
+  void dispose() {
+    for (final c in _pct.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  /// What is typed right now, as shares. Blank rows are left out.
+  List<Share> get _typed {
+    final out = <Share>[];
+    for (final entry in _pct.entries) {
+      final text = entry.value.text.trim();
+      if (text.isEmpty) continue;
+      final pct = double.tryParse(text);
+      if (pct == null) continue;
+      out.add(Share(uid: entry.key, bps: (pct * 100).round()));
+    }
+    return out;
+  }
+
+  Future<void> _save() async {
+    setState(() => _busy = true);
+    try {
+      await widget.state.setShares(_typed);
+      if (mounted) showResult(context, 'Shares saved');
+    } catch (e) {
+      if (mounted) showResult(context, e is ArgumentError ? '${e.message}' : '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final typed = _typed;
+    final total = sharesTotalBps(typed);
+    final problem = sharesProblem(typed, members: widget.state.members);
+    final on = widget.canEdit;
+
+    return Slip(
+      color: Grimoire.slip,
+      padding: const EdgeInsets.all(24),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _sectionTitle('Shareholders', 'Who owns the building and how much'),
+        if (_eligible.isEmpty)
+          const T('Only owners can hold a share. Invite the shareholders as owners from '
+              'Members & Audit first, then set their percentages here.')
+        else ...[
+          Row(children: [
+            Expanded(flex: 3, child: Text(tr('NAME'), style: Grimoire.label(size: 9))),
+            SizedBox(width: 96, child: Text(tr('SHARE %'), style: Grimoire.label(size: 9))),
+          ]),
+          const SizedBox(height: 6),
+          for (final m in _eligible) ...[
+            Row(children: [
+              Expanded(
+                flex: 3,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(m.name, style: Grimoire.figure(14)),
+                  Text(m.email, style: Grimoire.label(size: 9)),
+                ]),
+              ),
+              SizedBox(
+                width: 96,
+                child: TextField(
+                  controller: _pct[m.uid],
+                  enabled: on,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  textAlign: TextAlign.right,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(suffixText: '%', isDense: true),
+                ),
+              ),
+            ]),
+            const SizedBox(height: 10),
+          ],
+          const SizedBox(height: 4),
+          Row(children: [
+            Expanded(
+              child: Text(
+                '${formatBps(total)} ${tr('of 100%')}',
+                style: Grimoire.figure(16, color: total == 10000 ? Grimoire.forest : Grimoire.oxblood),
+              ),
+            ),
+            if (total == 10000) Stamp(tr('ADDS UP'), background: Grimoire.forestWash, foreground: Grimoire.onForestWash),
+          ]),
+          if (problem != null && typed.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(tr(problem), style: Grimoire.figure(12, color: Grimoire.oxblood)),
+          ],
+          if (on) ...[
+            const SizedBox(height: 6),
+            const T("Can't save until the shares add up to exactly 100%."),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: _busy || problem != null ? null : _save,
+              child: Text(tr(_busy ? 'SAVING…' : 'SAVE SHARES')),
+            ),
+          ],
         ],
       ]),
     );

@@ -6,6 +6,7 @@ import '../data/demo_repository.dart';
 import '../data/estates_repository.dart';
 import '../domain/invoice_generator.dart';
 import '../domain/ledger_math.dart';
+import '../domain/shares.dart';
 import '../domain/tax_rules.dart';
 import '../domain/tenant_import.dart';
 import '../domain/unit_plan.dart';
@@ -601,6 +602,32 @@ class EstatesState extends ChangeNotifier {
 
   /// Ethiopian TINs and VAT registration numbers are both 10 digits.
   static bool _isTaxNumber(String v) => RegExp(r'^\d{10}$').hasMatch(v);
+
+  // ── Shareholders ────────────────────────────────────────────────────────
+
+  /// Replaces the share list. Owners only, and refused unless the shares make
+  /// exactly 100% — see [sharesProblem].
+  Future<void> setShares(List<Share> next) {
+    _require(role.canManage);
+    final problem = sharesProblem(next, members: members);
+    if (problem != null) throw ArgumentError(problem);
+    final summary = next.isEmpty
+        ? 'cleared the shareholder list'
+        : 'set shares: ${next.map((s) => '${nameFor(s.uid)} ${formatBps(s.bps)}').join(', ')}';
+    return repo.updateShares(next, summary: summary);
+  }
+
+  /// A member's name, or their uid when they are no longer a member.
+  String nameFor(String uid) =>
+      members.where((m) => m.uid == uid).firstOrNull?.name ?? uid;
+
+  /// Each shareholder's part of [net], in the order the shares were entered.
+  /// Empty when no shares are set or they don't make 100%.
+  List<ShareOf> sharesOf(Santim net) => splitNet(net, building?.shares ?? const []);
+
+  /// What the Overview's "Five Shares" card divides: this month's net cash
+  /// before profit tax.
+  Santim get netThisMonthBeforeProfitTax => thisMonth.net;
 
   /// Saves custom rates, or (null) returns to the built-in law.
   Future<void> setTaxRules(TaxRules? next) {

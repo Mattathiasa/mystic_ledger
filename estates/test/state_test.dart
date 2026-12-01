@@ -234,4 +234,59 @@ void main() {
     final bays = s.units.where((u) => u.type == UnitType.parking).map((u) => u.id).toList();
     expect(bays, ['P1', 'P2']);
   });
+
+  // ── Step 3: shareholders ──────────────────────────────────────────────────
+
+  test('shares must total 100% and belong to owners', () async {
+    final s = await load();
+    final owners = s.members.where((m) => m.role == MemberRole.owner).toList();
+    expect(owners, isNotEmpty);
+
+    // A single owner holding everything is valid.
+    await s.setShares([Share(uid: owners.first.uid, bps: 10000)]);
+    await _settle();
+    expect(s.building!.shares, hasLength(1));
+    expect(s.audit.map((a) => a.summary), anyElement(contains('100%')));
+
+    // Anything that does not total 100% is refused before it reaches the repo.
+    await expectLater(
+      () => s.setShares([Share(uid: owners.first.uid, bps: 9000)]),
+      throwsArgumentError,
+    );
+    // So is a share held by somebody who is not an owner.
+    final notOwner = s.members.firstWhere((m) => m.role != MemberRole.owner);
+    await expectLater(
+      () => s.setShares([Share(uid: notOwner.uid, bps: 10000)]),
+      throwsArgumentError,
+    );
+    expect(s.building!.shares, hasLength(1));
+  });
+
+  test('sharesOf splits this month\'s net and always reconciles', () async {
+    final s = await load();
+    final owners = s.members.where((m) => m.role == MemberRole.owner).toList();
+    await s.setShares([Share(uid: owners.first.uid, bps: 10000)]);
+    await _settle();
+    final net = s.netThisMonthBeforeProfitTax;
+    final parts = s.sharesOf(net);
+    expect(parts, hasLength(1));
+    expect(parts.fold<int>(0, (t, p) => t + p.amount), net);
+  });
+
+  test('no shares means no split, so the card shows nothing', () async {
+    final s = await load();
+    expect(s.building!.shares, isEmpty);
+    expect(s.sharesOf(Money.birr(500000)), isEmpty);
+  });
+
+  test('finance cannot set the shares', () async {
+    final s = await load();
+    final fin = s.members.firstWhere((m) => m.role == MemberRole.finance);
+    s.actAs(fin.uid);
+    await _settle();
+    await expectLater(
+      () => s.setShares([Share(uid: fin.uid, bps: 10000)]),
+      throwsA(isA<StateError>()),
+    );
+  });
 }

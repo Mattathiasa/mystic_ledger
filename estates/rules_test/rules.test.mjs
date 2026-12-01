@@ -302,6 +302,52 @@ describe('building settings: tax numbers and the go-live date', () => {
   });
 });
 
+describe('shareholder shares', () => {
+  const shares = (...bps) => bps.map((b, i) => ({ uid: `holder${i + 1}`, bps: b }));
+
+  it('accepts shares that make exactly 100%', async () => {
+    const db = as('owner');
+    await assertSucceeds(updateDoc(doc(db, 'buildings', B), { shares: shares(2000, 2000, 2000, 2000, 2000) }));
+    await assertSucceeds(updateDoc(doc(db, 'buildings', B), { shares: shares(5000, 3000, 2000) }));
+    // Uneven thirds still have to be made to total 10000 by the client.
+    await assertSucceeds(updateDoc(doc(db, 'buildings', B), { shares: shares(3334, 3333, 3333) }));
+  });
+
+  it('refuses a total that is not 100%', async () => {
+    const db = as('owner');
+    await assertFails(updateDoc(doc(db, 'buildings', B), { shares: shares(2000, 2000, 2000, 2000, 1500) }));
+    await assertFails(updateDoc(doc(db, 'buildings', B), { shares: shares(2000, 2000, 2000, 2000, 2500) }));
+    await assertFails(updateDoc(doc(db, 'buildings', B), { shares: shares(3333, 3333, 3333) }));
+    await assertFails(updateDoc(doc(db, 'buildings', B), { shares: shares(10000, 1) }));
+  });
+
+  it('allows an empty list, because nothing is set at the start', async () => {
+    await assertSucceeds(updateDoc(doc(as('owner'), 'buildings', B), { shares: [] }));
+  });
+
+  it('refuses a zero, negative or oversized share, and bad shapes', async () => {
+    const db = as('owner');
+    await assertFails(updateDoc(doc(db, 'buildings', B), { shares: shares(10000, 0) }));
+    await assertFails(updateDoc(doc(db, 'buildings', B), { shares: shares(12000, -2000) }));
+    await assertFails(updateDoc(doc(db, 'buildings', B), { shares: [{ uid: 'holder1', bps: '10000' }] }));
+    await assertFails(updateDoc(doc(db, 'buildings', B), { shares: [{ uid: '', bps: 10000 }] }));
+    await assertFails(updateDoc(doc(db, 'buildings', B), { shares: 10000 }));
+  });
+
+  it('refuses more than ten shareholders, even when they total 100%', async () => {
+    // Eleven shares of 1000, 909... would not total; use ten 900s plus one
+    // 1000 so the only fault is the length.
+    const eleven = Array.from({ length: 11 }, (_, i) => ({ uid: `h${i}`, bps: i === 10 ? 1000 : 900 }));
+    await assertFails(updateDoc(doc(as('owner'), 'buildings', B), { shares: eleven }));
+  });
+
+  it('only an owner sets the shares', async () => {
+    const ok = shares(2000, 2000, 2000, 2000, 2000);
+    await assertFails(updateDoc(doc(as('fin'), 'buildings', B), { shares: ok }));
+    await assertFails(updateDoc(doc(as('stake'), 'buildings', B), { shares: ok }));
+  });
+});
+
 describe('the audit scroll', () => {
   it('cannot be edited or deleted', async () => {
     await assertFails(updateDoc(doc(as('owner'), path('audit', 'a0')), { summary: 'nothing happened' }));

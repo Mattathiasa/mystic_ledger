@@ -49,6 +49,41 @@ service cloud.firestore {
           || (data()[key] is string && (data()[key] == '' || data()[key].matches('^[0-9]{10}$')));
       }
 
+      // ── Shareholder shares ───────────────────────────────────────────────
+      //
+      // The shares split the building's profit, so a list that does not make
+      // exactly 100% would make every figure derived from it wrong. Rules
+      // have no loop and no sum, so the total is written out term by term;
+      // that is what caps the list at 10 shareholders (domain/shares.dart
+      // keeps the same cap in `maxShareholders`).
+      //
+      // NOT checked here: that each uid belongs to an owner member. That
+      // needs one document read per shareholder, which would pass the limit
+      // rules allow on a single request. Only an owner can write this
+      // document at all, and a share naming a non-member merely shows no
+      // name on the card — no money moves. `sharesProblem()` checks it.
+      function shareAt(i) { return data().shares[i]; }
+      function bpsAt(i) { return i < data().shares.size() ? shareAt(i).bps : 0; }
+      function shareOkAt(i) {
+        return i >= data().shares.size() || (
+          shareAt(i).bps is int && shareAt(i).bps > 0 && shareAt(i).bps <= 10000
+          && shareAt(i).uid is string && shareAt(i).uid.size() > 0 && shareAt(i).uid.size() <= 128
+        );
+      }
+      function sharesTotal() {
+        return bpsAt(0) + bpsAt(1) + bpsAt(2) + bpsAt(3) + bpsAt(4)
+             + bpsAt(5) + bpsAt(6) + bpsAt(7) + bpsAt(8) + bpsAt(9);
+      }
+      function sharesOk() {
+        return !('shares' in data()) || data().shares == null || (
+          data().shares is list && data().shares.size() <= 10
+          && shareOkAt(0) && shareOkAt(1) && shareOkAt(2) && shareOkAt(3) && shareOkAt(4)
+          && shareOkAt(5) && shareOkAt(6) && shareOkAt(7) && shareOkAt(8) && shareOkAt(9)
+          // Empty is allowed (nothing set yet); otherwise exactly 100%.
+          && (data().shares.size() == 0 || sharesTotal() == 10000)
+        );
+      }
+
       // ── The building itself ──────────────────────────────────────────────
       allow read: if isMember();
       // Creating a building: the creator becomes its first owner in the same
@@ -71,6 +106,8 @@ service cloud.firestore {
         && data().approvalThreshold is int && data().approvalThreshold >= 0
         // Tax numbers: 10 digits, or empty until the owner has them.
         && isTaxNumber('tin') && isTaxNumber('vatNumber')
+        // Shareholder shares must make exactly 100% once any is set.
+        && sharesOk()
         // The day the ledger starts counting; it anchors every opening
         // balance, so it may not move once a month has been closed.
         && (!('goLiveDate' in data()) || data().goLiveDate == null

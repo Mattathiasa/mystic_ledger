@@ -208,6 +208,12 @@ class DemoEstatesRepository implements EstatesRepository {
   }
 
   @override
+  Future<void> updateShares(List<Share> shares, {required String summary}) async {
+    _building.put([_building.items.first.copyWith(shares: shares)]);
+    _log(AuditKind.setting, summary, 'buildings/demo');
+  }
+
+  @override
   Future<void> saveUnit(Unit unit, {required String summary}) async {
     final exists = _units.items.any((u) => u.id == unit.id);
     _units.put(exists ? [for (final u in _units.items) u.id == unit.id ? unit : u] : [..._units.items, unit]);

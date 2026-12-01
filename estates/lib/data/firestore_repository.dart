@@ -260,6 +260,15 @@ class FirestoreEstatesRepository implements EstatesRepository {
   }
 
   @override
+  Future<void> updateShares(List<Share> shares, {required String summary}) async {
+    final batch = _db.batch()
+      ..update(_building, {'shares': [for (final s in shares) s.toMap()]})
+      ..set(_col('audit').doc('shares_${DateTime.now().millisecondsSinceEpoch}'),
+          _audit(AuditKind.setting, summary, 'buildings/$buildingId'));
+    await _commit(batch);
+  }
+
+  @override
   Future<void> saveUnit(Unit unit, {required String summary}) async {
     final batch = _db.batch()
       ..set(_col('units').doc(unit.id), unit.toMap())
