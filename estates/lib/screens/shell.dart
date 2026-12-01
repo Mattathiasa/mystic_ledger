@@ -8,6 +8,7 @@ import '../l10n/l10n.dart';
 import '../session/session.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
+import 'accounts_screen.dart';
 import 'admin_screen.dart';
 import 'expenses_screen.dart';
 import 'invoices_screen.dart';
@@ -28,6 +29,7 @@ final _destinations = <_Dest>[
   _Dest('Overview', Icons.auto_stories_outlined, () => const OverviewScreen()),
   _Dest('Floors & Units', Icons.apartment_outlined, () => const UnitsScreen()),
   _Dest('Rent & Invoices', Icons.receipt_long_outlined, () => const InvoicesScreen()),
+  _Dest('Bank Accounts', Icons.account_balance_wallet_outlined, () => const AccountsScreen()),
   _Dest('Expenses', Icons.payments_outlined, () => const ExpensesScreen()),
   _Dest('Tax Center', Icons.account_balance_outlined, () => const TaxScreen()),
   _Dest('Reports', Icons.summarize_outlined, () => const ReportsScreen()),

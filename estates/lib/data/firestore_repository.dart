@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../domain/tax_rules.dart';
+import '../models/account.dart';
 import '../models/audit_entry.dart';
 import '../models/building.dart';
 import '../models/deadline.dart';
@@ -13,6 +14,8 @@ import '../models/lease.dart';
 import '../models/member.dart';
 import '../models/money.dart';
 import '../models/payment.dart';
+import '../models/reconciliation.dart';
+import '../models/transfer.dart';
 import '../models/unit.dart';
 import 'estates_repository.dart';
 
@@ -25,6 +28,9 @@ import 'estates_repository.dart';
 ///     invoices/{leaseId_yyyymm}
 ///     payments/{id}      write-once; corrections are reversal payments
 ///     expenses/{id}      pending → approved/rejected by an owner
+///     accounts/{id}      bank accounts and cash boxes (owners configure)
+///     transfers/{id}     money moved between accounts; write-once
+///     reconciliations/{id}  "the bank said X on day D"; write-once
 ///     audit/{id}         write-once
 ///
 /// Each money write goes in ONE batch with its audit entry. The security
@@ -147,6 +153,17 @@ class FirestoreEstatesRepository implements EstatesRepository {
       );
 
   @override
+  Stream<List<Account>> watchAccounts() => _list(_col('accounts'), Account.fromMap);
+
+  @override
+  Stream<List<Transfer>> watchTransfers() =>
+      _list(_col('transfers').orderBy('movedOn', descending: true), Transfer.fromMap);
+
+  @override
+  Stream<List<Reconciliation>> watchReconciliations() =>
+      _list(_col('reconciliations').orderBy('checkedOn', descending: true), Reconciliation.fromMap);
+
+  @override
   Stream<List<Deadline>> watchDeadlines() =>
       _list(_col('deadlines').orderBy('dueDate'), Deadline.fromMap);
 
@@ -200,6 +217,8 @@ class FirestoreEstatesRepository implements EstatesRepository {
     final reversal = Payment(
       id: newId(),
       unitId: original.unitId,
+      // A reversal pays the money back out of the account it came into.
+      accountId: original.accountId,
       allocations: original.allocations.map((k, v) => MapEntry(k, -v)),
       amount: -original.amount,
       method: original.method,
@@ -265,6 +284,43 @@ class FirestoreEstatesRepository implements EstatesRepository {
       ..update(_building, {'shares': [for (final s in shares) s.toMap()]})
       ..set(_col('audit').doc('shares_${DateTime.now().millisecondsSinceEpoch}'),
           _audit(AuditKind.setting, summary, 'buildings/$buildingId'));
+    await _commit(batch);
+  }
+
+  @override
+  Future<void> saveAccount(Account account, {required String summary}) async {
+    final batch = _db.batch()
+      ..set(_col('accounts').doc(account.id), account.toMap())
+      ..set(_col('audit').doc('account_${account.id}_${DateTime.now().millisecondsSinceEpoch}'),
+          _audit(AuditKind.setting, summary, 'accounts/${account.id}'));
+    await _commit(batch);
+  }
+
+  @override
+  Future<void> recordTransfer(Transfer transfer, {required String summary}) async {
+    final batch = _db.batch()
+      ..set(_col('transfers').doc(transfer.id), {
+        ...transfer.toMap(),
+        'recordedBy': currentUid,
+        'recordedByName': currentName,
+        'recordedAt': FieldValue.serverTimestamp(),
+      })
+      ..set(_col('audit').doc('transfer_${transfer.id}'),
+          _audit(AuditKind.transfer, summary, 'transfers/${transfer.id}'));
+    await _commit(batch);
+  }
+
+  @override
+  Future<void> recordReconciliation(Reconciliation check, {required String summary}) async {
+    final batch = _db.batch()
+      ..set(_col('reconciliations').doc(check.id), {
+        ...check.toMap(),
+        'checkedBy': currentUid,
+        'checkedByName': currentName,
+        'checkedAt': FieldValue.serverTimestamp(),
+      })
+      ..set(_col('audit').doc('check_${check.id}'),
+          _audit(AuditKind.reconciliation, summary, 'reconciliations/${check.id}'));
     await _commit(batch);
   }
 

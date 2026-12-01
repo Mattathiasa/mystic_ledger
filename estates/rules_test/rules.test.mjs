@@ -56,6 +56,14 @@ beforeEach(async () => {
       receivedOn: ts(2026, 12, 2), recordedBy: 'fin', recordedByName: 'fin', recordedAt: ts(2026, 12, 2),
       reversesPaymentId: null, note: '',
     });
+    await setDoc(doc(db, path('accounts', 'current')), {
+      type: 'current', bankName: 'Test Bank', last4: '1234', openingBalance: 0,
+      purpose: 'Rent in, bills out', earmarks: [],
+    });
+    await setDoc(doc(db, path('accounts', 'savings')), {
+      type: 'savings', bankName: 'Test Bank', last4: '5678', openingBalance: 0,
+      purpose: 'Reserves', earmarks: [],
+    });
     await setDoc(doc(db, path('audit', 'a0')), {
       at: ts(2026, 12, 2), actorUid: 'fin', actorName: 'fin', kind: 'payment', summary: 'x', ref: 'payments/p0',
     });
@@ -67,12 +75,13 @@ const audit = (uid, kind, summary = 'test entry') => ({
   at: serverTimestamp(), actorUid: uid, actorName: uid, kind, summary, ref: 'x',
 });
 const payment = (uid, extra = {}) => ({
-  unitId: 'u', allocations: { L1_202612: 5000000 }, amount: 5000000, method: 'bank', reference: 'FT1',
+  unitId: 'u', accountId: 'current',
+  allocations: { L1_202612: 5000000 }, amount: 5000000, method: 'bank', reference: 'FT1',
   receivedOn: ts(2026, 12, 5), recordedBy: uid, recordedByName: uid, recordedAt: serverTimestamp(),
   reversesPaymentId: null, note: '', ...extra,
 });
 const expense = (uid, amount, status, extra = {}) => ({
-  title: 'Diesel', category: 'fuel', amount, inputVat: 0, floor: null, paidFrom: 'Cash box',
+  title: 'Diesel', category: 'fuel', amount, inputVat: 0, floor: null, accountId: 'current',
   spentOn: ts(2026, 12, 5), status, createdBy: uid, createdByName: uid, createdAt: serverTimestamp(),
   decidedBy: null, decidedByName: null, decidedAt: null, ...extra,
 });
@@ -299,6 +308,151 @@ describe('building settings: tax numbers and the go-live date', () => {
     // Moving it is refused; writing the same value through is still fine.
     await assertFails(updateDoc(doc(db, 'buildings', B), { goLiveDate: ts(2026, 8, 1) }));
     await assertSucceeds(updateDoc(doc(db, 'buildings', B), { goLiveDate: ts(2026, 7, 8) }));
+  });
+});
+
+const account = (extra = {}) => ({
+  type: 'current', bankName: 'Test Bank', last4: '9999', openingBalance: 1000000,
+  purpose: 'Day to day', earmarks: [], ...extra,
+});
+const transfer = (uid, extra = {}) => ({
+  fromAccountId: 'current', toAccountId: 'savings', amount: 500000, reason: 'Tax reserve',
+  movedOn: ts(2026, 12, 5), recordedBy: uid, recordedByName: uid, recordedAt: serverTimestamp(), ...extra,
+});
+const check = (uid, extra = {}) => ({
+  accountId: 'current', bankSays: 1000000, ledgerSaid: 1000000, checkedOn: ts(2026, 12, 5),
+  note: '', checkedBy: uid, checkedByName: uid, checkedAt: serverTimestamp(), ...extra,
+});
+
+describe('accounts', () => {
+  it('an owner adds an account; finance and stakeholders cannot', async () => {
+    await assertSucceeds(setDoc(doc(as('owner'), path('accounts', 'a1')), account()));
+    await assertFails(setDoc(doc(as('fin'), path('accounts', 'a2')), account()));
+    await assertFails(setDoc(doc(as('stake'), path('accounts', 'a3')), account()));
+  });
+
+  it('keeps only the last four digits of the account number', async () => {
+    const db = as('owner');
+    await assertSucceeds(setDoc(doc(db, path('accounts', 'ok')), account({ last4: '4321' })));
+    // A cash box has no number at all.
+    await assertSucceeds(setDoc(doc(db, path('accounts', 'box')), account({ type: 'cash', last4: '', bankName: '' })));
+    await assertFails(setDoc(doc(db, path('accounts', 'bad1')), account({ last4: '12345' })));
+    await assertFails(setDoc(doc(db, path('accounts', 'bad2')), account({ last4: '123' })));
+    await assertFails(setDoc(doc(db, path('accounts', 'bad3')), account({ last4: '1000200030004000' })));
+    await assertFails(setDoc(doc(db, path('accounts', 'bad4')), account({ last4: 1234 })));
+  });
+
+  it('refuses an unknown account type and is never deleted', async () => {
+    const db = as('owner');
+    await assertFails(setDoc(doc(db, path('accounts', 'x')), account({ type: 'crypto' })));
+    await assertFails(deleteDoc(doc(db, path('accounts', 'current'))));
+  });
+});
+
+describe('transfers between accounts', () => {
+  it('finance moves money with an audit entry', async () => {
+    const db = as('fin');
+    const batch = writeBatch(db);
+    batch.set(doc(db, path('transfers', 't1')), transfer('fin'));
+    batch.set(doc(db, path('audit', 'transfer_t1')), audit('fin', 'transfer'));
+    await assertSucceeds(batch.commit());
+  });
+
+  it('a transfer without its audit entry is refused', async () => {
+    const db = as('fin');
+    await assertFails(setDoc(doc(db, path('transfers', 't2')), transfer('fin')));
+  });
+
+  it('money cannot move to the account it came from', async () => {
+    const db = as('fin');
+    const batch = writeBatch(db);
+    batch.set(doc(db, path('transfers', 't3')), transfer('fin', { toAccountId: 'current' }));
+    batch.set(doc(db, path('audit', 'transfer_t3')), audit('fin', 'transfer'));
+    await assertFails(batch.commit());
+  });
+
+  it('refuses a zero or negative amount, an unknown account and no reason', async () => {
+    const db = as('fin');
+    for (const [id, extra] of [
+      ['t4', { amount: 0 }],
+      ['t5', { amount: -500000 }],
+      ['t6', { toAccountId: 'nosuch' }],
+      ['t7', { fromAccountId: 'nosuch' }],
+      ['t8', { reason: '' }],
+    ]) {
+      const batch = writeBatch(db);
+      batch.set(doc(db, path('transfers', id)), transfer('fin', extra));
+      batch.set(doc(db, path('audit', `transfer_${id}`)), audit('fin', 'transfer'));
+      await assertFails(batch.commit());
+    }
+  });
+
+  it('a stakeholder cannot move money, and nobody edits a transfer', async () => {
+    const sdb = as('stake');
+    const batch = writeBatch(sdb);
+    batch.set(doc(sdb, path('transfers', 't9')), transfer('stake'));
+    batch.set(doc(sdb, path('audit', 'transfer_t9')), audit('stake', 'transfer'));
+    await assertFails(batch.commit());
+
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), path('transfers', 'tx')), transfer('fin')));
+    await assertFails(updateDoc(doc(as('owner'), path('transfers', 'tx')), { amount: 1 }));
+    await assertFails(deleteDoc(doc(as('owner'), path('transfers', 'tx'))));
+  });
+});
+
+describe('checking an account against the bank', () => {
+  it('finance records a check with its audit entry', async () => {
+    const db = as('fin');
+    const batch = writeBatch(db);
+    batch.set(doc(db, path('reconciliations', 'c1')), check('fin'));
+    batch.set(doc(db, path('audit', 'check_c1')), audit('fin', 'reconciliation'));
+    await assertSucceeds(batch.commit());
+  });
+
+  it('a zero or overdrawn statement figure is legal', async () => {
+    const db = as('fin');
+    for (const [id, bankSays] of [['c2', 0], ['c3', -250000]]) {
+      const batch = writeBatch(db);
+      batch.set(doc(db, path('reconciliations', id)), check('fin', { bankSays }));
+      batch.set(doc(db, path('audit', `check_${id}`)), audit('fin', 'reconciliation'));
+      await assertSucceeds(batch.commit());
+    }
+  });
+
+  it('refuses an unknown account, a missing audit entry and any later edit', async () => {
+    const db = as('fin');
+    const bad = writeBatch(db);
+    bad.set(doc(db, path('reconciliations', 'c4')), check('fin', { accountId: 'nosuch' }));
+    bad.set(doc(db, path('audit', 'check_c4')), audit('fin', 'reconciliation'));
+    await assertFails(bad.commit());
+
+    await assertFails(setDoc(doc(db, path('reconciliations', 'c5')), check('fin')));
+
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), path('reconciliations', 'cx')), check('fin')));
+    await assertFails(updateDoc(doc(as('owner'), path('reconciliations', 'cx')), { bankSays: 1 }));
+    await assertFails(deleteDoc(doc(as('owner'), path('reconciliations', 'cx'))));
+  });
+});
+
+describe('payments and expenses must name an account', () => {
+  it('refuses a payment with a missing or unknown accountId', async () => {
+    const db = as('fin');
+    for (const [id, extra] of [['pa', { accountId: '' }], ['pb', { accountId: 'nosuch' }]]) {
+      const batch = writeBatch(db);
+      batch.set(doc(db, path('payments', id)), payment('fin', extra));
+      batch.set(doc(db, path('audit', `payment_${id}`)), audit('fin', 'payment'));
+      await assertFails(batch.commit());
+    }
+  });
+
+  it('refuses an expense with an unknown accountId', async () => {
+    const db = as('fin');
+    const batch = writeBatch(db);
+    batch.set(doc(db, path('expenses', 'xa')), expense('fin', 100000, 'approved', { accountId: 'nosuch' }));
+    batch.set(doc(db, path('audit', 'expense_xa')), audit('fin', 'expense'));
+    await assertFails(batch.commit());
   });
 });
 

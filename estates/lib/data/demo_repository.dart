@@ -3,6 +3,7 @@ import 'dart:async';
 import '../domain/invoice_generator.dart';
 import '../domain/tax_rules.dart';
 import '../domain/unit_plan.dart';
+import '../models/account.dart';
 import '../models/audit_entry.dart';
 import '../models/building.dart';
 import '../models/deadline.dart';
@@ -13,6 +14,8 @@ import '../models/lease.dart';
 import '../models/member.dart';
 import '../models/money.dart';
 import '../models/payment.dart';
+import '../models/reconciliation.dart';
+import '../models/transfer.dart';
 import '../models/unit.dart';
 import 'estates_repository.dart';
 
@@ -46,6 +49,9 @@ class DemoEstatesRepository implements EstatesRepository {
   final _expenses = _Table<Expense>([]);
   final _audit = _Table<AuditEntry>([]);
   final _deadlines = _Table<Deadline>([]);
+  final _accounts = _Table<Account>([]);
+  final _transfers = _Table<Transfer>([]);
+  final _checks = _Table<Reconciliation>([]);
   int _seq = 0;
 
   @override
@@ -91,6 +97,12 @@ class DemoEstatesRepository implements EstatesRepository {
   Stream<List<AuditEntry>> watchAudit() => _audit.watch();
   @override
   Stream<List<Deadline>> watchDeadlines() => _deadlines.watch();
+  @override
+  Stream<List<Account>> watchAccounts() => _accounts.watch();
+  @override
+  Stream<List<Transfer>> watchTransfers() => _transfers.watch();
+  @override
+  Stream<List<Reconciliation>> watchReconciliations() => _checks.watch();
 
   // ── Writes ──────────────────────────────────────────────────────────────
 
@@ -115,6 +127,7 @@ class DemoEstatesRepository implements EstatesRepository {
       Payment(
         id: newId(),
         unitId: original.unitId,
+        accountId: original.accountId,
         allocations: original.allocations.map((k, v) => MapEntry(k, -v)),
         amount: -original.amount,
         method: original.method,
@@ -214,6 +227,27 @@ class DemoEstatesRepository implements EstatesRepository {
   }
 
   @override
+  Future<void> saveAccount(Account account, {required String summary}) async {
+    final exists = _accounts.items.any((a) => a.id == account.id);
+    _accounts.put(exists
+        ? [for (final a in _accounts.items) a.id == account.id ? account : a]
+        : [..._accounts.items, account]);
+    _log(AuditKind.setting, summary, 'accounts/${account.id}');
+  }
+
+  @override
+  Future<void> recordTransfer(Transfer transfer, {required String summary}) async {
+    _transfers.put([transfer, ..._transfers.items]);
+    _log(AuditKind.transfer, summary, 'transfers/${transfer.id}');
+  }
+
+  @override
+  Future<void> recordReconciliation(Reconciliation check, {required String summary}) async {
+    _checks.put([check, ..._checks.items]);
+    _log(AuditKind.reconciliation, summary, 'reconciliations/${check.id}');
+  }
+
+  @override
   Future<void> saveUnit(Unit unit, {required String summary}) async {
     final exists = _units.items.any((u) => u.id == unit.id);
     _units.put(exists ? [for (final u in _units.items) u.id == unit.id ? unit : u] : [..._units.items, unit]);
@@ -286,6 +320,26 @@ class DemoEstatesRepository implements EstatesRepository {
       createdBy: 'yonas',
     );
     _building.put([building]);
+
+    // Generic placeholders: the real bank names, numbers and balances are
+    // entered in Admin. Ids are readable so seeded entries can point at them.
+    _accounts.put(const [
+      Account(
+        id: 'current',
+        type: AccountType.current,
+        bankName: '[Bank]',
+        last4: '0000',
+        purpose: 'Rent comes in here · bills go out from here',
+      ),
+      Account(
+        id: 'savings',
+        type: AccountType.savings,
+        bankName: '[Bank]',
+        last4: '0000',
+        purpose: 'Tax reserve and major repairs',
+      ),
+      Account(id: 'cashbox', type: AccountType.cash, purpose: 'Small day-to-day costs'),
+    ]);
 
     _members.put(const [
       Member(uid: 'yonas', name: 'Yonas A.', email: 'yonas@example.com', role: MemberRole.owner, note: '50% share'),
@@ -387,6 +441,7 @@ class DemoEstatesRepository implements EstatesRepository {
       payments.add(Payment(
         id: 'seed$n',
         unitId: inv.unitId,
+        accountId: n % 3 == 0 ? 'cashbox' : 'current',
         allocations: {inv.id: amount},
         amount: amount,
         method: n % 3 == 0 ? PaymentMethod.telebirr : PaymentMethod.bank,
@@ -402,7 +457,7 @@ class DemoEstatesRepository implements EstatesRepository {
 
     DateTime on(int d) => DateTime(today.year, today.month, d > today.day ? today.day : d);
     Expense exp(String id, String title, ExpenseCategory c, int birr, int day,
-            {ExpenseStatus status = ExpenseStatus.approved, int? floor, String from = 'CBE account', int vat = 0}) =>
+            {ExpenseStatus status = ExpenseStatus.approved, int? floor, String from = 'current', int vat = 0}) =>
         Expense(
           id: id,
           title: title,
@@ -410,7 +465,7 @@ class DemoEstatesRepository implements EstatesRepository {
           amount: Money.birr(birr),
           inputVat: Money.birr(vat),
           floor: floor,
-          paidFrom: from,
+          accountId: from,
           spentOn: on(day),
           status: status,
           createdBy: 'meron',
@@ -423,12 +478,12 @@ class DemoEstatesRepository implements EstatesRepository {
     _expenses.put([
       exp('e1', 'Water pump replacement', ExpenseCategory.repairs, 46000, 29, status: ExpenseStatus.pending, vat: 6000),
       exp('e2', 'Lobby repainting', ExpenseCategory.repairs, 35000, 29, status: ExpenseStatus.pending),
-      exp('e3', 'Generator diesel · 200 L', ExpenseCategory.fuel, 18500, 28, from: 'Cash box'),
+      exp('e3', 'Generator diesel · 200 L', ExpenseCategory.fuel, 18500, 28, from: 'cashbox'),
       exp('e4', 'Elevator quarterly service', ExpenseCategory.elevator, 42000, 26, vat: 5478),
       exp('e5', 'Electricity bill', ExpenseCategory.utilities, 51200, 20),
-      exp('e6', 'Generator diesel · 200 L', ExpenseCategory.fuel, 18500, 14, from: 'Cash box'),
-      exp('e7', 'Water bill', ExpenseCategory.utilities, 13700, 12, from: 'Telebirr'),
-      exp('e8', 'Floor 8 corridor lights', ExpenseCategory.repairs, 28500, 9, floor: 8, from: 'Cash box', vat: 3717),
+      exp('e6', 'Generator diesel · 200 L', ExpenseCategory.fuel, 18500, 14, from: 'cashbox'),
+      exp('e7', 'Water bill', ExpenseCategory.utilities, 13700, 12, from: 'cashbox'),
+      exp('e8', 'Floor 8 corridor lights', ExpenseCategory.repairs, 28500, 9, floor: 8, from: 'cashbox', vat: 3717),
       exp('e9', 'Cleaning supplies', ExpenseCategory.cleaning, 20000, 6),
       exp('e10', 'Salaries · 6 staff', ExpenseCategory.salaries, 120000, 5),
     ]);

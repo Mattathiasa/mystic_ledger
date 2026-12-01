@@ -30,7 +30,7 @@ void main() {
 
     final unit = s.owing.first.invoice.unitId;
     expect(
-      () => s.recordPayment(unitId: unit, amount: 100, method: PaymentMethod.cash, reference: '', receivedOn: DateTime(2026, 11, 20)),
+      () => s.recordPayment(unitId: unit, amount: 100, method: PaymentMethod.cash, reference: '', accountId: 'current', receivedOn: DateTime(2026, 11, 20)),
       throwsArgumentError,
     );
     expect(
@@ -39,12 +39,12 @@ void main() {
         category: ExpenseCategory.other,
         amount: Money.birr(100),
         hasVatInvoice: false,
-        paidFrom: 'Cash box',
+        accountId: 'cashbox',
         spentOn: DateTime(2026, 11, 29),
       ),
       throwsArgumentError,
     );
-    await s.recordPayment(unitId: unit, amount: 100, method: PaymentMethod.cash, reference: '', receivedOn: DateTime(2026, 12, 2));
+    await s.recordPayment(unitId: unit, amount: 100, method: PaymentMethod.cash, reference: '', accountId: 'current', receivedOn: DateTime(2026, 12, 2));
   });
 
   test('pending expenses must be decided before their month closes', () async {
@@ -55,7 +55,7 @@ void main() {
       category: ExpenseCategory.repairs,
       amount: Money.birr(90000),
       hasVatInvoice: false,
-      paidFrom: 'Bank account',
+      accountId: 'current',
       spentOn: DateTime(2026, 11, 15),
     );
     await _settle();

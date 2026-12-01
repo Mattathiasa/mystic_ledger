@@ -4,12 +4,14 @@ import 'package:flutter/foundation.dart';
 
 import '../data/demo_repository.dart';
 import '../data/estates_repository.dart';
+import '../domain/accounts.dart';
 import '../domain/invoice_generator.dart';
 import '../domain/ledger_math.dart';
 import '../domain/shares.dart';
 import '../domain/tax_rules.dart';
 import '../domain/tenant_import.dart';
 import '../domain/unit_plan.dart';
+import '../models/account.dart';
 import '../models/audit_entry.dart';
 import '../models/building.dart';
 import '../models/deadline.dart';
@@ -23,6 +25,8 @@ import '../models/member.dart';
 export '../models/member.dart' show Member, MemberRole, MemberRolePermissions;
 import '../models/money.dart';
 import '../models/payment.dart';
+import '../models/reconciliation.dart';
+import '../models/transfer.dart';
 import '../models/unit.dart';
 
 /// Live view of one building for the whole widget tree.
@@ -45,6 +49,9 @@ class EstatesState extends ChangeNotifier {
       repo.watchAudit().listen((v) => _set(() => audit = [...v]..sort((a, b) => b.at.compareTo(a.at))), onError: _fail),
       repo.watchDeadlines().listen((v) => _set(() => deadlines = [...v]..sort((a, b) => a.dueDate.compareTo(b.dueDate))),
           onError: _fail),
+      repo.watchAccounts().listen((v) => _set(() => accounts = [...v]..sort(_byAccount)), onError: _fail),
+      repo.watchTransfers().listen((v) => _set(() => transfers = v), onError: _fail),
+      repo.watchReconciliations().listen((v) => _set(() => checks = v), onError: _fail),
     ]);
   }
 
@@ -72,11 +79,19 @@ class EstatesState extends ChangeNotifier {
   List<Expense> expenses = const [];
   List<AuditEntry> audit = const [];
   List<Deadline> deadlines = const [];
+  List<Account> accounts = const [];
+  List<Transfer> transfers = const [];
+  List<Reconciliation> checks = const [];
 
   List<InvoiceView>? _views;
 
   static int _byLabel(Unit a, Unit b) =>
       a.floor != b.floor ? a.floor.compareTo(b.floor) : a.label.compareTo(b.label);
+
+  /// Current, then savings, then cash boxes — the order the design shows.
+  static int _byAccount(Account a, Account b) => a.type.index != b.type.index
+      ? a.type.index.compareTo(b.type.index)
+      : a.id.compareTo(b.id);
 
   void _set(void Function() change) {
     change();
@@ -243,9 +258,11 @@ class EstatesState extends ChangeNotifier {
     required PaymentMethod method,
     required String reference,
     required DateTime receivedOn,
+    required String accountId,
   }) {
     _require(role.canWrite);
     _requireOpen(receivedOn, 'a payment');
+    _requireAccount(accountId);
     final open = owingFor(unitId);
     if (open.isEmpty) throw ArgumentError('This unit owes nothing');
     final allocations = allocateOldestFirst(open, amount);
@@ -260,6 +277,7 @@ class EstatesState extends ChangeNotifier {
       Payment(
         id: repo.newId(),
         unitId: unitId,
+        accountId: accountId,
         allocations: allocations,
         amount: amount,
         method: method,
@@ -270,7 +288,7 @@ class EstatesState extends ChangeNotifier {
         recordedAt: today,
       ),
       summary: 'recorded payment ${Money.signed(amount)} from ${first.unitLabel} (${first.tenantName}) '
-          'for $covered${ref.isEmpty ? '' : ', ref $ref'}',
+          'for $covered${ref.isEmpty ? '' : ', ref $ref'} into ${accountName(accountId)}',
     );
   }
 
@@ -286,12 +304,13 @@ class EstatesState extends ChangeNotifier {
     required ExpenseCategory category,
     required Santim amount,
     required bool hasVatInvoice,
-    required String paidFrom,
+    required String accountId,
     required DateTime spentOn,
     int? floor,
   }) {
     _require(role.canWrite);
     _requireOpen(spentOn, 'an expense');
+    _requireAccount(accountId);
     final b = building!;
     final needsApproval = role != MemberRole.owner && amount >= b.approvalThreshold;
     return repo.addExpense(Expense(
@@ -301,7 +320,7 @@ class EstatesState extends ChangeNotifier {
       amount: amount,
       inputVat: hasVatInvoice ? Money.vatInsideGross(amount, rules.vatRate) : 0,
       floor: floor,
-      paidFrom: paidFrom,
+      accountId: accountId,
       spentOn: spentOn,
       status: needsApproval ? ExpenseStatus.pending : ExpenseStatus.approved,
       createdBy: repo.currentUid,
@@ -602,6 +621,187 @@ class EstatesState extends ChangeNotifier {
 
   /// Ethiopian TINs and VAT registration numbers are both 10 digits.
   static bool _isTaxNumber(String v) => RegExp(r'^\d{10}$').hasMatch(v);
+
+  // ── Accounts, transfers and bank checks ─────────────────────────────────
+
+  Account? accountById(String id) {
+    for (final a in accounts) {
+      if (a.id == id) return a;
+    }
+    return null;
+  }
+
+  /// The account's name for a summary line: "Current · [Bank]".
+  String accountName(String id) {
+    final a = accountById(id);
+    return a == null ? id : [a.type.label, if (a.bankName.trim().isNotEmpty) a.bankName.trim()].join(' · ');
+  }
+
+  /// Opening balances are the figures as they stood on the go-live date, so
+  /// only movements after it count towards a balance.
+  DateTime? get _since => building?.goLiveDate;
+
+  Santim balanceFor(String accountId, {DateTime? asOf}) {
+    final a = accountById(accountId);
+    if (a == null) return 0;
+    return accountBalance(
+      account: a,
+      payments: payments,
+      expenses: expenses,
+      transfers: transfers,
+      since: _since,
+      asOf: asOf,
+    );
+  }
+
+  /// What every account holds together — the "in both" figure on the cards.
+  Santim get totalInAccounts =>
+      accounts.fold<int>(0, (sum, a) => sum + balanceFor(a.id));
+
+  List<AccountMovement> movementsFor(String accountId) {
+    final a = accountById(accountId);
+    if (a == null) return const [];
+    return accountMovements(
+      account: a,
+      payments: payments,
+      expenses: expenses,
+      transfers: transfers,
+      reconciliations: checks,
+      accountName: accountName,
+      describePayment: (p) {
+        final u = unit(p.unitId);
+        final tenant = activeLeaseFor(p.unitId)?.tenantName;
+        final who = [if (u != null) u.label, if (tenant != null) tenant].join(' ');
+        return '${p.isReversal ? 'Reversed payment' : 'Rent'}${who.isEmpty ? '' : ' · $who'}';
+      },
+      since: _since,
+    );
+  }
+
+  /// The most recent bank check on an account, or null.
+  Reconciliation? lastCheckFor(String accountId) {
+    Reconciliation? latest;
+    for (final c in checks.where((c) => c.accountId == accountId)) {
+      if (latest == null || c.checkedOn.isAfter(latest.checkedOn)) latest = c;
+    }
+    return latest;
+  }
+
+  Santim monthInFor(String accountId) {
+    final a = accountById(accountId);
+    if (a == null) return 0;
+    return monthIn(
+      account: a,
+      payments: payments,
+      transfers: transfers,
+      year: today.year,
+      month: today.month,
+    );
+  }
+
+  Santim monthOutFor(String accountId) {
+    final a = accountById(accountId);
+    if (a == null) return 0;
+    return monthOut(
+      account: a,
+      expenses: expenses,
+      payments: payments,
+      transfers: transfers,
+      year: today.year,
+      month: today.month,
+    );
+  }
+
+  void _requireAccount(String id) {
+    if (accountById(id) == null) {
+      throw ArgumentError('Choose which account this money moved through.');
+    }
+  }
+
+  /// Creates or edits an account. Owners only — it is configuration, and the
+  /// opening balance is part of the opening position.
+  Future<void> saveAccount(Account account, {required bool isNew}) {
+    _require(role.canManage);
+    final problem = account.problem;
+    if (problem != null) throw ArgumentError(problem);
+    if (isNew && building?.goLiveDate == null) {
+      throw ArgumentError('Set the building\'s start date first — an opening balance needs a day to be true on.');
+    }
+    if (isNew && accountById(account.id) != null) {
+      throw ArgumentError('There is already an account with that name.');
+    }
+    return repo.saveAccount(
+      account,
+      summary: isNew
+          ? 'added ${account.type.label.toLowerCase()} account ${account.subtitle}, '
+              'opening balance ${Money.format(account.openingBalance)}'
+          : 'changed account ${account.subtitle}'
+              '${account.earmarks.isEmpty ? '' : ', ${account.earmarks.length} set aside'}',
+    );
+  }
+
+  /// Moves money between two of the building's own accounts.
+  Future<void> recordTransfer({
+    required String fromAccountId,
+    required String toAccountId,
+    required Santim amount,
+    required String reason,
+    required DateTime movedOn,
+  }) {
+    _require(role.canWrite);
+    _requireOpen(movedOn, 'a transfer');
+    _requireAccount(fromAccountId);
+    _requireAccount(toAccountId);
+    final t = Transfer(
+      id: repo.newId(),
+      fromAccountId: fromAccountId,
+      toAccountId: toAccountId,
+      amount: amount,
+      reason: reason.trim(),
+      movedOn: movedOn,
+      recordedBy: repo.currentUid,
+      recordedByName: repo.currentName,
+      recordedAt: today,
+    );
+    final problem = t.problem;
+    if (problem != null) throw ArgumentError(problem);
+    return repo.recordTransfer(
+      t,
+      summary: 'moved ${Money.format(amount)} from ${accountName(fromAccountId)} '
+          'to ${accountName(toAccountId)} — "${t.reason}"',
+    );
+  }
+
+  /// Records what the bank statement said, and the gap against the ledger.
+  /// Never moves money.
+  Future<void> recordReconciliation({
+    required String accountId,
+    required Santim bankSays,
+    required DateTime checkedOn,
+    String note = '',
+  }) {
+    _require(role.canWrite);
+    _requireAccount(accountId);
+    final ledgerSaid = balanceFor(accountId, asOf: checkedOn);
+    final check = Reconciliation(
+      id: repo.newId(),
+      accountId: accountId,
+      bankSays: bankSays,
+      ledgerSaid: ledgerSaid,
+      checkedOn: checkedOn,
+      note: note.trim(),
+      checkedBy: repo.currentUid,
+      checkedByName: repo.currentName,
+      checkedAt: today,
+    );
+    return repo.recordReconciliation(
+      check,
+      summary: 'checked ${accountName(accountId)} against the bank: statement '
+          '${Money.format(bankSays)}, ledger ${Money.format(ledgerSaid)}, '
+          '${check.matches ? 'no gap' : 'gap ${Money.signed(check.gap)}'}'
+          '${check.note.isEmpty ? '' : ' — "${check.note}"'}',
+    );
+  }
 
   // ── Shareholders ────────────────────────────────────────────────────────
 

@@ -7,6 +7,7 @@ import '../domain/ethiopian_calendar.dart';
 import '../domain/reports.dart';
 import '../models/expense.dart';
 import '../models/money.dart';
+import '../models/account.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/grimoire_widgets.dart';
@@ -141,7 +142,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 child: const T('PAYMENTS'),
               ),
               FilledButton(
-                onPressed: () => export('Expenses', expensesCsv(s.expenses, m.year, m.month)),
+                onPressed: () => export('Expenses', expensesCsv(s.expenses, m.year, m.month,
+                    accountNames: {for (final a in s.accounts) a.id: a.subtitle.isEmpty ? a.type.label : '${a.type.label} · ${a.subtitle}'})),
                 child: const T('EXPENSES'),
               ),
             ]),

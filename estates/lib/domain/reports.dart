@@ -1,3 +1,4 @@
+import 'accounts.dart';
 import '../models/expense.dart';
 import '../models/money.dart';
 import '../models/payment.dart';
@@ -147,7 +148,15 @@ String paymentsCsv(List<Payment> payments, Map<String, String> unitLabels, int y
           ]),
     );
 
-String expensesCsv(List<Expense> expenses, int year, int month) => _csv(
+/// [accountNames] maps an accountId to the words a reader understands; the
+/// raw id would mean nothing in a spreadsheet.
+String expensesCsv(
+  List<Expense> expenses,
+  int year,
+  int month, {
+  Map<String, String> accountNames = const {},
+}) =>
+    _csv(
       ['spent', 'title', 'category', 'amount', 'input_vat', 'floor', 'paid_from', 'status', 'entered_by', 'decided_by'],
       expenses.where((e) => _inMonth(e.spentOn, year, month)).map((e) => [
             _d(e.spentOn),
@@ -156,9 +165,24 @@ String expensesCsv(List<Expense> expenses, int year, int month) => _csv(
             _n(e.amount),
             _n(e.inputVat),
             e.floor ?? '',
-            e.paidFrom,
+            accountNames[e.accountId] ?? e.accountId,
             e.status.name,
             e.createdByName,
             e.decidedByName ?? '',
+          ]),
+    );
+
+/// One account's statement: every movement with its running balance, the way
+/// the Movements table shows it. Lets an owner hand the bank a like-for-like
+/// list when a gap has to be chased down.
+String accountStatementCsv(List<AccountMovement> movements) => _csv(
+      ['when', 'what', 'note', 'in', 'out', 'balance'],
+      movements.map((m) => [
+            _d(m.at),
+            m.what,
+            m.note,
+            m.inAmount == 0 ? '' : _n(m.inAmount),
+            m.outAmount == 0 ? '' : _n(m.outAmount),
+            _n(m.balanceAfter),
           ]),
     );

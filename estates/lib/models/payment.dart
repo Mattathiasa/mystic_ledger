@@ -22,6 +22,9 @@ class Payment {
   final String id;
   final String unitId;
 
+  /// Which of the building's accounts the money landed in.
+  final String accountId;
+
   /// invoiceId → amount applied to it. Sums to [amount].
   final Map<String, Santim> allocations;
   final Santim amount;
@@ -37,6 +40,7 @@ class Payment {
   const Payment({
     required this.id,
     required this.unitId,
+    required this.accountId,
     required this.allocations,
     required this.amount,
     required this.method,
@@ -56,6 +60,7 @@ class Payment {
 
   Map<String, Object?> toMap() => {
         'unitId': unitId,
+        'accountId': accountId,
         'allocations': allocations,
         'amount': amount,
         'method': method.name,
@@ -71,6 +76,7 @@ class Payment {
   factory Payment.fromMap(String id, Map<String, Object?> m) => Payment(
         id: id,
         unitId: readString(m['unitId']),
+        accountId: readString(m['accountId']),
         allocations: ((m['allocations'] as Map?) ?? const {})
             .map((k, v) => MapEntry(k as String, readInt(v))),
         amount: readInt(m['amount']),

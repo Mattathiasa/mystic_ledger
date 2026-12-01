@@ -6,6 +6,7 @@ import '../domain/ethiopian_calendar.dart';
 import '../domain/shares.dart';
 import '../domain/tax_rules.dart';
 import '../domain/unit_plan.dart';
+import '../models/account.dart';
 import '../models/building.dart';
 import '../models/money.dart';
 import '../models/unit.dart';
@@ -41,6 +42,8 @@ class AdminScreen extends StatelessWidget {
           _BuildingSection(key: ValueKey('b${b.name}${b.city}${b.vatRegistered}${b.approvalThreshold}'), building: b, canEdit: canEdit),
           _BooksSection(state: s, canEdit: canEdit),
         ]),
+        const SizedBox(height: 20),
+        _AccountsSection(state: s, canEdit: canEdit),
         const SizedBox(height: 20),
         _SharesSection(key: ValueKey(b.shares.map((x) => '${x.uid}:${x.bps}').join('|')), state: s, canEdit: canEdit),
         const SizedBox(height: 20),
@@ -218,6 +221,261 @@ class _BuildingSectionState extends State<_BuildingSection> {
       ]),
     );
   }
+}
+
+// ── Bank accounts ───────────────────────────────────────────────────────────
+
+/// Admin section 3: the bank accounts and cash boxes, with what each held on
+/// the go-live date and anything the owners have set aside inside it.
+class _AccountsSection extends StatelessWidget {
+  const _AccountsSection({required this.state, required this.canEdit});
+
+  final EstatesState state;
+  final bool canEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final accounts = state.accounts;
+    return Slip(
+      color: Grimoire.slip,
+      padding: const EdgeInsets.all(24),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _sectionTitle(
+          'Bank Accounts',
+          accounts.isEmpty ? 'Nothing yet' : '${accounts.length} accounts and cash boxes',
+        ),
+        if (state.building?.goLiveDate == null)
+          const T('Set the start date under Building & Company first — an opening '
+              'balance needs a day to be true on.')
+        else if (accounts.isEmpty)
+          const T('Add the current account, the savings account and any cash box, '
+              'with what each held on the start date.'),
+        for (final a in accounts) ...[
+          _AccountAdminRow(account: a, state: state, canEdit: canEdit),
+          const SizedBox(height: 6),
+        ],
+        const SizedBox(height: 4),
+        const T('Never the full account number. The last 4 digits are enough to tell them apart.'),
+        if (canEdit && state.building?.goLiveDate != null) ...[
+          const SizedBox(height: 10),
+          TextButton(
+            onPressed: () => showAccountForm(context, state),
+            child: const T('+ ADD ACCOUNT OR CASH BOX'),
+          ),
+        ],
+      ]),
+    );
+  }
+}
+
+class _AccountAdminRow extends StatelessWidget {
+  const _AccountAdminRow({required this.account, required this.state, required this.canEdit});
+
+  final Account account;
+  final EstatesState state;
+  final bool canEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = account;
+    return LedgerRow(
+      onTap: canEdit ? () => showAccountForm(context, state, existing: a) : null,
+      child: Row(children: [
+        SizedBox(width: 92, child: Text(tr(a.type.label), style: Grimoire.figure(13))),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(a.bankName.isEmpty ? '—' : a.bankName, style: Grimoire.figure(13)),
+            if (a.purpose.isNotEmpty) Text(a.purpose, style: Grimoire.label(size: 9)),
+          ]),
+        ),
+        SizedBox(
+          width: 70,
+          child: Text(a.last4.isEmpty ? '—' : '••••${a.last4}', style: Grimoire.figure(12)),
+        ),
+        SizedBox(
+          width: 110,
+          child: Text(
+            Money.format(a.openingBalance),
+            textAlign: TextAlign.right,
+            style: Grimoire.figure(13),
+          ),
+        ),
+        if (a.earmarks.isNotEmpty) ...[
+          const SizedBox(width: 8),
+          Stamp(
+            '${a.earmarks.length} ${tr('SET ASIDE')}',
+            background: Grimoire.slipHighest,
+            foreground: Grimoire.inkSoft,
+          ),
+        ],
+      ]),
+    );
+  }
+}
+
+/// Add or edit one account, including its set-aside amounts.
+Future<void> showAccountForm(BuildContext context, EstatesState state, {Account? existing}) async {
+  final bank = TextEditingController(text: existing?.bankName ?? '');
+  final last4 = TextEditingController(text: existing?.last4 ?? '');
+  final purpose = TextEditingController(text: existing?.purpose ?? '');
+  final opening = TextEditingController(
+    text: existing == null || existing.openingBalance == 0 ? '' : Money.format(existing.openingBalance),
+  );
+  var type = existing?.type ?? AccountType.current;
+  final earmarks = [...?existing?.earmarks];
+
+  final saved = await showDialog<bool>(
+    context: context,
+    builder: (c) => StatefulBuilder(
+      builder: (c, setLocal) => AlertDialog(
+        backgroundColor: Grimoire.parchment,
+        title: Text(
+          existing == null ? tr('Add an account') : tr('Edit account'),
+          style: Grimoire.display(20),
+        ),
+        content: SizedBox(
+          width: 420,
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              DropdownButtonFormField<AccountType>(
+                initialValue: type,
+                decoration: InputDecoration(labelText: tr('TYPE')),
+                items: [
+                  for (final t in AccountType.values)
+                    DropdownMenuItem(value: t, child: Text(tr(t.label), style: Grimoire.figure(14))),
+                ],
+                onChanged: (v) => setLocal(() => type = v ?? type),
+              ),
+              const SizedBox(height: 10),
+              if (type.isBank) ...[
+                TextField(
+                  controller: bank,
+                  decoration: InputDecoration(labelText: tr('BANK & BRANCH')),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: last4,
+                  keyboardType: TextInputType.number,
+                  maxLength: 4,
+                  decoration: InputDecoration(
+                    labelText: tr('LAST 4'),
+                    helperText: tr('Never the full account number'),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 10),
+              TextField(
+                controller: opening,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: tr('BALANCE ON GO-LIVE')),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: purpose,
+                decoration: InputDecoration(labelText: tr('WHAT IS IT FOR')),
+              ),
+              const SizedBox(height: 16),
+              Text(tr('SET ASIDE FOR'), style: Grimoire.label(size: 9)),
+              const SizedBox(height: 4),
+              const T('A note to the owners, not a lock — it never moves money.'),
+              for (var i = 0; i < earmarks.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Row(children: [
+                    Expanded(
+                      child: Text(earmarks[i].label, style: Grimoire.figure(13)),
+                    ),
+                    Text(Money.format(earmarks[i].amount), style: Grimoire.figure(13)),
+                    IconButton(
+                      tooltip: tr('Remove'),
+                      icon: const Icon(Icons.close, size: 18),
+                      onPressed: () => setLocal(() => earmarks.removeAt(i)),
+                    ),
+                  ]),
+                ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: () async {
+                    final added = await _askEarmark(c);
+                    if (added != null) setLocal(() => earmarks.add(added));
+                  },
+                  child: const T('+ SET ASIDE AN AMOUNT'),
+                ),
+              ),
+            ]),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const T('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const T('SAVE')),
+        ],
+      ),
+    ),
+  );
+
+  final bankText = bank.text.trim();
+  final last4Text = last4.text.trim();
+  final purposeText = purpose.text.trim();
+  final openingText = opening.text.trim();
+  bank.dispose();
+  last4.dispose();
+  purpose.dispose();
+  opening.dispose();
+  if (saved != true) return;
+
+  final openingBalance = openingText.isEmpty ? 0 : Money.parse(openingText);
+  if (openingBalance == null) {
+    if (context.mounted) showResult(context, 'The opening balance must be an amount.');
+    return;
+  }
+
+  final account = Account(
+    id: existing?.id ?? state.repo.newId(),
+    type: type,
+    bankName: type.isBank ? bankText : '',
+    last4: type.isBank ? last4Text : '',
+    openingBalance: openingBalance,
+    purpose: purposeText,
+    earmarks: earmarks,
+  );
+  try {
+    await state.saveAccount(account, isNew: existing == null);
+    if (context.mounted) showResult(context, existing == null ? 'Account added' : 'Account saved');
+  } catch (e) {
+    if (context.mounted) showResult(context, e is ArgumentError ? '${e.message}' : '$e');
+  }
+}
+
+Future<Earmark?> _askEarmark(BuildContext context) async {
+  final label = TextEditingController();
+  final amount = TextEditingController();
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      backgroundColor: Grimoire.parchment,
+      title: Text(tr('Set aside an amount'), style: Grimoire.display(18)),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: label, decoration: InputDecoration(labelText: tr('WHAT FOR'))),
+        const SizedBox(height: 10),
+        TextField(
+          controller: amount,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(labelText: tr('AMOUNT')),
+        ),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const T('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: const T('ADD')),
+      ],
+    ),
+  );
+  final labelText = label.text.trim();
+  final value = Money.parse(amount.text);
+  label.dispose();
+  amount.dispose();
+  if (ok != true || labelText.isEmpty || value == null) return null;
+  return Earmark(label: labelText, amount: value);
 }
 
 // ── Shareholders ────────────────────────────────────────────────────────────

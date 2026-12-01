@@ -42,7 +42,10 @@ class Expense {
   /// 0 otherwise.
   final Santim inputVat;
   final int? floor;
-  final String paidFrom;
+
+  /// Which of the building's accounts paid for this. Replaces the old
+  /// free-text "Bank account" / "Cash box" label.
+  final String accountId;
   final DateTime spentOn;
   final ExpenseStatus status;
   final String createdBy;
@@ -59,7 +62,7 @@ class Expense {
     required this.amount,
     this.inputVat = 0,
     this.floor,
-    this.paidFrom = '',
+    required this.accountId,
     required this.spentOn,
     required this.status,
     required this.createdBy,
@@ -83,7 +86,7 @@ class Expense {
         amount: amount,
         inputVat: inputVat,
         floor: floor,
-        paidFrom: paidFrom,
+        accountId: accountId,
         spentOn: spentOn,
         status: approve ? ExpenseStatus.approved : ExpenseStatus.rejected,
         createdBy: createdBy,
@@ -100,7 +103,7 @@ class Expense {
         'amount': amount,
         'inputVat': inputVat,
         'floor': floor,
-        'paidFrom': paidFrom,
+        'accountId': accountId,
         'spentOn': spentOn,
         'status': status.name,
         'createdBy': createdBy,
@@ -118,7 +121,7 @@ class Expense {
         amount: readInt(m['amount']),
         inputVat: readInt(m['inputVat']),
         floor: m['floor'] == null ? null : readInt(m['floor']),
-        paidFrom: readString(m['paidFrom']),
+        accountId: readString(m['accountId']),
         spentOn: readDate(m['spentOn']),
         status: readEnum(ExpenseStatus.values, m['status'], ExpenseStatus.pending),
         createdBy: readString(m['createdBy']),

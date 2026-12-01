@@ -7,6 +7,7 @@ import '../models/money.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/grimoire_widgets.dart';
+import '../widgets/account_picker.dart';
 
 class ExpensesScreen extends StatelessWidget {
   const ExpensesScreen({super.key});
@@ -171,6 +172,7 @@ class _ExpenseRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rejected = expense.status == ExpenseStatus.rejected;
+    final account = context.read<EstatesState>().accountName(expense.accountId);
     return LedgerRow(
       child: Row(children: [
         Container(
@@ -198,7 +200,7 @@ class _ExpenseRow extends StatelessWidget {
         ),
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text('−${Money.format(expense.amount)}', style: Grimoire.figure(14, color: rejected ? Grimoire.inkSoft : Grimoire.oxblood)),
-          Text(expense.paidFrom.toUpperCase(), style: Grimoire.label(size: 9, weight: FontWeight.w500)),
+          Text(account.toUpperCase(), style: Grimoire.label(size: 9, weight: FontWeight.w500)),
         ]),
       ]),
     );
@@ -229,7 +231,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
   final _amount = TextEditingController();
   final _title = TextEditingController();
   ExpenseCategory _category = ExpenseCategory.repairs;
-  String _paidFrom = 'Bank account';
+  String? _accountId;
   bool _vatInvoice = false;
   int? _floor;
   bool _saving = false;
@@ -296,15 +298,11 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: DropdownButtonFormField<String>(
-                  initialValue: _paidFrom,
-                  decoration: InputDecoration(labelText: tr('PAID FROM')),
-                  items: const [
-                    DropdownMenuItem(value: 'Bank account', child: T('Bank account')),
-                    DropdownMenuItem(value: 'Cash box', child: T('Cash box')),
-                    DropdownMenuItem(value: 'Telebirr', child: T('Telebirr')),
-                  ],
-                  onChanged: (v) => setState(() => _paidFrom = v ?? _paidFrom),
+                child: AccountPicker(
+                  accounts: s.accounts,
+                  value: _accountId ?? s.accounts.firstOrNull?.id,
+                  label: 'PAID FROM',
+                  onChanged: (v) => setState(() => _accountId = v),
                 ),
               ),
             ]),
@@ -364,7 +362,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
         category: _category,
         amount: amount,
         hasVatInvoice: _vatInvoice,
-        paidFrom: _paidFrom,
+        accountId: _accountId ?? s.accounts.firstOrNull?.id ?? '',
         spentOn: DateTime.now(),
         floor: _floor,
       );

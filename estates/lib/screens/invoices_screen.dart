@@ -11,6 +11,7 @@ import '../models/payment.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/grimoire_widgets.dart';
+import '../widgets/account_picker.dart';
 
 class InvoicesScreen extends StatefulWidget {
   const InvoicesScreen({super.key});
@@ -186,6 +187,7 @@ class RecordPaymentSheetState extends State<RecordPaymentSheet> {
   final reference = TextEditingController();
   PaymentMethod method = PaymentMethod.bank;
   DateTime receivedOn = DateTime.now();
+  String? _accountId;
   bool _saving = false;
   String? _error;
 
@@ -328,6 +330,15 @@ class RecordPaymentSheetState extends State<RecordPaymentSheet> {
                 ),
             ]),
             const SizedBox(height: 14),
+            // Where the money landed. Required: a balance nobody can tie to
+            // an account cannot be checked against a statement.
+            AccountPicker(
+              accounts: s.accounts,
+              value: _accountId ?? s.accounts.firstOrNull?.id,
+              label: 'INTO WHICH ACCOUNT',
+              onChanged: (v) => setState(() => _accountId = v),
+            ),
+            const SizedBox(height: 14),
             TextField(
               controller: reference,
               decoration: InputDecoration(labelText: tr('BANK / TELEBIRR REFERENCE'), hintText: tr('e.g. FT26334XXXX')),
@@ -412,6 +423,11 @@ class RecordPaymentSheetState extends State<RecordPaymentSheet> {
       setState(() => _error = 'Enter the amount received.');
       return;
     }
+    final account = _accountId ?? s.accounts.firstOrNull?.id;
+    if (account == null) {
+      setState(() => _error = 'There are no accounts yet. An owner adds them in Admin.');
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
@@ -423,6 +439,7 @@ class RecordPaymentSheetState extends State<RecordPaymentSheet> {
         method: method,
         reference: reference.text,
         receivedOn: receivedOn,
+        accountId: account,
       );
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);

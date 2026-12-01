@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mystic_ledger_estates/data/demo_repository.dart';
+import 'package:mystic_ledger_estates/models/account.dart';
 import 'package:mystic_ledger_estates/models/building.dart';
 import 'package:mystic_ledger_estates/models/expense.dart';
 import 'package:mystic_ledger_estates/models/money.dart';
@@ -36,6 +37,7 @@ void main() {
       amount: s.owingFor(target.invoice.unitId).fold<int>(0, (t, v) => t + v.balance),
       method: PaymentMethod.cash,
       reference: '',
+      accountId: 'current',
       receivedOn: today,
     );
     await _settle();
@@ -52,6 +54,7 @@ void main() {
         amount: s.owingFor(target.invoice.unitId).fold<int>(0, (t, v) => t + v.balance) + 100,
         method: PaymentMethod.cash,
         reference: '',
+        accountId: 'current',
         receivedOn: today,
       ),
       throwsArgumentError,
@@ -68,7 +71,7 @@ void main() {
         category: ExpenseCategory.other,
         amount: Money.birr(10),
         hasVatInvoice: false,
-        paidFrom: 'Cash box',
+        accountId: 'cashbox',
         spentOn: today,
       ),
       throwsStateError,
@@ -83,7 +86,7 @@ void main() {
       category: ExpenseCategory.repairs,
       amount: Money.birr(50000),
       hasVatInvoice: true,
-      paidFrom: 'Bank account',
+      accountId: 'current',
       spentOn: today,
     );
     await _settle();
@@ -288,5 +291,150 @@ void main() {
       () => s.setShares([Share(uid: fin.uid, bps: 10000)]),
       throwsA(isA<StateError>()),
     );
+  });
+
+
+  // ── Step 4: accounts, transfers and bank checks ───────────────────────────
+
+  test('the sample building has accounts and a balance built from movements', () async {
+    final s = await load();
+    expect(s.accounts, isNotEmpty);
+    final current = s.accountById('current')!;
+    // Opening balance plus the seeded movements.
+    expect(s.balanceFor('current'), isNot(0));
+    expect(s.totalInAccounts, s.accounts.fold<int>(0, (t, a) => t + s.balanceFor(a.id)));
+    expect(current.last4, hasLength(4));
+  });
+
+  test('moving money leaves one account and arrives in the other', () async {
+    final s = await load();
+    final before = (s.balanceFor('current'), s.balanceFor('savings'));
+    await s.recordTransfer(
+      fromAccountId: 'current',
+      toAccountId: 'savings',
+      amount: Money.birr(500000),
+      reason: 'Tax reserve',
+      movedOn: today,
+    );
+    await _settle();
+    expect(s.balanceFor('current'), before.$1 - Money.birr(500000));
+    expect(s.balanceFor('savings'), before.$2 + Money.birr(500000));
+    expect(s.audit.map((a) => a.summary), anyElement(contains('Tax reserve')));
+  });
+
+  test('a transfer to the same account, with no reason, or to nowhere is refused', () async {
+    final s = await load();
+    await expectLater(
+      () => s.recordTransfer(
+          fromAccountId: 'current', toAccountId: 'current', amount: 100, reason: 'x', movedOn: today),
+      throwsArgumentError,
+    );
+    await expectLater(
+      () => s.recordTransfer(
+          fromAccountId: 'current', toAccountId: 'savings', amount: 100, reason: '  ', movedOn: today),
+      throwsArgumentError,
+    );
+    await expectLater(
+      () => s.recordTransfer(
+          fromAccountId: 'current', toAccountId: 'nosuch', amount: 100, reason: 'x', movedOn: today),
+      throwsArgumentError,
+    );
+    expect(s.transfers, isEmpty);
+  });
+
+  test('a bank check records the gap and never moves money', () async {
+    final s = await load();
+    final balance = s.balanceFor('current');
+    await s.recordReconciliation(
+      accountId: 'current',
+      bankSays: balance - Money.birr(2000),
+      checkedOn: today,
+      note: 'Bank fee?',
+    );
+    await _settle();
+    final check = s.lastCheckFor('current')!;
+    expect(check.ledgerSaid, balance);
+    expect(check.gap, -Money.birr(2000));
+    expect(check.matches, isFalse);
+    // The balance is untouched: a check is a record, not a correction.
+    expect(s.balanceFor('current'), balance);
+    expect(s.audit.map((a) => a.summary), anyElement(contains('gap')));
+  });
+
+  test('a matching check reports no gap', () async {
+    final s = await load();
+    await s.recordReconciliation(
+      accountId: 'current',
+      bankSays: s.balanceFor('current'),
+      checkedOn: today,
+    );
+    await _settle();
+    expect(s.lastCheckFor('current')!.matches, isTrue);
+    expect(s.audit.map((a) => a.summary), anyElement(contains('no gap')));
+  });
+
+  test('an expense and a payment must name an account that exists', () async {
+    final s = await load();
+    await expectLater(
+      () => s.addExpense(
+        title: 'Diesel',
+        category: ExpenseCategory.fuel,
+        amount: Money.birr(1000),
+        hasVatInvoice: false,
+        accountId: 'nosuch',
+        spentOn: today,
+      ),
+      throwsArgumentError,
+    );
+    final unitId = s.owing.first.invoice.unitId;
+    await expectLater(
+      () => s.recordPayment(
+        unitId: unitId,
+        amount: 100,
+        method: PaymentMethod.cash,
+        reference: '',
+        accountId: '',
+        receivedOn: today,
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('only an owner configures an account, and last4 is four digits', () async {
+    final s = await load();
+    const ok = Account(id: 'extra', type: AccountType.current, bankName: '[Bank]', last4: '4321');
+    await expectLater(() => s.saveAccount(ok.copyWith(last4: '12345'), isNew: true), throwsArgumentError);
+
+    final fin = s.members.firstWhere((m) => m.role == MemberRole.finance);
+    s.actAs(fin.uid);
+    await _settle();
+    await expectLater(() => s.saveAccount(ok, isNew: true), throwsA(isA<StateError>()));
+  });
+
+  test('a new account needs the building start date first', () async {
+    final s = await load();
+    expect(s.building!.goLiveDate, isNull);
+    await expectLater(
+      () => s.saveAccount(
+        const Account(id: 'x', type: AccountType.cash, purpose: 'Petty cash'),
+        isNew: true,
+      ),
+      throwsArgumentError,
+    );
+
+    await s.updateBuildingDetails(
+      name: s.building!.name,
+      city: s.building!.city,
+      vatRegistered: s.building!.vatRegistered,
+      approvalThreshold: s.building!.approvalThreshold,
+      goLiveDate: DateTime(2026, 7, 8),
+    );
+    await _settle();
+    await s.saveAccount(
+      const Account(id: 'x', type: AccountType.cash, purpose: 'Petty cash'),
+      isNew: true,
+    );
+    await _settle();
+    expect(s.accountById('x'), isNotNull);
   });
 }

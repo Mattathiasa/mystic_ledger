@@ -1,4 +1,5 @@
 import '../domain/tax_rules.dart';
+import '../models/account.dart';
 import '../models/audit_entry.dart';
 import '../models/building.dart';
 import '../models/deadline.dart';
@@ -9,6 +10,8 @@ import '../models/lease.dart';
 import '../models/member.dart';
 import '../models/money.dart';
 import '../models/payment.dart';
+import '../models/reconciliation.dart';
+import '../models/transfer.dart';
 import '../models/unit.dart';
 
 /// Everything the screens may read or write, for ONE building.
@@ -86,6 +89,24 @@ abstract class EstatesRepository {
   Future<void> setClosedThrough(DateTime? lastDay, {required String summary});
 
   // ── Units and leases (owner/finance) ────────────────────────────────────
+
+  // ── Accounts, transfers and bank checks ─────────────────────────────────
+
+  Stream<List<Account>> watchAccounts();
+
+  Stream<List<Transfer>> watchTransfers();
+
+  Stream<List<Reconciliation>> watchReconciliations();
+
+  /// Creates or edits an account. Configuration, so owners only.
+  Future<void> saveAccount(Account account, {required String summary});
+
+  /// Moves money between two of the building's accounts. Write-once.
+  Future<void> recordTransfer(Transfer transfer, {required String summary});
+
+  /// Records that somebody checked an account against the real statement.
+  /// Write-once, and it never moves money.
+  Future<void> recordReconciliation(Reconciliation check, {required String summary});
 
   Future<void> saveUnit(Unit unit, {required String summary});
 

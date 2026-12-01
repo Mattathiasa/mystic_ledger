@@ -46,6 +46,7 @@ final _flatLease = Lease(
 Payment _pay(String id, String invoiceId, Santim amt, {String? reverses}) => Payment(
       id: id,
       unitId: '3-02',
+      accountId: 'current',
       allocations: {invoiceId: amt},
       amount: amt,
       method: PaymentMethod.bank,
@@ -164,6 +165,7 @@ void main() {
           id: 'e1',
           title: 'Diesel',
           category: ExpenseCategory.fuel,
+          accountId: 'current',
           amount: Money.birr(18500),
           spentOn: DateTime(2026, 12, 2),
           status: ExpenseStatus.approved,
@@ -175,6 +177,7 @@ void main() {
           id: 'e2',
           title: 'Pump',
           category: ExpenseCategory.repairs,
+          accountId: 'current',
           amount: Money.birr(46000),
           spentOn: DateTime(2026, 12, 2),
           status: ExpenseStatus.pending,

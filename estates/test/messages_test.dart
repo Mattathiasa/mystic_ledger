@@ -66,6 +66,7 @@ void main() {
     final p = Payment(
       id: 'abc123',
       unitId: 'u',
+      accountId: 'current',
       allocations: {'a': Money.birr(95450), 'b': Money.birr(4550)},
       amount: Money.birr(100000),
       method: PaymentMethod.bank,

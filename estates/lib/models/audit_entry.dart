@@ -1,6 +1,21 @@
 import 'firestore_codec.dart';
 
-enum AuditKind { payment, reversal, expense, approval, invoice, member, setting, lease }
+/// Every kind of entry the scroll can hold.
+///
+/// `firestore.rules` keeps the same list as a whitelist on `audit/{id}`, so
+/// adding a value here means adding it there too or the write is refused.
+enum AuditKind {
+  payment,
+  reversal,
+  expense,
+  approval,
+  invoice,
+  member,
+  setting,
+  lease,
+  transfer,
+  reconciliation,
+}
 
 /// One line of the write-once audit scroll.
 ///

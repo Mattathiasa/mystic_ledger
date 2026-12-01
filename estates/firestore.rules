@@ -152,6 +152,64 @@ service cloud.firestore {
         allow delete: if isOwner() && uid != request.auth.uid;
       }
 
+      // ── Accounts: the owners' configuration ──────────────────────────────
+      //
+      // Where the building's money sits. Created and edited by owners only:
+      // the opening balance is part of the opening position, not something
+      // finance adjusts. Never deleted — a closed account still has history
+      // hanging off it.
+      function accountPath(id) { return /databases/$(database)/documents/buildings/$(b)/accounts/$(id); }
+      function accountExists(id) { return id is string && id.size() > 0 && exists(accountPath(id)); }
+
+      match /accounts/{id} {
+        allow read: if isMember();
+        allow create, update: if isOwner()
+          && data().type in ['current', 'savings', 'cash']
+          // The LAST FOUR DIGITS ONLY, or empty for a cash box. A shared
+          // ledger is no place to keep a full account number.
+          && data().last4 is string && (data().last4 == '' || data().last4.matches('^[0-9]{4}$'))
+          && data().openingBalance is int
+          && optString('bankName', 120) && optString('purpose', 300)
+          && data().earmarks is list && data().earmarks.size() <= 20;
+        allow delete: if false;
+      }
+
+      // ── Transfers between the building's own accounts: write-once ────────
+      match /transfers/{id} {
+        allow read: if isMember();
+        allow create: if canWrite()
+          && isAmount(data().amount)
+          && isShortString(data().reason)
+          && data().fromAccountId != data().toAccountId
+          && accountExists(data().fromAccountId)
+          && accountExists(data().toAccountId)
+          && data().movedOn is timestamp
+          && data().movedOn > closedThrough()
+          && data().recordedBy == request.auth.uid
+          && data().recordedAt == request.time
+          && existsAfter(auditPath('transfer_' + id));
+        // Write-once, like payments: move the money back instead of editing.
+        allow update, delete: if false;
+      }
+
+      // ── Bank checks: "the statement said X on day D" ─────────────────────
+      //
+      // Records a comparison and nothing else — it never moves money, so
+      // there is no amount to validate as positive. A balance can legally be
+      // zero or negative (an overdraft), hence plain ints.
+      match /reconciliations/{id} {
+        allow read: if isMember();
+        allow create: if canWrite()
+          && accountExists(data().accountId)
+          && data().bankSays is int && data().ledgerSaid is int
+          && data().checkedOn is timestamp
+          && data().checkedBy == request.auth.uid
+          && data().checkedAt == request.time
+          && optString('note', 500)
+          && existsAfter(auditPath('check_' + id));
+        allow update, delete: if false;
+      }
+
       // ── Units and leases: editable by finance/owner, never deleted ───────
       match /units/{id} {
         allow read: if isMember();
@@ -215,6 +273,9 @@ service cloud.firestore {
           && (data().amount > 0 || isShortString(data().reversesPaymentId))
           && data().allocations is map
           && data().method in ['bank', 'telebirr', 'cash', 'cheque']
+          // Money has to land somewhere nameable, or no balance can ever be
+          // checked against a statement.
+          && accountExists(data().accountId)
           && data().receivedOn is timestamp
           && data().receivedOn > closedThrough()
           && data().recordedBy == request.auth.uid
@@ -231,6 +292,7 @@ service cloud.firestore {
           && isAmount(data().amount)
           && data().inputVat is int && data().inputVat >= 0 && data().inputVat < data().amount
           && isShortString(data().title)
+          && accountExists(data().accountId)
           && data().spentOn is timestamp
           && data().spentOn > closedThrough()
           && data().createdBy == request.auth.uid
@@ -277,7 +339,8 @@ service cloud.firestore {
           )
           && data().actorUid == request.auth.uid
           && data().at == request.time
-          && data().kind in ['payment', 'reversal', 'expense', 'approval', 'invoice', 'member', 'setting', 'lease']
+          && data().kind in ['payment', 'reversal', 'expense', 'approval', 'invoice',
+                             'member', 'setting', 'lease', 'transfer', 'reconciliation']
           && isShortString(data().summary);
         allow update, delete: if false;
       }
