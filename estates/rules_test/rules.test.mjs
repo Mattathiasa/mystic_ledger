@@ -227,6 +227,45 @@ describe('closed months', () => {
   });
 });
 
+const unit = (extra = {}) => ({
+  floor: 0, label: 'G-01', type: 'office', use: 'commercial',
+  description: 'Office', sizeSqm: 120, defaultRent: 9500000, chargesVat: true, ...extra,
+});
+
+describe('units', () => {
+  it('finance may add a unit whose id is its label', async () => {
+    await assertSucceeds(setDoc(doc(as('fin'), path('units', 'G-01')), unit()));
+  });
+
+  it('refuses a unit whose label does not match its id', async () => {
+    await assertFails(setDoc(doc(as('fin'), path('units', 'G-01')), unit({ label: 'G-02' })));
+  });
+
+  it('accepts the basement but nothing below it', async () => {
+    const db = as('fin');
+    await assertSucceeds(setDoc(doc(db, path('units', 'P1')), unit({
+      floor: -1, label: 'P1', type: 'parking', sizeSqm: 0, defaultRent: 0,
+    })));
+    await assertFails(setDoc(doc(db, path('units', 'P2')), unit({
+      floor: -2, label: 'P2', type: 'parking',
+    })));
+  });
+
+  it('refuses an unknown unit type and a negative size or rent', async () => {
+    const db = as('fin');
+    await assertFails(setDoc(doc(db, path('units', 'G-02')), unit({ label: 'G-02', type: 'rooftop-bar' })));
+    await assertFails(setDoc(doc(db, path('units', 'G-03')), unit({ label: 'G-03', sizeSqm: -1 })));
+    await assertFails(setDoc(doc(db, path('units', 'G-04')), unit({ label: 'G-04', defaultRent: -1 })));
+  });
+
+  it('a stakeholder cannot add units, and nobody deletes them', async () => {
+    await assertFails(setDoc(doc(as('stake'), path('units', 'G-05')), unit({ label: 'G-05' })));
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), path('units', 'G-06')), unit({ label: 'G-06' })));
+    await assertFails(deleteDoc(doc(as('owner'), path('units', 'G-06'))));
+  });
+});
+
 describe('building settings: tax numbers and the go-live date', () => {
   it('accepts a 10-digit TIN and VAT number, refuses anything else', async () => {
     const db = as('owner');

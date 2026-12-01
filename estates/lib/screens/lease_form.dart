@@ -8,6 +8,7 @@ import '../models/unit.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/grimoire_widgets.dart';
+import '../widgets/unit_type_picker.dart';
 
 /// New lease for a vacant unit, or edits to an existing one.
 Future<void> showLeaseForm(BuildContext context, {required Unit unit, Lease? lease}) => showModalBottomSheet<void>(
@@ -223,7 +224,7 @@ Future<bool> confirmEndLease(BuildContext context, Lease lease) async {
 Future<void> showAddUnitDialog(BuildContext context) async {
   final s = context.read<EstatesState>();
   var floor = 1;
-  var use = UnitUse.residential;
+  var type = UnitType.apartment;
   final ok = await showDialog<bool>(
     context: context,
     builder: (c) => StatefulBuilder(
@@ -241,14 +242,7 @@ Future<void> showAddUnitDialog(BuildContext context) async {
             onChanged: (v) => setLocal(() => floor = v ?? floor),
           ),
           const SizedBox(height: 12),
-          SegmentedButton<UnitUse>(
-            segments: const [
-              ButtonSegment(value: UnitUse.commercial, label: T('Commercial')),
-              ButtonSegment(value: UnitUse.residential, label: T('Home')),
-            ],
-            selected: {use},
-            onSelectionChanged: (v) => setLocal(() => use = v.first),
-          ),
+          UnitTypePicker(value: type, onChanged: (t) => setLocal(() => type = t)),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const T('Cancel')),
@@ -259,7 +253,7 @@ Future<void> showAddUnitDialog(BuildContext context) async {
   );
   if (ok != true) return;
   try {
-    await s.addUnit(floor: floor, use: use);
+    await s.addUnit(floor: floor, type: type);
     if (context.mounted) showResult(context, 'Unit added to ${floor == 0 ? 'the ground floor' : 'floor $floor'}');
   } catch (e) {
     if (context.mounted) showResult(context, '$e');

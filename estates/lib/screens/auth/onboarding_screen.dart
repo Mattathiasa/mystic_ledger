@@ -8,6 +8,7 @@ import '../../models/money.dart';
 import '../../models/unit.dart';
 import '../../theme/estates_theme.dart';
 import '../../widgets/grimoire_widgets.dart';
+import '../../widgets/unit_type_picker.dart';
 
 /// Shown to a signed-in user who is not in any building yet: set one up.
 class OnboardingScreen extends StatelessWidget {
@@ -116,17 +117,17 @@ class _JoinCardState extends State<_JoinCard> {
 }
 
 class _PlanRow {
-  _PlanRow({int from = 1, int to = 1, int units = 4, this.use = UnitUse.residential})
+  _PlanRow({int from = 1, int to = 1, int units = 4, this.type = UnitType.apartment})
       : from = TextEditingController(text: '$from'),
         to = TextEditingController(text: '$to'),
         units = TextEditingController(text: '$units');
   final TextEditingController from, to, units;
-  UnitUse use;
+  UnitType type;
 
   FloorPlan? get plan {
     final f = int.tryParse(from.text.trim()), t = int.tryParse(to.text.trim()), u = int.tryParse(units.text.trim());
     if (f == null || t == null || u == null) return null;
-    return FloorPlan(fromFloor: f, toFloor: t, unitsPerFloor: u, use: use);
+    return FloorPlan(fromFloor: f, toFloor: t, unitsPerFloor: u, type: type);
   }
 
   void dispose() {
@@ -151,8 +152,8 @@ class _SetupWizardState extends State<SetupWizard> {
   final _threshold = TextEditingController(text: '30,000');
   // Starts as the building on the design canvas: 1–3 commercial, 4–10 homes.
   final List<_PlanRow> _rows = [
-    _PlanRow(from: 1, to: 3, units: 4, use: UnitUse.commercial),
-    _PlanRow(from: 4, to: 10, units: 6, use: UnitUse.residential),
+    _PlanRow(from: 1, to: 3, units: 4, type: UnitType.office),
+    _PlanRow(from: 4, to: 10, units: 6, type: UnitType.apartment),
   ];
   bool _vat = true;
   bool _busy = false;
@@ -306,13 +307,13 @@ class _SetupWizardState extends State<SetupWizard> {
         num(r.from, 'FROM'),
         num(r.to, 'TO'),
         num(r.units, 'UNITS'),
-        SegmentedButton<UnitUse>(
-          segments: const [
-            ButtonSegment(value: UnitUse.commercial, label: T('Commercial')),
-            ButtonSegment(value: UnitUse.residential, label: T('Homes')),
-          ],
-          selected: {r.use},
-          onSelectionChanged: (s) => setState(() => r.use = s.first),
+        SizedBox(
+          width: 210,
+          child: UnitTypePicker(
+            value: r.type,
+            label: 'WHAT THESE ARE',
+            onChanged: (t) => setState(() => r.type = t),
+          ),
         ),
         if (_rows.length > 1)
           IconButton(

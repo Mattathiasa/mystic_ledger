@@ -269,6 +269,23 @@ class FirestoreEstatesRepository implements EstatesRepository {
   }
 
   @override
+  Future<void> saveUnits(List<Unit> units, {required String summary}) async {
+    if (units.isEmpty) return;
+    // A Firestore batch holds 500 writes; the preset is 54 units plus one
+    // audit entry, so a whole building fits in one.
+    if (units.length > 450) throw ArgumentError('Too many units for one batch: ${units.length}');
+    final batch = _db.batch();
+    for (final u in units) {
+      batch.set(_col('units').doc(u.id), u.toMap());
+    }
+    batch.set(
+      _col('audit').doc('units_${DateTime.now().millisecondsSinceEpoch}'),
+      _audit(AuditKind.setting, summary, 'units'),
+    );
+    await _commit(batch);
+  }
+
+  @override
   Future<void> saveLease(Lease lease, {required String summary}) async {
     final batch = _db.batch()
       ..set(_col('leases').doc(lease.id), lease.toMap())

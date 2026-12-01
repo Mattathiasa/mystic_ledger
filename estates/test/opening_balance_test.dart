@@ -21,7 +21,7 @@ void main() {
       dueDay: 1,
       start: DateTime(2025, 1, 1),
     );
-    const unit = Unit(id: 'u', floor: 3, label: '3-02', use: UnitUse.commercial);
+    const unit = Unit(id: '3-02', floor: 3, label: '3-02', type: UnitType.office);
     final inv = openingBalanceInvoice(lease: lease, unit: unit, amount: Money.birr(190900), today: today);
     expect(inv.id, 'L1_opening');
     expect(inv.isOpening, isTrue);

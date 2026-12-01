@@ -4,8 +4,10 @@ import 'package:provider/provider.dart';
 import '../l10n/l10n.dart';
 import '../domain/ethiopian_calendar.dart';
 import '../domain/tax_rules.dart';
+import '../domain/unit_plan.dart';
 import '../models/building.dart';
 import '../models/money.dart';
+import '../models/unit.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/grimoire_widgets.dart';
@@ -38,6 +40,8 @@ class AdminScreen extends StatelessWidget {
           _BuildingSection(key: ValueKey('b${b.name}${b.city}${b.vatRegistered}${b.approvalThreshold}'), building: b, canEdit: canEdit),
           _BooksSection(state: s, canEdit: canEdit),
         ]),
+        const SizedBox(height: 20),
+        _FloorsSection(state: s),
         const SizedBox(height: 20),
         _TaxRatesSection(key: ValueKey(b.taxRules?.toMap().toString() ?? 'default'), state: s, canEdit: canEdit),
         const SizedBox(height: 20),
@@ -209,6 +213,199 @@ class _BuildingSectionState extends State<_BuildingSection> {
           FilledButton(onPressed: _busy ? null : _save, child: Text(tr(_busy ? 'SAVING…' : 'SAVE'))),
         ],
       ]),
+    );
+  }
+}
+
+// ── Floors & units ──────────────────────────────────────────────────────────
+
+/// Admin section 4: one row per floor and unit type, with the size, default
+/// rent and VAT flag the whole row shares. Finance may enter these too.
+class _FloorsSection extends StatelessWidget {
+  const _FloorsSection({required this.state});
+
+  final EstatesState state;
+
+  Future<void> _applyPreset(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: Grimoire.parchment,
+        title: Text(tr(mixedUsePresetName), style: Grimoire.display(20)),
+        content: const T('Writes 20 basement parking bays, 3 ground-floor offices, an office on 1, '
+            '4 apartments each on floors 2 to 8, the penthouse on 9 and the roof terrace on 10 — '
+            '34 units and 20 bays. Sizes and rents stay empty for you to fill in.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const T('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const T('APPLY PRESET')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await state.applyUnitPreset();
+      if (context.mounted) showResult(context, 'Preset applied');
+    } catch (e) {
+      if (context.mounted) showResult(context, e is ArgumentError ? '${e.message}' : '$e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final groups = state.floorGroups;
+    final parking = state.units.where((u) => u.type == UnitType.parking).length;
+    final rooms = state.units.length - parking;
+    final canEdit = state.role.canWrite;
+
+    return Slip(
+      color: Grimoire.slip,
+      padding: const EdgeInsets.all(24),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _sectionTitle(
+          'Floors & Units',
+          groups.isEmpty ? 'Nothing yet' : '$rooms units + $parking parking',
+        ),
+        if (groups.isEmpty) ...[
+          const T('No units yet. Apply the preset the building was designed around, '
+              'then change any row — or add units one at a time from Floors & Units.'),
+          if (canEdit) ...[
+            const SizedBox(height: 12),
+            FilledButton(onPressed: () => _applyPreset(context), child: Text(tr('APPLY "$mixedUsePresetName"'))),
+          ],
+        ] else ...[
+          Text(
+            '${tr('Preset')}: ${tr(mixedUsePresetName)}',
+            style: Grimoire.label(size: 10, color: Grimoire.gold),
+          ),
+          const SizedBox(height: 4),
+          const T('Change any row. The rent here is the default; each lease can differ.'),
+          const SizedBox(height: 14),
+          for (final g in groups) ...[
+            _FloorRow(group: g, canEdit: canEdit, state: state),
+            const SizedBox(height: 6),
+          ],
+        ],
+      ]),
+    );
+  }
+}
+
+/// "FLOOR · USE · UNITS · NAMED AS · M² EACH · DEFAULT RENT · VAT", the
+/// columns the design's section 4 table shows.
+class _FloorRow extends StatelessWidget {
+  const _FloorRow({required this.group, required this.canEdit, required this.state});
+
+  final FloorGroup group;
+  final bool canEdit;
+  final EstatesState state;
+
+  Future<void> _edit(BuildContext context) async {
+    final size = TextEditingController(text: '${group.sharedSizeSqm ?? ''}');
+    final rent = TextEditingController(
+      text: group.sharedDefaultRent == null || group.sharedDefaultRent == 0
+          ? ''
+          : Money.format(group.sharedDefaultRent!),
+    );
+    var vat = group.sharedChargesVat ?? group.type.chargesVatByDefault;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, setLocal) => AlertDialog(
+          backgroundColor: Grimoire.parchment,
+          title: Text(
+            '${tr('Floor')} ${floorPrefix(group.floor)} · ${tr(group.type.label)}',
+            style: Grimoire.display(20),
+          ),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(
+              '${group.count} ${tr('units')} · ${group.idRange}',
+              style: Grimoire.figure(13, color: Grimoire.inkSoft),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: size,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: tr('M² EACH')),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: rent,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: tr('DEFAULT RENT (ETB)')),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: vat,
+              onChanged: (v) => setLocal(() => vat = v),
+              title: const T('Rent on these units carries VAT'),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const T('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const T('SAVE ROW')),
+          ],
+        ),
+      ),
+    );
+    final sizeText = size.text.trim(), rentText = rent.text.trim();
+    size.dispose();
+    rent.dispose();
+    if (ok != true) return;
+    try {
+      await state.setFloorDefaults(
+        floor: group.floor,
+        type: group.type,
+        sizeSqm: sizeText.isEmpty ? null : int.tryParse(sizeText),
+        defaultRent: rentText.isEmpty ? null : Money.parse(rentText),
+        chargesVat: vat,
+      );
+    } catch (e) {
+      if (context.mounted) showResult(context, e is ArgumentError ? '${e.message}' : '$e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = group.sharedSizeSqm, rentFor = group.sharedDefaultRent;
+    final vat = group.sharedChargesVat;
+    return InkWell(
+      onTap: canEdit ? () => _edit(context) : null,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        child: Row(children: [
+          SizedBox(width: 34, child: Text(floorPrefix(group.floor), style: Grimoire.figure(16))),
+          Expanded(
+            flex: 3,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(tr(group.type.label), style: Grimoire.figure(13)),
+              Text(group.idRange, style: Grimoire.label(size: 9)),
+            ]),
+          ),
+          SizedBox(width: 44, child: Text('${group.count}', style: Grimoire.figure(13))),
+          SizedBox(
+            width: 62,
+            child: Text(
+              size == null ? '—' : (size == 0 ? '—' : '$size m²'),
+              style: Grimoire.figure(12, color: Grimoire.inkSoft),
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Text(
+              rentFor == null || rentFor == 0 ? '—' : Money.format(rentFor),
+              textAlign: TextAlign.right,
+              style: Grimoire.figure(13),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Stamp(
+            vat == null ? 'MIXED' : (vat ? 'VAT 15%' : 'EXEMPT'),
+            background: vat == true ? Grimoire.goldWash : Grimoire.slipHighest,
+            foreground: vat == true ? Grimoire.onGoldWash : Grimoire.inkSoft,
+          ),
+        ]),
+      ),
     );
   }
 }

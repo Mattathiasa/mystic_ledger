@@ -4,6 +4,7 @@ import 'package:mystic_ledger_estates/models/building.dart';
 import 'package:mystic_ledger_estates/models/expense.dart';
 import 'package:mystic_ledger_estates/models/money.dart';
 import 'package:mystic_ledger_estates/models/payment.dart';
+import 'package:mystic_ledger_estates/models/unit.dart';
 import 'package:mystic_ledger_estates/state/estates_state.dart';
 
 Future<void> _settle() => Future<void>.delayed(Duration.zero);
@@ -171,5 +172,66 @@ void main() {
     await _settle();
     expect(s.building!.goLiveDate, DateTime(2026, 7, 8));
     expect(s.audit.map((a) => a.summary), anyElement(contains('2026-07-08')));
+  });
+
+  // ── Step 2: floors, unit types and the preset ─────────────────────────────
+
+  test('the preset is refused once a building already has units', () async {
+    final s = await load();
+    expect(s.units, isNotEmpty);
+    await expectLater(s.applyUnitPreset, throwsArgumentError);
+  });
+
+  test('floorGroups groups by floor and type, lowest floor first', () async {
+    final s = await load();
+    final groups = s.floorGroups;
+    expect(groups, isNotEmpty);
+    expect(groups.first.floor, lessThanOrEqualTo(groups.last.floor));
+    // The sample building is offices on 1-3, apartments on 4-10.
+    final floor2 = groups.firstWhere((g) => g.floor == 2);
+    expect(floor2.type, UnitType.office);
+    expect(floor2.count, 4);
+    expect(floor2.idRange, '2-01 … 2-04');
+  });
+
+  test('a floor row sets size, rent and VAT for every unit on it', () async {
+    final s = await load();
+    await s.setFloorDefaults(
+      floor: 2,
+      type: UnitType.office,
+      sizeSqm: 120,
+      defaultRent: Money.birr(95000),
+      chargesVat: true,
+    );
+    await _settle();
+    final onTwo = s.units.where((u) => u.floor == 2);
+    expect(onTwo, hasLength(4));
+    expect(onTwo.every((u) => u.sizeSqm == 120), isTrue);
+    expect(onTwo.every((u) => u.defaultRent == Money.birr(95000)), isTrue);
+    expect(s.audit.map((a) => a.summary), anyElement(contains('120 m²')));
+    // Other floors are untouched.
+    expect(s.units.where((u) => u.floor == 3).every((u) => u.sizeSqm == 0), isTrue);
+  });
+
+  test('a floor row refuses a negative size and an empty group', () async {
+    final s = await load();
+    await expectLater(
+      () => s.setFloorDefaults(floor: 2, type: UnitType.office, sizeSqm: -1),
+      throwsArgumentError,
+    );
+    await expectLater(
+      () => s.setFloorDefaults(floor: 2, type: UnitType.parking, sizeSqm: 10),
+      throwsArgumentError,
+    );
+  });
+
+  test('adding parking numbers bays across the building, not per floor', () async {
+    final s = await load();
+    await s.addUnit(floor: -1, type: UnitType.parking);
+    await _settle();
+    await s.addUnit(floor: -1, type: UnitType.parking);
+    await _settle();
+    final bays = s.units.where((u) => u.type == UnitType.parking).map((u) => u.id).toList();
+    expect(bays, ['P1', 'P2']);
   });
 }

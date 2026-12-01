@@ -119,8 +119,17 @@ service cloud.firestore {
       match /units/{id} {
         allow read: if isMember();
         allow create, update: if canWrite()
-          && data().floor is int && isShortString(data().label)
+          // One basement level ("B") up to floor 200.
+          && data().floor is int && data().floor >= -1 && data().floor <= 200
+          // The id IS the label people read out ("G-01", "9-PH", "P1"), so
+          // the two may never drift apart.
+          && isShortString(data().label) && data().label == id
+          && data().type in ['office', 'apartment', 'penthouse', 'terrace', 'parking', 'storage']
+          // Derived from the type, but stored so this rule and older readers
+          // can see it without knowing the type list.
           && data().use in ['commercial', 'residential']
+          && data().sizeSqm is int && data().sizeSqm >= 0 && data().sizeSqm <= 100000
+          && data().defaultRent is int && data().defaultRent >= 0
           && data().chargesVat is bool;
         allow delete: if false;
       }

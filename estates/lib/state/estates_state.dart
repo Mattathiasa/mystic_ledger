@@ -325,26 +325,98 @@ class EstatesState extends ChangeNotifier {
 
   // ── Units and leases ────────────────────────────────────────────────────
 
-  Future<void> addUnit({required int floor, required UnitUse use, String description = ''}) {
+  Future<void> addUnit({required int floor, required UnitType type, String description = ''}) {
     _require(role.canWrite);
-    final onFloor = units.where((u) => u.floor == floor).length;
+    // Parking is numbered across the building; everything else per floor.
+    final onFloor = type == UnitType.parking
+        ? units.where((u) => u.type == UnitType.parking).length
+        : units.where((u) => u.floor == floor).length;
     var n = onFloor + 1;
-    while (units.any((u) => u.label == unitLabel(floor, n))) {
+    while (units.any((u) => u.id == unitLabel(floor, n, type))) {
       n++;
     }
+    final label = unitLabel(floor, n, type);
     final unit = Unit(
-      id: 'f${floor}n${n}_${DateTime.now().millisecondsSinceEpoch}',
+      id: label,
       floor: floor,
-      label: unitLabel(floor, n),
-      use: use,
-      description: description.isNotEmpty ? description : (use == UnitUse.commercial ? 'Shop / office' : 'Apartment'),
+      label: label,
+      type: type,
+      description: description.isNotEmpty ? description : type.describe,
     );
-    return repo.saveUnit(unit, summary: 'added unit ${unit.label} (${use.name})');
+    return repo.saveUnit(unit, summary: 'added unit ${unit.label} (${type.label.toLowerCase()})');
   }
 
   Future<void> updateUnit(Unit unit) {
     _require(role.canWrite);
     return repo.saveUnit(unit, summary: 'updated unit ${unit.label}');
+  }
+
+  /// Writes the design's "Mixed-use B + G + 10" building in one go.
+  ///
+  /// Refused once units exist: re-applying it would silently reset sizes,
+  /// rents and VAT flags someone had already entered. Clearing a building is
+  /// deliberately not possible — units are never deleted.
+  Future<void> applyUnitPreset() {
+    _require(role.canWrite);
+    if (units.isNotEmpty) {
+      throw ArgumentError('This building already has ${units.length} units. Edit them instead.');
+    }
+    final made = unitsFromPlans(mixedUseBGPlus10());
+    final parking = made.where((u) => u.type == UnitType.parking).length;
+    return repo.saveUnits(
+      made,
+      summary: 'applied the "$mixedUsePresetName" preset: '
+          '${made.length - parking} units and $parking parking bays',
+    );
+  }
+
+  /// Sets the size, default rent or VAT flag for every unit of one type on
+  /// one floor — the row the Admin page shows.
+  Future<void> setFloorDefaults({
+    required int floor,
+    required UnitType type,
+    int? sizeSqm,
+    Santim? defaultRent,
+    bool? chargesVat,
+  }) {
+    _require(role.canWrite);
+    if (sizeSqm != null && sizeSqm < 0) throw ArgumentError('A size cannot be negative.');
+    if (defaultRent != null && defaultRent < 0) throw ArgumentError('A rent cannot be negative.');
+    final affected = units.where((u) => u.floor == floor && u.type == type).toList();
+    if (affected.isEmpty) throw ArgumentError('No ${type.label.toLowerCase()} units on floor ${floorPrefix(floor)}.');
+    final changed = <String>[
+      if (sizeSqm != null) '$sizeSqm m²',
+      if (defaultRent != null) 'rent ${Money.format(defaultRent)}',
+      if (chargesVat != null) chargesVat ? 'VAT on' : 'VAT off',
+    ];
+    if (changed.isEmpty) return Future.value();
+    return repo.saveUnits(
+      [
+        for (final u in affected)
+          u.copyWith(sizeSqm: sizeSqm, defaultRent: defaultRent, chargesVat: chargesVat),
+      ],
+      summary: 'floor ${floorPrefix(floor)} ${type.label.toLowerCase()}: ${changed.join(', ')} '
+          '(${affected.length} unit${affected.length == 1 ? '' : 's'})',
+    );
+  }
+
+  /// The units grouped the way Admin shows them: one row per floor and type,
+  /// lowest floor first.
+  List<FloorGroup> get floorGroups {
+    final byKey = <String, List<Unit>>{};
+    for (final u in units) {
+      byKey.putIfAbsent('${u.floor}|${u.type.name}', () => []).add(u);
+    }
+    final out = [
+      for (final g in byKey.values)
+        FloorGroup(
+          floor: g.first.floor,
+          type: g.first.type,
+          units: [...g]..sort((a, b) => a.label.compareTo(b.label)),
+        ),
+    ];
+    out.sort((a, b) => a.floor != b.floor ? a.floor.compareTo(b.floor) : a.type.name.compareTo(b.type.name));
+    return out;
   }
 
   /// Leases on [unitId] other than [exceptId], for overlap checks.

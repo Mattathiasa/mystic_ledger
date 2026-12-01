@@ -10,6 +10,7 @@ import '../models/unit.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/grimoire_widgets.dart';
+import '../widgets/unit_type_picker.dart';
 import 'invoices_screen.dart';
 import 'import_screen.dart';
 import 'lease_form.dart';
@@ -310,7 +311,7 @@ class _UnitDetail extends StatelessWidget {
 
   Future<void> _editUnit(BuildContext context, EstatesState s, Unit unit) async {
     final desc = TextEditingController(text: unit.description);
-    var use = unit.use;
+    var type = unit.type;
     var vat = unit.chargesVat;
     final ok = await showDialog<bool>(
       context: context,
@@ -321,15 +322,11 @@ class _UnitDetail extends StatelessWidget {
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(controller: desc, decoration: InputDecoration(labelText: tr('DESCRIPTION (E.G. OFFICE, 120 M²)'))),
             const SizedBox(height: 12),
-            SegmentedButton<UnitUse>(
-              segments: const [
-                ButtonSegment(value: UnitUse.commercial, label: T('Commercial')),
-                ButtonSegment(value: UnitUse.residential, label: T('Home')),
-              ],
-              selected: {use},
-              onSelectionChanged: (v) => setLocal(() {
-                use = v.first;
-                vat = use == UnitUse.commercial;
+            UnitTypePicker(
+              value: type,
+              onChanged: (t) => setLocal(() {
+                type = t;
+                vat = t.chargesVatByDefault;
               }),
             ),
             SwitchListTile(
@@ -351,7 +348,7 @@ class _UnitDetail extends StatelessWidget {
     desc.dispose();
     if (ok != true) return;
     try {
-      await s.updateUnit(unit.copyWith(description: text, use: use, chargesVat: vat));
+      await s.updateUnit(unit.copyWith(description: text, type: type, chargesVat: vat));
     } catch (e) {
       if (context.mounted) showResult(context, '$e');
     }

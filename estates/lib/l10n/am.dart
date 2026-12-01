@@ -307,4 +307,34 @@ const Map<String, String> amharic = {
   'A VAT registration number is 10 digits.': 'የተ.እ.ታ ምዝገባ ቁጥር 10 አሃዞች ነው።',
   'The start date cannot change once a month is closed.':
       'አንድ ወር ከተዘጋ በኋላ የመጀመሪያው ቀን መቀየር አይችልም።',
+
+  // ── Unit types, floors and the preset ─────────────────────────────────────
+  'Office': 'ቢሮ',
+  'Apartment': 'አፓርትመንት',
+  'Penthouse': 'ፔንትሃውስ',
+  'Terrace': 'ጣራ',
+  'Parking': 'መኪና ማቆሚያ',
+  'Storage': 'ማከማቻ',
+  'WHAT IS THIS UNIT': 'ይህ ክፍል ምን ነው',
+  'WHAT THESE ARE': 'እነዚህ ምን ናቸው',
+  'VAT': 'ተ.እ.ታ',
+  'EXEMPT': 'ነፃ',
+  'MIXED': 'የተቀላቀለ',
+  'Nothing yet': 'ገና ምንም የለም',
+  'Floor': 'ወለል',
+  'units': 'ክፍሎች',
+  'M² EACH': 'ካሬ ሜትር ለእያንዳንዱ',
+  'DEFAULT RENT (ETB)': 'መደበኛ ኪራይ (ብር)',
+  'Rent on these units carries VAT': 'በእነዚህ ክፍሎች ኪራይ ላይ ተ.እ.ታ ይከፈላል',
+  'SAVE ROW': 'ረድፉን አስቀምጥ',
+  'Preset': 'ቀድሞ የተዘጋጀ',
+  'Mixed-use B + G + 10': 'የተቀላቀለ አገልግሎት B + G + 10',
+  'APPLY PRESET': 'ቀድሞ የተዘጋጀውን ተግብር',
+  'Preset applied': 'ቀድሞ የተዘጋጀው ተግብሯል',
+  'Change any row. The rent here is the default; each lease can differ.':
+      'ማንኛውንም ረድፍ ይቀይሩ። እዚህ ያለው ኪራይ መደበኛ ነው፤ እያንዳንዱ ውል ሊለያይ ይችላል።',
+  'No units yet. Apply the preset the building was designed around, then change any row — or add units one at a time from Floors & Units.':
+      'ገና ክፍሎች የሉም። ሕንፃው የተነደፈበትን ቀድሞ የተዘጋጀ ይተግብሩ፣ ከዚያ ማንኛውንም ረድፍ ይቀይሩ — ወይም ከወለሎችና ክፍሎች አንድ በአንድ ይጨምሩ።',
+  'Writes 20 basement parking bays, 3 ground-floor offices, an office on 1, 4 apartments each on floors 2 to 8, the penthouse on 9 and the roof terrace on 10 — 34 units and 20 bays. Sizes and rents stay empty for you to fill in.':
+      '20 የምድር ቤት መኪና ማቆሚያዎች፣ 3 የምድር ወለል ቢሮዎች፣ በ1 ላይ አንድ ቢሮ፣ በ2 እስከ 8 ወለሎች ላይ በየአንዳንዱ 4 አፓርትመንቶች፣ በ9 ላይ ፔንትሃውስ እና በ10 ላይ የጣራ በረንዳ ይጽፋል — 34 ክፍሎችና 20 ማቆሚያዎች። መጠኖችና ኪራዮች እርስዎ እንዲሞሉ ባዶ ይቀራሉ።',
 };

@@ -84,7 +84,7 @@ void main() {
 
     test('adding a unit picks the next free label on the floor', () async {
       final s = await load();
-      await s.addUnit(floor: 3, use: UnitUse.commercial);
+      await s.addUnit(floor: 3, type: UnitType.office);
       await _settle();
       expect(s.units.where((u) => u.floor == 3).map((u) => u.label), contains('3-05'));
     });

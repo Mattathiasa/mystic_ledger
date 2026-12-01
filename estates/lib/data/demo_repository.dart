@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../domain/invoice_generator.dart';
 import '../domain/tax_rules.dart';
+import '../domain/unit_plan.dart';
 import '../models/audit_entry.dart';
 import '../models/building.dart';
 import '../models/deadline.dart';
@@ -214,6 +215,17 @@ class DemoEstatesRepository implements EstatesRepository {
   }
 
   @override
+  Future<void> saveUnits(List<Unit> units, {required String summary}) async {
+    if (units.isEmpty) return;
+    final incoming = {for (final u in units) u.id: u};
+    _units.put([
+      for (final u in _units.items) incoming.remove(u.id) ?? u,
+      ...incoming.values,
+    ]);
+    _log(AuditKind.setting, summary, 'units');
+  }
+
+  @override
   Future<void> saveLease(Lease lease, {required String summary}) async {
     final exists = _leases.items.any((l) => l.id == lease.id);
     _leases.put(exists ? [for (final l in _leases.items) l.id == lease.id ? lease : l] : [..._leases.items, lease]);
@@ -298,13 +310,14 @@ class DemoEstatesRepository implements EstatesRepository {
       final commercial = floor <= 3;
       final count = commercial ? 4 : 6;
       for (var i = 0; i < count; i++) {
-        final label = '$floor-${(i + 1).toString().padLeft(2, '0')}';
+        final type = commercial ? UnitType.office : UnitType.apartment;
+        final label = unitLabel(floor, i + 1, type);
         final unit = Unit(
-          id: 'u$floor${i + 1}',
+          id: label,
           floor: floor,
           label: label,
-          use: commercial ? UnitUse.commercial : UnitUse.residential,
-          description: commercial ? 'Shop / office' : 'Apartment',
+          type: type,
+          description: type.describe,
         );
         units.add(unit);
         final tenant = commercial ? commercialTenants[floor]![i] : residents[(floor * 3 + i) % residents.length];

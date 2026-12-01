@@ -85,6 +85,10 @@ abstract class EstatesRepository {
 
   Future<void> saveUnit(Unit unit, {required String summary});
 
+  /// Writes many units in one batch with a single audit entry — applying a
+  /// floor preset, where 54 separate writes would make 54 audit lines.
+  Future<void> saveUnits(List<Unit> units, {required String summary});
+
   Future<void> saveLease(Lease lease, {required String summary});
 
   // ── Members (owners only; the rules enforce it) ─────────────────────────

@@ -21,12 +21,12 @@ final _building = Building(
   createdBy: 'u',
 );
 
-const _office = Unit(id: 'u302', floor: 3, label: '3-02', use: UnitUse.commercial);
-const _flat = Unit(id: 'u801', floor: 8, label: '8-01', use: UnitUse.residential);
+const _office = Unit(id: '3-02', floor: 3, label: '3-02', type: UnitType.office);
+const _flat = Unit(id: '8-01', floor: 8, label: '8-01', type: UnitType.apartment);
 
 final _officeLease = Lease(
   id: 'L1',
-  unitId: 'u302',
+  unitId: '3-02',
   tenantName: 'Selam Trading PLC',
   monthlyRent: Money.birr(83000),
   dueDay: 1,
@@ -35,7 +35,7 @@ final _officeLease = Lease(
 
 final _flatLease = Lease(
   id: 'L2',
-  unitId: 'u801',
+  unitId: '8-01',
   tenantName: 'Hanna Tesfaye',
   monthlyRent: Money.birr(22000),
   dueDay: 31,
@@ -45,7 +45,7 @@ final _flatLease = Lease(
 
 Payment _pay(String id, String invoiceId, Santim amt, {String? reverses}) => Payment(
       id: id,
-      unitId: 'u302',
+      unitId: '3-02',
       allocations: {invoiceId: amt},
       amount: amt,
       method: PaymentMethod.bank,
@@ -71,8 +71,8 @@ void main() {
         issuedAt: DateTime(2026, 11, 1),
       );
       expect(out, hasLength(2));
-      final office = out.firstWhere((i) => i.unitId == 'u302');
-      final flat = out.firstWhere((i) => i.unitId == 'u801');
+      final office = out.firstWhere((i) => i.unitId == '3-02');
+      final flat = out.firstWhere((i) => i.unitId == '8-01');
       expect(office.vat, Money.birr(12450));
       expect(office.total, Money.birr(95450));
       expect(flat.vat, 0);
