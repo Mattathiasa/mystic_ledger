@@ -64,6 +64,9 @@ abstract class EstatesRepository {
   Future<void> updateSettings({
     String? name,
     String? city,
+    String? tin,
+    String? vatNumber,
+    DateTime? goLiveDate,
     bool? vatRegistered,
     Santim? approvalThreshold,
     TaxRules? taxRules,

@@ -332,6 +332,9 @@ class FirestoreEstatesRepository implements EstatesRepository {
   Future<void> updateSettings({
     String? name,
     String? city,
+    String? tin,
+    String? vatNumber,
+    DateTime? goLiveDate,
     bool? vatRegistered,
     Santim? approvalThreshold,
     TaxRules? taxRules,
@@ -341,6 +344,9 @@ class FirestoreEstatesRepository implements EstatesRepository {
     final changes = <String, Object?>{
       if (name != null) 'name': name,
       if (city != null) 'city': city,
+      if (tin != null) 'tin': tin,
+      if (vatNumber != null) 'vatNumber': vatNumber,
+      if (goLiveDate != null) 'goLiveDate': Timestamp.fromDate(goLiveDate),
       if (vatRegistered != null) 'vatRegistered': vatRegistered,
       if (approvalThreshold != null) 'approvalThreshold': approvalThreshold,
       if (taxRules != null) 'taxRules': taxRules.toMap(),

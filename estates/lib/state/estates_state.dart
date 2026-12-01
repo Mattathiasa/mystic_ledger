@@ -13,6 +13,7 @@ import '../models/audit_entry.dart';
 import '../models/building.dart';
 import '../models/deadline.dart';
 import '../models/expense.dart';
+import '../models/firestore_codec.dart';
 import '../models/invite.dart';
 import '../models/invoice.dart';
 import '../models/lease.dart';
@@ -482,14 +483,34 @@ class EstatesState extends ChangeNotifier {
     required String city,
     required bool vatRegistered,
     required Santim approvalThreshold,
+    String? tin,
+    String? vatNumber,
+    DateTime? goLiveDate,
   }) {
     _require(role.canManage);
     final b = building!;
     if (name.trim().isEmpty) throw ArgumentError('The building needs a name.');
     if (approvalThreshold < 0) throw ArgumentError('The approval limit cannot be negative.');
+    final tinText = tin?.trim(), vatNoText = vatNumber?.trim();
+    if (tinText != null && tinText.isNotEmpty && !_isTaxNumber(tinText)) {
+      throw ArgumentError('A TIN is 10 digits.');
+    }
+    if (vatNoText != null && vatNoText.isNotEmpty && !_isTaxNumber(vatNoText)) {
+      throw ArgumentError('A VAT registration number is 10 digits.');
+    }
+    // Moving the go-live date would move every opening balance with it, so it
+    // can only be set while the books are still open.
+    final goLive = goLiveDate == null ? null : dateOnly(goLiveDate);
+    if (goLive != null && goLive != b.goLiveDate && b.closedThrough != null) {
+      throw ArgumentError('The start date cannot change once a month is closed.');
+    }
     final changed = <String>[
       if (name.trim() != b.name) 'name',
       if (city.trim() != b.city) 'city',
+      if (tinText != null && tinText != b.tin) 'TIN',
+      if (vatNoText != null && vatNoText != b.vatNumber) 'VAT number',
+      if (goLive != null && goLive != b.goLiveDate)
+        'start date ${goLive.year}-${goLive.month.toString().padLeft(2, '0')}-${goLive.day.toString().padLeft(2, '0')}',
       if (vatRegistered != b.vatRegistered) vatRegistered ? 'VAT registration on' : 'VAT registration off',
       if (approvalThreshold != b.approvalThreshold) 'approval limit ${Money.format(approvalThreshold)}',
     ];
@@ -497,11 +518,17 @@ class EstatesState extends ChangeNotifier {
     return repo.updateSettings(
       name: name.trim(),
       city: city.trim(),
+      tin: tinText,
+      vatNumber: vatNoText,
+      goLiveDate: goLive,
       vatRegistered: vatRegistered,
       approvalThreshold: approvalThreshold,
       summary: 'changed building settings: ${changed.join(', ')}',
     );
   }
+
+  /// Ethiopian TINs and VAT registration numbers are both 10 digits.
+  static bool _isTaxNumber(String v) => RegExp(r'^\d{10}$').hasMatch(v);
 
   /// Saves custom rates, or (null) returns to the built-in law.
   Future<void> setTaxRules(TaxRules? next) {

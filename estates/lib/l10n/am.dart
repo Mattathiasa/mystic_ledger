@@ -288,4 +288,23 @@ const Map<String, String> amharic = {
   'TRY AGAIN': 'እንደገና ሞክር',
   'The ledger is closed to you': 'መዝገቡ ለእርስዎ ተዘግቷል',
   'JOIN OR OPEN ANOTHER BUILDING': 'ሌላ ሕንፃ ተቀላቀል ወይም ክፈት',
+
+  // ── Building & company settings ───────────────────────────────────────────
+  'Building & Company': 'ሕንፃና ድርጅት',
+  'Name, tax numbers, VAT and approvals': 'ስም፣ የታክስ ቁጥሮች፣ ተ.እ.ታ እና ማጽደቆች',
+  'TAX ID (TIN)': 'የታክስ መለያ ቁጥር (ቲን)',
+  'Ten digits, as on the licence': 'አስር አሃዞች፣ በፈቃዱ ላይ እንዳለው',
+  'VAT REGISTRATION NO.': 'የተ.እ.ታ ምዝገባ ቁጥር',
+  'Leave empty until the owner is registered': 'ባለቤቱ እስኪመዘገብ ድረስ ባዶ ይተዉት',
+  'FISCAL YEAR STARTS': 'የበጀት ዓመት ይጀምራል',
+  'Hamle 1 (Jul 8)': 'ሐምሌ 1 (ጁላይ 8)',
+  'START COUNTING FROM': 'መቁጠር የሚጀመርበት ቀን',
+  'Not set': 'አልተቀመጠም',
+  'CHOOSE DAY': 'ቀን ይምረጡ',
+  'The go-live date. Balances, unpaid rent and leases are entered as they stand on this day.':
+      'ሥራ የሚጀመርበት ቀን። ቀሪ ሂሳቦች፣ ያልተከፈለ ኪራይና ውሎች በዚህ ቀን እንዳሉት ይመዘገባሉ።',
+  'A TIN is 10 digits.': 'የታክስ መለያ ቁጥር 10 አሃዞች ነው።',
+  'A VAT registration number is 10 digits.': 'የተ.እ.ታ ምዝገባ ቁጥር 10 አሃዞች ነው።',
+  'The start date cannot change once a month is closed.':
+      'አንድ ወር ከተዘጋ በኋላ የመጀመሪያው ቀን መቀየር አይችልም።',
 };

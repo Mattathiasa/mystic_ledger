@@ -155,6 +155,9 @@ class DemoEstatesRepository implements EstatesRepository {
   Future<void> updateSettings({
     String? name,
     String? city,
+    String? tin,
+    String? vatNumber,
+    DateTime? goLiveDate,
     bool? vatRegistered,
     Santim? approvalThreshold,
     TaxRules? taxRules,
@@ -165,6 +168,9 @@ class DemoEstatesRepository implements EstatesRepository {
       _building.items.first.copyWith(
         name: name,
         city: city,
+        tin: tin,
+        vatNumber: vatNumber,
+        goLiveDate: goLiveDate,
         vatRegistered: vatRegistered,
         approvalThreshold: approvalThreshold,
         taxRules: taxRules,

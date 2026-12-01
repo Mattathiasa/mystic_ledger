@@ -227,6 +227,42 @@ describe('closed months', () => {
   });
 });
 
+describe('building settings: tax numbers and the go-live date', () => {
+  it('accepts a 10-digit TIN and VAT number, refuses anything else', async () => {
+    const db = as('owner');
+    await assertSucceeds(updateDoc(doc(db, 'buildings', B), { tin: '0012345678', vatNumber: '0087654321' }));
+    await assertFails(updateDoc(doc(db, 'buildings', B), { tin: '123' }));
+    await assertFails(updateDoc(doc(db, 'buildings', B), { tin: '00123456789' }));
+    await assertFails(updateDoc(doc(db, 'buildings', B), { tin: '001234567x' }));
+  });
+
+  it('allows an empty tax number, because the owner may not have one yet', async () => {
+    await assertSucceeds(updateDoc(doc(as('owner'), 'buildings', B), { tin: '', vatNumber: '' }));
+  });
+
+  it('only an owner sets the tax numbers', async () => {
+    await assertFails(updateDoc(doc(as('fin'), 'buildings', B), { tin: '0012345678' }));
+    await assertFails(updateDoc(doc(as('stake'), 'buildings', B), { tin: '0012345678' }));
+  });
+
+  it('the go-live date must be a timestamp', async () => {
+    const db = as('owner');
+    await assertSucceeds(updateDoc(doc(db, 'buildings', B), { goLiveDate: ts(2026, 7, 8) }));
+    await assertFails(updateDoc(doc(db, 'buildings', B), { goLiveDate: '2026-07-08' }));
+  });
+
+  it('the go-live date cannot move once a month has been closed', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      updateDoc(doc(ctx.firestore(), 'buildings', B), {
+        goLiveDate: ts(2026, 7, 8), closedThrough: ts(2026, 11, 30),
+      }));
+    const db = as('owner');
+    // Moving it is refused; writing the same value through is still fine.
+    await assertFails(updateDoc(doc(db, 'buildings', B), { goLiveDate: ts(2026, 8, 1) }));
+    await assertSucceeds(updateDoc(doc(db, 'buildings', B), { goLiveDate: ts(2026, 7, 8) }));
+  });
+});
+
 describe('the audit scroll', () => {
   it('cannot be edited or deleted', async () => {
     await assertFails(updateDoc(doc(as('owner'), path('audit', 'a0')), { summary: 'nothing happened' }));

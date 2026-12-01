@@ -25,6 +25,20 @@ class Building {
   final String id;
   final String name;
   final String city;
+
+  /// Taxpayer Identification Number, as printed on the company's licence.
+  /// Goes on invoices and every filing, so it is stored, never typed twice.
+  final String tin;
+
+  /// VAT registration number. Empty until the owner registers for VAT;
+  /// [vatRegistered] is what decides whether invoices carry VAT.
+  final String vatNumber;
+
+  /// The day the ledger starts counting. Bank balances, what tenants owed and
+  /// the opening leases are all entered as they stood on this date, so nothing
+  /// before it is the app's business.
+  final DateTime? goLiveDate;
+
   final int floorCount;
   final OwnershipType ownership;
   final List<CoOwner> coOwners;
@@ -57,6 +71,9 @@ class Building {
     required this.id,
     required this.name,
     required this.city,
+    this.tin = '',
+    this.vatNumber = '',
+    this.goLiveDate,
     required this.floorCount,
     required this.ownership,
     required this.coOwners,
@@ -73,6 +90,9 @@ class Building {
   Building copyWith({
     String? name,
     String? city,
+    String? tin,
+    String? vatNumber,
+    DateTime? goLiveDate,
     OwnershipType? ownership,
     List<CoOwner>? coOwners,
     bool? vatRegistered,
@@ -86,6 +106,9 @@ class Building {
         id: id,
         name: name ?? this.name,
         city: city ?? this.city,
+        tin: tin ?? this.tin,
+        vatNumber: vatNumber ?? this.vatNumber,
+        goLiveDate: goLiveDate ?? this.goLiveDate,
         floorCount: floorCount,
         ownership: ownership ?? this.ownership,
         coOwners: coOwners ?? this.coOwners,
@@ -99,6 +122,9 @@ class Building {
   Map<String, Object?> toMap() => {
         'name': name,
         'city': city,
+        'tin': tin,
+        'vatNumber': vatNumber,
+        'goLiveDate': goLiveDate,
         'floorCount': floorCount,
         'ownership': ownership.name,
         'coOwners': coOwners.map((o) => o.toMap()).toList(),
@@ -113,6 +139,9 @@ class Building {
         id: id,
         name: readString(m['name']),
         city: readString(m['city']),
+        tin: readString(m['tin']),
+        vatNumber: readString(m['vatNumber']),
+        goLiveDate: readDateOrNull(m['goLiveDate']),
         floorCount: readInt(m['floorCount']),
         ownership: readEnum(OwnershipType.values, m['ownership'], OwnershipType.unset),
         coOwners: ((m['coOwners'] as List?) ?? const [])

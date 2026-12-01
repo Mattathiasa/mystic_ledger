@@ -104,16 +104,33 @@ class _BuildingSection extends StatefulWidget {
 class _BuildingSectionState extends State<_BuildingSection> {
   late final _name = TextEditingController(text: widget.building.name);
   late final _city = TextEditingController(text: widget.building.city);
+  late final _tin = TextEditingController(text: widget.building.tin);
+  late final _vatNo = TextEditingController(text: widget.building.vatNumber);
   late final _threshold = TextEditingController(text: Money.format(widget.building.approvalThreshold));
   late bool _vat = widget.building.vatRegistered;
+  late DateTime? _goLive = widget.building.goLiveDate;
   bool _busy = false;
 
   @override
   void dispose() {
     _name.dispose();
     _city.dispose();
+    _tin.dispose();
+    _vatNo.dispose();
     _threshold.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickGoLive() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _goLive ?? now,
+      firstDate: DateTime(now.year - 5),
+      lastDate: DateTime(now.year + 1, 12, 31),
+      helpText: tr('START COUNTING FROM'),
+    );
+    if (picked != null && mounted) setState(() => _goLive = picked);
   }
 
   Future<void> _save() async {
@@ -125,7 +142,15 @@ class _BuildingSectionState extends State<_BuildingSection> {
     }
     setState(() => _busy = true);
     try {
-      await s.updateBuildingDetails(name: _name.text, city: _city.text, vatRegistered: _vat, approvalThreshold: threshold);
+      await s.updateBuildingDetails(
+        name: _name.text,
+        city: _city.text,
+        tin: _tin.text,
+        vatNumber: _vatNo.text,
+        goLiveDate: _goLive,
+        vatRegistered: _vat,
+        approvalThreshold: threshold,
+      );
       if (mounted) showResult(context, 'Building settings saved');
     } catch (e) {
       if (mounted) showResult(context, e is ArgumentError ? '${e.message}' : '$e');
@@ -140,10 +165,29 @@ class _BuildingSectionState extends State<_BuildingSection> {
     return Slip(
       padding: const EdgeInsets.all(24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _sectionTitle('The Building', 'Name, VAT and approvals'),
+        _sectionTitle('Building & Company', 'Name, tax numbers, VAT and approvals'),
         TextField(controller: _name, enabled: on, decoration: InputDecoration(labelText: tr('BUILDING NAME'))),
         const SizedBox(height: 10),
         TextField(controller: _city, enabled: on, decoration: InputDecoration(labelText: tr('CITY'))),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _tin,
+          enabled: on,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(labelText: tr('TAX ID (TIN)'), helperText: tr('Ten digits, as on the licence')),
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _vatNo,
+          enabled: on,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(
+            labelText: tr('VAT REGISTRATION NO.'),
+            helperText: tr('Leave empty until the owner is registered'),
+          ),
+        ),
+        const SizedBox(height: 14),
+        _GoLiveField(day: _goLive, enabled: on, onPick: _pickGoLive),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           value: _vat,
@@ -166,6 +210,43 @@ class _BuildingSectionState extends State<_BuildingSection> {
         ],
       ]),
     );
+  }
+}
+
+/// "Start counting from" — the day the ledger takes over from however the
+/// building was tracked before. Shown with the fiscal year for context,
+/// because the two are easy to confuse.
+class _GoLiveField extends StatelessWidget {
+  const _GoLiveField({required this.day, required this.enabled, required this.onPick});
+
+  final DateTime? day;
+  final bool enabled;
+  final VoidCallback onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = day;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Text(tr('FISCAL YEAR STARTS'), style: Grimoire.label(size: 9)),
+        const SizedBox(width: 6),
+        Text(tr('Hamle 1 (Jul 8)'), style: Grimoire.figure(12, color: Grimoire.inkSoft)),
+      ]),
+      const SizedBox(height: 10),
+      Text(tr('START COUNTING FROM'), style: Grimoire.label(size: 9)),
+      const SizedBox(height: 6),
+      Row(children: [
+        Expanded(
+          child: Text(
+            d == null ? tr('Not set') : '${shortDate(d)}, ${d.year}',
+            style: Grimoire.figure(18, color: d == null ? Grimoire.outline : Grimoire.ink),
+          ),
+        ),
+        if (enabled) TextButton(onPressed: onPick, child: const T('CHOOSE DAY')),
+      ]),
+      const T('The go-live date. Balances, unpaid rent and leases are entered as they stand on this day.'),
+      const SizedBox(height: 4),
+    ]);
   }
 }
 

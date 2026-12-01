@@ -113,4 +113,63 @@ void main() {
     final est = s.rentalTaxSoFar!;
     expect(est.total, s.rules.companyRentalTax(est.taxable));
   });
+
+  // ── Step 1: building settings ─────────────────────────────────────────────
+
+  test('TIN and VAT number are saved and audited; both must be 10 digits', () async {
+    final s = await load();
+    await s.updateBuildingDetails(
+      name: s.building!.name,
+      city: s.building!.city,
+      vatRegistered: s.building!.vatRegistered,
+      approvalThreshold: s.building!.approvalThreshold,
+      tin: '0012345678',
+      vatNumber: '0087654321',
+    );
+    await _settle();
+    expect(s.building!.tin, '0012345678');
+    expect(s.building!.vatNumber, '0087654321');
+    // The demo repo stamps new audit lines with the real clock while its
+    // seeded ones use the injected `today`, so don't rely on ordering.
+    expect(s.audit.map((a) => a.summary), anyElement(contains('TIN')));
+
+    await expectLater(
+      () => s.updateBuildingDetails(
+        name: s.building!.name,
+        city: s.building!.city,
+        vatRegistered: s.building!.vatRegistered,
+        approvalThreshold: s.building!.approvalThreshold,
+        tin: '123',
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('an empty tax number is allowed — the owner may not have one yet', () async {
+    final s = await load();
+    await s.updateBuildingDetails(
+      name: s.building!.name,
+      city: s.building!.city,
+      vatRegistered: s.building!.vatRegistered,
+      approvalThreshold: s.building!.approvalThreshold,
+      tin: '',
+      vatNumber: '',
+    );
+    await _settle();
+    expect(s.building!.tin, '');
+  });
+
+  test('the go-live date is stored date-only and recorded in the audit', () async {
+    final s = await load();
+    await s.updateBuildingDetails(
+      name: s.building!.name,
+      city: s.building!.city,
+      vatRegistered: s.building!.vatRegistered,
+      approvalThreshold: s.building!.approvalThreshold,
+      goLiveDate: DateTime(2026, 7, 8, 16, 42),
+    );
+    await _settle();
+    expect(s.building!.goLiveDate, DateTime(2026, 7, 8));
+    expect(s.audit.map((a) => a.summary), anyElement(contains('2026-07-08')));
+  });
 }
