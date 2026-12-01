@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Today</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Epilogue:ital,wght@0,500;0,700;0,900;1,700;1,900&amp;family=Manrope:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#735C00;text-decoration:none}a:hover{color:#554300}
+.num{font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#FBFBE2;font-family:Manrope,sans-serif;color:#1B1D0E;display:flex;flex-direction:column;position:relative;overflow:hidden">
+  <header style="height:56px;flex-shrink:0;display:flex;align-items:center;gap:14px;padding:0 18px;background:#FDFCF0">
+    <button aria-label="Menu" style="width:44px;height:44px;border:0;background:transparent;padding:0;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B1D0E" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div style="flex:1;font-family:Epilogue;font-style:italic;font-weight:900;font-size:21px">Mystic Ledger</div>
+    <span style="padding:4px 8px;border-radius:6px;background:#BCF1A1;color:#2B5119;font:700 9px 'Space Grotesk';letter-spacing:1px">FINANCE</span>
+  </header>
+  <div style="flex:1;padding:14px 20px 0;display:flex;flex-direction:column;gap:12px;overflow:hidden">
+    <div>
+      <div style="font:500 10px 'Space Grotesk';letter-spacing:2px;color:#4D4635">TAMSS · DEC 30 · ETB</div>
+      <h1 style="margin:2px 0 0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:34px;letter-spacing:-1px">Today</h1>
+    </div>
+    <div class="num" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+      <div style="padding:12px 14px;border-radius:14px 6px 16px 8px;background:#FFE088;transform:rotate(-0.8deg)"><div style="font:700 9px 'Space Grotesk';letter-spacing:1.2px;color:#554300">CURRENT</div><div style="font-size:20px;font-weight:700;margin-top:4px">1,284,300</div></div>
+      <div style="padding:12px 14px;border-radius:6px 14px 8px 16px;background:#BCF1A1;transform:rotate(0.6deg)"><div style="font:700 9px 'Space Grotesk';letter-spacing:1.2px;color:#2B5119">SAVINGS</div><div style="font-size:20px;font-weight:700;margin-top:4px">3,600,000</div></div>
+    </div>
+    <div style="font-size:12px;color:#2B5119;font-weight:600;display:flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3C6929" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Matched the bank on Dec 28 · 1,118,000 rent in this month</div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+      <a href="MobilePayment.dc.html" style="height:68px;border-radius:16px;background:#735C00;color:#fff;padding:12px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between"><span style="font:700 18px Manrope">+</span><span style="font:700 11px 'Space Grotesk';letter-spacing:1.2px">RECORD PAYMENT</span></a>
+      <a href="MobileExpense.dc.html" style="height:68px;border-radius:16px;background:#EAEAD1;color:#1B1D0E;padding:12px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between"><span style="font:700 18px Manrope;color:#AD302F">−</span><span style="font:700 11px 'Space Grotesk';letter-spacing:1.2px">ADD EXPENSE</span></a>
+    </div>
+    <a href="MobileUnit.dc.html" style="display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:#FFDAD6;color:#410002">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#AD302F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;margin-top:1px"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <span style="font-size:13px;line-height:1.4"><strong>3 leases need a decision.</strong> 7-02 ended Nov 30 · G-02 ends Jan 10 · 5-03 ends Feb 28</span>
+    </a>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:2px"><h2 style="margin:0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:22px">Who Owes</h2><span style="font:700 10px 'Space Grotesk';letter-spacing:1.5px;color:#735C00;border-bottom:1px solid #D4AF37">SEE ALL 9</span></div>
+    <div class="num" style="display:flex;flex-direction:column;gap:8px">
+      <a href="MobileUnit.dc.html" style="display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:14px;background:#EFEFD7;color:#1B1D0E;transform:rotate(-0.3deg)"><span style="width:44px;font:700 13px 'Space Grotesk';color:#735C00">G-01</span><span style="flex:1"><span style="display:block;font-weight:700;font-size:14px">Abeba Pharmacy</span><span style="font:700 9px 'Space Grotesk';letter-spacing:1px;color:#AD302F">8 DAYS LATE</span></span><strong style="color:#AD302F">103,500</strong></a>
+      <div style="display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:14px;background:#F5F5DC"><span style="width:44px;font:700 13px 'Space Grotesk';color:#735C00">3-04</span><span style="flex:1"><span style="display:block;font-weight:700;font-size:14px">Hanna Tesfaye</span><span style="font:700 9px 'Space Grotesk';letter-spacing:1px;color:#AD302F">3 DAYS LATE</span></span><strong style="color:#AD302F">30,000</strong></div>
+      <div style="display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:14px;background:#EFEFD7;transform:rotate(0.3deg)"><span style="width:44px;font:700 13px 'Space Grotesk';color:#735C00">9-PH</span><span style="flex:1"><span style="display:block;font-weight:700;font-size:14px">Tewodros &amp; family</span><span style="font:700 9px 'Space Grotesk';letter-spacing:1px;color:#735C00">DUE JAN 5</span></span><strong>95,000</strong></div>
+    </div>
+  </div>
+  <nav aria-label="Sections" style="height:76px;flex-shrink:0;background:#F5F4E8;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;padding:0 10px;box-shadow:0 -8px 40px rgba(27,29,14,0.06)">
+    <a href="MobileHome.dc.html" style="margin:0 6px;height:52px;border-radius:12px;background:#FFE088;color:#554300;display:flex;align-items:center;justify-content:center;font:700 10px 'Space Grotesk';letter-spacing:1.2px">TODAY</a>
+    <a href="MobileUnit.dc.html" style="height:52px;color:#4D4635;display:flex;align-items:center;justify-content:center;font:700 10px 'Space Grotesk';letter-spacing:1.2px">UNITS</a>
+    <a href="MobilePayment.dc.html" style="height:52px;color:#4D4635;display:flex;align-items:center;justify-content:center;font:700 10px 'Space Grotesk';letter-spacing:1.2px">LEDGER</a>
+    <a href="MobileExpense.dc.html" style="height:52px;color:#4D4635;display:flex;align-items:center;justify-content:center;font:700 10px 'Space Grotesk';letter-spacing:1.2px">EXPENSES</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rent and invoices</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Epilogue:ital,wght@0,500;0,700;0,900;1,700;1,900&amp;family=Manrope:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0;background:#FBFBE2}
+a{color:#735C00;text-decoration:none}a:hover{color:#554300}
+.num{font-variant-numeric:tabular-nums}
+th{font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635;text-align:left;padding:10px 12px;white-space:nowrap}
+td{padding:12px;white-space:nowrap}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:100vh;font-family:Manrope,system-ui,sans-serif;color:#1B1D0E;background:#FBFBE2">
+  <nav aria-label="Main" style="flex:1 1 240px;max-width:100%;background:#F5F4E8;padding:28px 16px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px">
+    <div style="padding:0 10px 24px"><div style="font-family:Epilogue;font-style:italic;font-weight:900;font-size:24px;letter-spacing:-0.5px">Mystic Ledger</div><div style="font-family:'Space Grotesk';font-size:11px;letter-spacing:2px;color:#735C00;margin-top:2px">ESTATES · TAMSS BUILDING</div></div>
+    <a href="Main.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Overview</a>
+    <a href="Units.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Floors &amp; Units</a>
+    <a href="Invoices.dc.html" style="padding:11px 14px;border-radius:12px;background:#FFE088;color:#554300;font-size:14px;font-weight:700">Rent &amp; Invoices</a>
+    <a href="Accounts.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Bank Accounts</a>
+    <a href="Expenses.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Expenses</a>
+    <a href="Payroll.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Payroll</a>
+    <a href="Tax.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Tax Center</a>
+    <a href="Members.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Members &amp; Shares</a>
+    <a href="Admin.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Admin · Setup</a>
+  </nav>
+  <main style="flex:999 1 560px;min-width:0;padding:36px 44px;box-sizing:border-box;display:flex;flex-direction:column;gap:22px">
+    <header style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end;justify-content:space-between">
+      <div>
+        <div style="font-family:'Space Grotesk';font-size:11px;letter-spacing:2px;color:#4D4635">DECEMBER 2026 · 49 INVOICES ISSUED DEC 1</div>
+        <h1 style="margin:6px 0 0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:44px;letter-spacing:-1px">Rent &amp; Invoices</h1>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button style="height:42px;padding:0 16px;border:0;background:#EAEAD1;border-radius:999px;font:600 13px Manrope;color:#4D4635">Export CSV</button>
+        <button style="height:42px;padding:0 20px;border:0;border-radius:999px;background:#735C00;color:#fff;font:700 12px 'Space Grotesk';letter-spacing:1.5px">+ ONE-OFF CHARGE</button>
+      </div>
+    </header>
+    <div role="tablist" style="display:flex;flex-wrap:wrap;gap:8px">
+      <button role="tab" aria-selected="true" style="height:36px;padding:0 16px;border:0;border-radius:999px;background:#1B1D0E;color:#FBFBE2;font:700 11px 'Space Grotesk';letter-spacing:1.2px">ALL · 49</button>
+      <button role="tab" style="height:36px;padding:0 16px;border:0;border-radius:999px;background:#EAEAD1;color:#4D4635;font:700 11px 'Space Grotesk';letter-spacing:1.2px">PAID · 35</button>
+      <button role="tab" style="height:36px;padding:0 16px;border:0;border-radius:999px;background:#EAEAD1;color:#4D4635;font:700 11px 'Space Grotesk';letter-spacing:1.2px">DUE · 9</button>
+      <button role="tab" style="height:36px;padding:0 16px;border:0;border-radius:999px;background:#EAEAD1;color:#4D4635;font:700 11px 'Space Grotesk';letter-spacing:1.2px">PARTIAL · 2</button>
+      <button role="tab" style="height:36px;padding:0 16px;border:0;border-radius:999px;background:#FFDAD6;color:#AD302F;font:700 11px 'Space Grotesk';letter-spacing:1.2px">OVERDUE · 3</button>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+      <section aria-label="Invoices" style="flex:3 1 600px;min-width:0;background:#F5F5DC;border-radius:20px;padding:8px 8px 12px">
+        <div style="overflow-x:auto">
+          <table class="num" style="width:100%;border-collapse:separate;border-spacing:0 6px;font-size:13px">
+            <thead><tr><th>INVOICE</th><th>UNIT</th><th>TENANT</th><th style="text-align:right">RENT</th><th style="text-align:right">VAT</th><th style="text-align:right">PAID</th><th style="text-align:right">BALANCE</th><th>DUE</th><th>STATUS</th></tr></thead>
+            <tbody>
+              <sc-for list="{{rows}}" as="r" hint-placeholder-count="10">
+                <tr style="background:#FBFBE2">
+                  <td style="border-radius:10px 0 0 10px;font-family:'Space Grotesk';font-size:12px;color:#4D4635">{{r.no}}</td>
+                  <td style="font-family:'Space Grotesk';font-weight:700;color:#735C00">{{r.unit}}</td>
+                  <td style="font-weight:600">{{r.who}}</td>
+                  <td style="text-align:right">{{r.rent}}</td>
+                  <td style="text-align:right;color:#4D4635">{{r.vat}}</td>
+                  <td style="text-align:right;color:#3C6929;font-weight:600">{{r.paid}}</td>
+                  <td style="text-align:right;font-weight:700">{{r.bal}}</td>
+                  <td style="color:#4D4635">{{r.due}}</td>
+                  <td style="border-radius:0 10px 10px 0"><span style="padding:4px 8px;border-radius:6px;font:700 10px 'Space Grotesk';letter-spacing:1px;{{r.tone}}">{{r.status}}</span></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <aside aria-label="Record a payment" style="flex:1 1 320px;background:#EFEFD7;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px;box-shadow:0 8px 32px rgba(27,29,14,0.08)">
+        <div><div style="font-family:'Space Grotesk';font-size:10px;letter-spacing:1.5px;color:#735C00">NEW ENTRY</div><h2 style="margin:4px 0 0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:26px">Record a Payment</h2></div>
+        <label style="display:flex;flex-direction:column;gap:6px;font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635">UNIT / TENANT<input value="3-02 · Selam Trading PLC" style="height:44px;border:0;border-radius:10px;background:#FBFBE2;padding:0 12px;font:600 14px Manrope;color:#1B1D0E"></label>
+        <label style="display:flex;flex-direction:column;gap:6px;font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635">AMOUNT RECEIVED (ETB)<input value="95,450" class="num" style="height:52px;border:0;border-radius:10px;background:#FFE088;padding:0 14px;font:700 24px Manrope;color:#1B1D0E"></label>
+        <div style="display:flex;flex-direction:column;gap:6px"><span style="font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635">METHOD</span>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+            <button style="height:40px;border:0;border-radius:10px;background:#1B1D0E;color:#FBFBE2;font:700 13px Manrope">Bank transfer</button>
+            <button style="height:40px;border:0;border-radius:10px;background:#FBFBE2;color:#4D4635;font:600 13px Manrope">Telebirr</button>
+            <button style="height:40px;border:0;border-radius:10px;background:#FBFBE2;color:#4D4635;font:600 13px Manrope">Cash</button>
+            <button style="height:40px;border:0;border-radius:10px;background:#FBFBE2;color:#4D4635;font:600 13px Manrope">Cheque</button>
+          </div>
+        </div>
+        <label style="display:flex;flex-direction:column;gap:6px;font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635">BANK REFERENCE<input placeholder="e.g. FT26334XXXX" style="height:44px;border:0;border-radius:10px;background:#FBFBE2;padding:0 12px;font:500 14px Manrope"></label>
+        <div style="padding:12px;border-radius:10px;background:#FBFBE2;font-size:13px" class="num"><div style="font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635;margin-bottom:6px">APPLIED TO</div><div style="display:flex;justify-content:space-between"><span>INV-2026-12-018 · Dec rent</span><strong>95,450</strong></div><div style="display:flex;justify-content:space-between;color:#4D4635;margin-top:4px"><span>of which VAT (15%)</span><span>12,450</span></div></div>
+        <button style="height:42px;border:1px dashed #7F7663;border-radius:10px;background:transparent;font:600 13px Manrope;color:#4D4635">Attach receipt photo</button>
+        <button style="height:48px;border:0;border-radius:999px;background:#735C00;color:#fff;font:700 12px 'Space Grotesk';letter-spacing:1.5px">SEAL THE ENTRY</button>
+        <div style="font-size:12px;font-style:italic;color:#4D4635">Sealed entries cannot be edited. Mistakes are fixed with a reversal, so stakeholders see every change.</div>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = {
+      PAID: 'background:#BCF1A1;color:#2B5119', DUE: 'background:#FFE088;color:#554300',
+      PARTIAL: 'background:#FFE088;color:#554300', OVERDUE: 'background:#FFDAD6;color:#AD302F'
+    };
+    const r = (no, unit, who, rent, vat, paid, bal, due, status) => ({ no, unit, who, rent, vat, paid, bal, due, status, tone: T[status] });
+    const rows = [
+      r('INV-12-018', '3-02', 'Selam Trading PLC', '83,000', '12,450', '0', '95,450', 'Dec 1', 'OVERDUE'),
+      r('INV-12-041', '8-04', 'Hanna Tesfaye', '22,000', '—', '0', '22,000', 'Dec 1', 'OVERDUE'),
+      r('INV-12-044', '8-05', 'Yared Sisay', '22,000', '—', '10,000', '12,000', 'Nov 28', 'OVERDUE'),
+      r('INV-12-002', '1-02', 'Abeba Pharmacy', '70,000', '10,500', '0', '80,500', 'Dec 5', 'DUE'),
+      r('INV-12-021', '5-01', 'Dawit Alemu', '24,000', '—', '0', '24,000', 'Dec 5', 'DUE'),
+      r('INV-12-049', '10-05', 'Mekdes Girma', '26,000', '—', '0', '26,000', 'Dec 10', 'DUE'),
+      r('INV-12-005', '2-01', 'Nile Insurance', '100,000', '15,000', '0', '115,000', 'Dec 12', 'DUE'),
+      r('INV-12-029', '6-04', 'Bethel Kebede', '25,000', '—', '15,000', '10,000', 'Dec 1', 'PARTIAL'),
+      r('INV-12-027', '6-03', 'Samuel Worku', '60,000', '—', '60,000', '0', 'Dec 1', 'PAID'),
+      r('INV-12-006', '2-02', 'Habesha Tech', '90,000', '13,500', '103,500', '0', 'Dec 1', 'PAID')
+    ];
+    return { rows };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Members, shares and audit log</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Epilogue:ital,wght@0,500;0,700;0,900;1,700;1,900&amp;family=Manrope:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0;background:#FBFBE2}
+a{color:#735C00;text-decoration:none}a:hover{color:#554300}
+.num{font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:100vh;font-family:Manrope,system-ui,sans-serif;color:#1B1D0E;background:#FBFBE2">
+  <nav aria-label="Main" style="flex:1 1 240px;max-width:100%;background:#F5F4E8;padding:28px 16px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px">
+    <div style="padding:0 10px 24px"><div style="font-family:Epilogue;font-style:italic;font-weight:900;font-size:24px;letter-spacing:-0.5px">Mystic Ledger</div><div style="font-family:'Space Grotesk';font-size:11px;letter-spacing:2px;color:#735C00;margin-top:2px">ESTATES · TAMSS BUILDING</div></div>
+    <a href="Main.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Overview</a>
+    <a href="Units.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Floors &amp; Units</a>
+    <a href="Invoices.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Rent &amp; Invoices</a>
+    <a href="Accounts.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Bank Accounts</a>
+    <a href="Expenses.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Expenses</a>
+    <a href="Payroll.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Payroll</a>
+    <a href="Tax.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Tax Center</a>
+    <a href="Members.dc.html" style="padding:11px 14px;border-radius:12px;background:#FFE088;color:#554300;font-size:14px;font-weight:700">Members &amp; Shares</a>
+    <a href="Admin.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Admin · Setup</a>
+  </nav>
+  <main style="flex:999 1 560px;min-width:0;padding:36px 44px;box-sizing:border-box;display:flex;flex-direction:column;gap:24px">
+    <header style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end;justify-content:space-between">
+      <div>
+        <div style="font-family:'Space Grotesk';font-size:11px;letter-spacing:2px;color:#4D4635">WHO OWNS IT · WHO HOLDS A KEY · WHAT THEY DID</div>
+        <h1 style="margin:6px 0 0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:44px;letter-spacing:-1px">TAMSS &amp; the Archives</h1>
+      </div>
+      <button style="height:42px;padding:0 20px;border:0;border-radius:999px;background:#735C00;color:#fff;font:700 12px 'Space Grotesk';letter-spacing:1.5px">+ INVITE MEMBER</button>
+    </header>
+
+    <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:stretch">
+      <section aria-label="Shareholders" style="flex:2 1 560px;min-width:0;background:#F5F5DC;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 style="margin:0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:24px">The Five Shareholders</h2><button style="height:36px;padding:0 14px;border:0;border-radius:999px;background:#EAEAD1;font:600 12px Manrope;color:#4D4635">Edit shares</button></div>
+        <div style="display:flex;height:18px;border-radius:9px;overflow:hidden;background:#E4E4CC" role="img" aria-label="Share split, waiting for the real percentages">
+          <div style="flex:1;background:#735C00"></div><div style="flex:1;background:#D4AF37"></div><div style="flex:1;background:#3C6929"></div><div style="flex:1;background:#7F7663"></div><div style="flex:1;background:#AD302F"></div>
+        </div>
+        <div class="num" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px">
+          <sc-for list="{{holders}}" as="h" hint-placeholder-count="5">
+            <div style="background:#FBFBE2;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px">
+              <div style="display:flex;align-items:center;gap:8px"><span style="width:12px;height:12px;border-radius:4px;{{h.dot}}"></span><strong style="font-size:15px">{{h.name}}</strong></div>
+              <div style="font:700 18px Manrope;color:#735C00">[SHARE %]</div>
+              <div style="font-size:12px;color:#4D4635">Owner · last seen {{h.seen}}</div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="font-size:12px;color:#4D4635;font-style:italic">Shares must add up to 100%. Every shareholder sees their part of each month's net on the Overview.</div>
+      </section>
+      <section aria-label="Approval rule" style="flex:1 1 300px;background:#FFE088;border-radius:20px 8px 22px 10px;padding:24px;display:flex;flex-direction:column;gap:12px;transform:rotate(0.6deg);box-shadow:0 8px 32px rgba(27,29,14,0.08)">
+        <div style="font:700 10px 'Space Grotesk';letter-spacing:1.5px;color:#554300">NO ONE PERSON HOLDS THE KEYS</div>
+        <div style="font-family:Epilogue;font-style:italic;font-weight:900;font-size:22px">Two owners must agree</div>
+        <div style="font-size:14px;color:#554300;line-height:1.5">Any spend or money move over <strong>[THRESHOLD]</strong> waits until two of the five owners approve it. Bank balances, every entry and every approval are visible to all five.</div>
+        <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:#FBFBE2;font-size:13px"><span style="flex:1">Facade repaint · 240,000</span><span style="font:700 10px 'Space Grotesk';letter-spacing:1px;color:#AD302F">1 OF 2</span></div>
+      </section>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+      <section style="flex:1 1 360px;background:#F5F5DC;border-radius:20px;padding:24px">
+        <h2 style="margin:0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:24px">Who Holds a Key</h2>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
+          <sc-for list="{{people}}" as="p" hint-placeholder-count="7">
+            <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:#FBFBE2">
+              <div style="width:36px;height:36px;border-radius:10px;background:#E4E4CC;display:flex;align-items:center;justify-content:center;font-family:Epilogue;font-style:italic;font-weight:900;color:#735C00">{{p.ini}}</div>
+              <div style="flex:1;min-width:0"><div style="font-weight:700">{{p.name}}</div><div style="font-size:12px;color:#4D4635">{{p.note}}</div></div>
+              <span style="padding:4px 8px;border-radius:6px;font:700 10px 'Space Grotesk';letter-spacing:1px;{{p.tone}}">{{p.role}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+      <section style="flex:2 1 520px;min-width:0;background:#EFEFD7;border-radius:20px;padding:24px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 style="margin:0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:24px">The Audit Scroll</h2><span style="font:700 10px 'Space Grotesk';letter-spacing:1.5px;color:#4D4635">WRITE-ONCE · NOTHING HERE CAN BE EDITED</span></div>
+        <div class="num" style="display:flex;flex-direction:column;gap:8px;margin-top:16px;font-size:14px">
+          <sc-for list="{{log}}" as="l" hint-placeholder-count="8">
+            <div style="display:flex;gap:14px;padding:11px 14px;border-radius:12px;background:#FBFBE2;align-items:flex-start">
+              <div style="width:86px;flex-shrink:0;font:700 10px 'Space Grotesk';letter-spacing:1px;color:#4D4635;padding-top:3px">{{l.when}}</div>
+              <div style="flex:1;min-width:0"><strong>{{l.who}}</strong> {{l.what}}</div>
+              <span style="padding:3px 8px;border-radius:6px;font:700 9px 'Space Grotesk';letter-spacing:1px;{{l.tone}}">{{l.kind}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const dots = ['#735C00','#D4AF37','#3C6929','#7F7663','#AD302F'];
+    const holders = [['Tizita','today'],['Almaz','today'],['Mekides','2 days ago'],['Samuel','yesterday'],['Sintayehu','Dec 27']]
+      .map(([name, seen], i) => ({ name, seen, dot: 'background:' + dots[i] }));
+    const R = { OWNER: 'background:#FFE088;color:#554300', FINANCE: 'background:#BCF1A1;color:#2B5119', STAKEHOLDER: 'background:#E4E4CC;color:#4D4635' };
+    const people = [
+      ['T', 'Tizita', 'Shareholder · checks the bank weekly', 'OWNER'],
+      ['A', 'Almaz', 'Shareholder', 'OWNER'],
+      ['M', 'Mekides', 'Shareholder', 'OWNER'],
+      ['S', 'Samuel', 'Shareholder', 'OWNER'],
+      ['S', 'Sintayehu', 'Shareholder', 'OWNER'],
+      ['M', 'Meron T.', 'Front office · records daily', 'FINANCE'],
+      ['B', 'Biruk H.', 'External accountant · files taxes', 'FINANCE']
+    ].map(([ini, name, note, role]) => ({ ini, name, note, role, tone: R[role] }));
+    const K = {
+      PAYMENT: 'background:#BCF1A1;color:#2B5119', EXPENSE: 'background:#FFDAD6;color:#AD302F', TRANSFER: 'background:#1B1D0E;color:#FBFBE2',
+      APPROVAL: 'background:#FFE088;color:#554300', BANK: 'background:#BCF1A1;color:#2B5119', SYSTEM: 'background:#E4E4CC;color:#4D4635'
+    };
+    const log = [
+      ['DEC 30 10:42', 'Meron T.', 'recorded +134,400 from G-02 Nile Insurance, 3,600 withheld (receipt WH-0412), into Current', 'PAYMENT'],
+      ['DEC 30 09:15', 'Meron T.', 'paid "Generator diesel · 200 L" −18,500 from Current, receipt attached', 'EXPENSE'],
+      ['DEC 29 18:02', 'Samuel', 'gave 1st approval to "Facade repaint" −240,000', 'APPROVAL'],
+      ['DEC 28 17:00', 'Tizita', 'checked Current against the bank: 1,136,400, no gap', 'BANK'],
+      ['DEC 27 12:05', 'Sintayehu + Mekides', 'approved moving 500,000 Current → Savings for the Q2 tax advance', 'TRANSFER'],
+      ['DEC 26 14:48', 'Biruk H.', 'marked October VAT 94,050 as filed and paid', 'PAYMENT'],
+      ['DEC 1 00:00', 'The Ledger', 'issued 33 rent invoices for December · flagged 3 leases ending', 'SYSTEM']
+    ].map(([when, who, what, kind]) => ({ when, who, what, kind, tone: K[kind] }));
+    return { holders, people, log };
+  }
+}
+</script>
+</body>
+</html>

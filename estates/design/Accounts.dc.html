@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bank accounts</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Epilogue:ital,wght@0,500;0,700;0,900;1,700;1,900&amp;family=Manrope:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0;background:#FBFBE2}
+a{color:#735C00;text-decoration:none}a:hover{color:#554300}
+.num{font-variant-numeric:tabular-nums}
+th{font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635;text-align:right;padding:8px 12px;white-space:nowrap}
+td{padding:11px 12px;text-align:right;white-space:nowrap}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:100vh;font-family:Manrope,system-ui,sans-serif;color:#1B1D0E;background:#FBFBE2">
+  <nav aria-label="Main" style="flex:1 1 240px;max-width:100%;background:#F5F4E8;padding:28px 16px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px">
+    <div style="padding:0 10px 24px"><div style="font-family:Epilogue;font-style:italic;font-weight:900;font-size:24px;letter-spacing:-0.5px">Mystic Ledger</div><div style="font-family:'Space Grotesk';font-size:11px;letter-spacing:2px;color:#735C00;margin-top:2px">ESTATES · TAMSS BUILDING</div></div>
+    <a href="Main.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Overview</a>
+    <a href="Units.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Floors &amp; Units</a>
+    <a href="Invoices.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Rent &amp; Invoices</a>
+    <a href="Accounts.dc.html" style="padding:11px 14px;border-radius:12px;background:#FFE088;color:#554300;font-size:14px;font-weight:700">Bank Accounts</a>
+    <a href="Expenses.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Expenses</a>
+    <a href="Payroll.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Payroll</a>
+    <a href="Tax.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Tax Center</a>
+    <a href="Members.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Members &amp; Shares</a>
+    <a href="Admin.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Admin · Setup</a>
+  </nav>
+  <main style="flex:999 1 560px;min-width:0;padding:36px 44px;box-sizing:border-box;display:flex;flex-direction:column;gap:24px">
+    <header style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end;justify-content:space-between">
+      <div>
+        <div style="font-family:'Space Grotesk';font-size:11px;letter-spacing:2px;color:#4D4635">AS OF TODAY · DEC 30, 10:42 · ETB <span style="margin-left:8px;padding:3px 8px;border-radius:6px;background:#E4E4CC;color:#4D4635">SAMPLE DATA</span></div>
+        <h1 style="margin:6px 0 0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:44px;letter-spacing:-1px">The Two Vaults</h1>
+        <div style="font-size:13px;color:#4D4635;margin-top:6px;font-style:italic">Every owner sees the same balance. No one person holds the only copy.</div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button style="height:42px;padding:0 16px;border:0;background:#EAEAD1;border-radius:999px;font:600 13px Manrope;color:#4D4635">Statement export</button>
+        <button style="height:42px;padding:0 20px;border:0;border-radius:999px;background:#735C00;color:#fff;font:700 12px 'Space Grotesk';letter-spacing:1.5px">⇄ MOVE MONEY</button>
+      </div>
+    </header>
+
+    <section aria-label="Balances" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px">
+      <div style="background:#FFE088;border-radius:22px 8px 24px 10px;padding:24px 26px;transform:rotate(-0.5deg);box-shadow:0 8px 32px rgba(27,29,14,0.08);display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center"><div style="font:700 11px 'Space Grotesk';letter-spacing:1.5px;color:#554300">CURRENT ACCOUNT · [BANK] · ••••[LAST 4]</div><span style="padding:4px 8px;border-radius:6px;background:#FBFBE2;color:#2B5119;font:700 10px 'Space Grotesk';letter-spacing:1px">MATCHED DEC 28</span></div>
+        <div class="num" style="font-size:42px;font-weight:700"><span style="color:#735C00;font-size:22px">ETB</span> 1,284,300</div>
+        <div class="num" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;font-size:13px;color:#554300">
+          <div><div style="font:700 9px 'Space Grotesk';letter-spacing:1.2px">IN · DEC</div><strong style="font-size:16px;color:#1B1D0E">1,118,000</strong></div>
+          <div><div style="font:700 9px 'Space Grotesk';letter-spacing:1.2px">OUT · DEC</div><strong style="font-size:16px;color:#AD302F">318,120</strong></div>
+          <div><div style="font:700 9px 'Space Grotesk';letter-spacing:1.2px">TO SAVINGS</div><strong style="font-size:16px;color:#1B1D0E">500,000</strong></div>
+        </div>
+      </div>
+      <div style="background:#BCF1A1;border-radius:10px 24px 8px 22px;padding:24px 26px;transform:rotate(0.4deg);box-shadow:0 8px 32px rgba(27,29,14,0.08);display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center"><div style="font:700 11px 'Space Grotesk';letter-spacing:1.5px;color:#2B5119">SAVINGS ACCOUNT · [BANK] · ••••[LAST 4]</div><span style="padding:4px 8px;border-radius:6px;background:#FBFBE2;color:#2B5119;font:700 10px 'Space Grotesk';letter-spacing:1px">MATCHED DEC 28</span></div>
+        <div class="num" style="font-size:42px;font-weight:700"><span style="color:#2B5119;font-size:22px">ETB</span> 3,600,000</div>
+        <div style="font:700 9px 'Space Grotesk';letter-spacing:1.2px;color:#2B5119">SET ASIDE FOR</div>
+        <div class="num" style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:600">
+          <span style="padding:6px 10px;border-radius:999px;background:#FBFBE2">Q2 profit tax advance · 310,000</span>
+          <span style="padding:6px 10px;border-radius:999px;background:#FBFBE2">Annual profit tax balance · [AMOUNT]</span>
+          <span style="padding:6px 10px;border-radius:999px;background:#FBFBE2">Elevator &amp; facade reserve · 1,500,000</span>
+          <span style="padding:6px 10px;border-radius:999px;background:#FBFBE2">Tenant deposits held · 820,000</span>
+        </div>
+      </div>
+    </section>
+
+    <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+      <section style="flex:2 1 560px;min-width:0;background:#F5F5DC;border-radius:20px;padding:24px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:10px"><h2 style="margin:0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:24px">Current Account · Movements</h2>
+          <div style="display:flex;gap:6px"><button style="height:36px;padding:0 14px;border:0;border-radius:999px;background:#1B1D0E;color:#FBFBE2;font:700 11px Manrope">Current</button><button style="height:36px;padding:0 14px;border:0;border-radius:999px;background:#EAEAD1;color:#4D4635;font:600 11px Manrope">Savings</button></div></div>
+        <div style="overflow-x:auto;margin-top:14px">
+          <table class="num" style="width:100%;border-collapse:separate;border-spacing:0 6px;font-size:14px">
+            <thead><tr><th style="text-align:left">WHEN</th><th style="text-align:left">WHAT</th><th>IN</th><th>OUT</th><th>BALANCE</th></tr></thead>
+            <tbody>
+              <sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+                <tr style="{{r.bg}}">
+                  <td style="text-align:left;font:700 10px 'Space Grotesk';letter-spacing:1px;color:#4D4635;border-radius:10px 0 0 10px">{{r.when}}</td>
+                  <td style="text-align:left;white-space:normal"><div style="font-weight:600">{{r.what}}</div><div style="font-size:12px;color:#4D4635">{{r.note}}</div></td>
+                  <td style="color:#3C6929;font-weight:700">{{r.inn}}</td>
+                  <td style="color:#AD302F;font-weight:700">{{r.out}}</td>
+                  <td style="font-weight:700;border-radius:0 10px 10px 0">{{r.bal}}</td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside style="flex:1 1 300px;display:flex;flex-direction:column;gap:18px">
+        <section style="background:#EFEFD7;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:12px;transform:rotate(0.4deg);box-shadow:0 8px 32px rgba(27,29,14,0.07)">
+          <h2 style="margin:0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:22px">Check Against the Bank</h2>
+          <div style="font-size:13px;color:#4D4635">Type what the bank statement or app says. The ledger shows any gap and keeps the check in the audit scroll.</div>
+          <label style="display:flex;flex-direction:column;gap:6px;font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635">ACCOUNT<select style="height:44px;border:0;border-radius:12px;background:#FBFBE2;padding:0 12px;font:600 14px Manrope"><option>Current · [BANK]</option><option>Savings · [BANK]</option></select></label>
+          <label style="display:flex;flex-direction:column;gap:6px;font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635">BANK SAYS ON DEC 30<input class="num" value="1,282,300" style="height:48px;border:0;border-radius:12px;background:#FFE088;padding:0 14px;font:700 20px Manrope"></label>
+          <div class="num" style="display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:12px;background:#FBFBE2;font-size:13px">
+            <div style="display:flex;justify-content:space-between"><span style="color:#4D4635">Ledger says</span><strong>1,284,300</strong></div>
+            <div style="display:flex;justify-content:space-between"><span style="color:#AD302F;font-weight:700">Gap</span><strong style="color:#AD302F">−2,000</strong></div>
+          </div>
+          <div style="font-size:12px;color:#4D4635;font-style:italic">Often a bank fee or a payment not yet recorded. Add it, or save the gap with a note.</div>
+          <button style="height:46px;border:0;border-radius:999px;background:#735C00;color:#fff;font:700 12px 'Space Grotesk';letter-spacing:1.5px">SAVE THE CHECK</button>
+        </section>
+        <section style="background:#F5F5DC;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:12px">
+          <h2 style="margin:0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:22px">Move Money</h2>
+          <div style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600"><span style="flex:1;padding:10px 12px;border-radius:10px;background:#FFE088">Current</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4D4635" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span style="flex:1;padding:10px 12px;border-radius:10px;background:#BCF1A1">Savings</span></div>
+          <label style="display:flex;flex-direction:column;gap:6px;font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635">AMOUNT<input class="num" placeholder="0" style="height:44px;border:0;border-radius:12px;background:#FBFBE2;padding:0 12px;font:700 16px Manrope"></label>
+          <label style="display:flex;flex-direction:column;gap:6px;font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635">REASON<input placeholder="e.g. set aside for Q3 tax advance" style="height:44px;border:0;border-radius:12px;background:#FBFBE2;padding:0 12px;font:500 14px Manrope"></label>
+          <div style="font-size:12px;color:#4D4635">Over [THRESHOLD] needs a second owner's approval.</div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const a = 'background:#FBFBE2', b = 'background:#EFEFD7', chk = 'background:#BCF1A1';
+    const rows = [
+      ['DEC 30 10:42', 'Rent · G-02 Nile Insurance', '120,000 + 18,000 VAT · 3,600 withheld by tenant (receipt WH-0412)', '134,400', '', '1,284,300', a],
+      ['DEC 30 09:15', 'Generator diesel · 200 L', 'Expense · receipt attached', '', '18,500', '1,149,900', b],
+      ['DEC 29 15:20', 'Rent · 6-02 Liya M.', 'Telebirr', '32,000', '', '1,168,400', a],
+      ['DEC 28 17:00', 'Checked against bank ✓', 'Statement said 1,136,400 · no gap · by Tizita', '', '', '1,136,400', chk],
+      ['DEC 27 12:05', 'Moved to Savings', 'Q2 profit tax advance · approved by Sintayehu + Mekides', '', '500,000', '1,136,400', a],
+      ['DEC 27 10:30', 'Rent · 1-01 Habesha Tech PLC', '260,000 + 39,000 VAT · 7,800 withheld by tenant', '291,200', '', '1,636,400', b],
+      ['DEC 26 14:48', 'Elevator quarterly service', '42,000 · 1,260 withheld for tax office', '', '40,740', '1,345,200', a]
+    ].map(([when, what, note, inn, out, bal, bg]) => ({ when, what, note, inn, out, bal, bg }));
+    return { rows };
+  }
+}
+</script>
+</body>
+</html>

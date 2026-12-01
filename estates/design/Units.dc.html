@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Floors and units</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Epilogue:ital,wght@0,500;0,700;0,900;1,700;1,900&amp;family=Manrope:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0;background:#FBFBE2}
+a{color:#735C00;text-decoration:none}a:hover{color:#554300}
+.num{font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:100vh;font-family:Manrope,system-ui,sans-serif;color:#1B1D0E;background:#FBFBE2">
+  <nav aria-label="Main" style="flex:1 1 240px;max-width:100%;background:#F5F4E8;padding:28px 16px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px">
+    <div style="padding:0 10px 24px"><div style="font-family:Epilogue;font-style:italic;font-weight:900;font-size:24px;letter-spacing:-0.5px">Mystic Ledger</div><div style="font-family:'Space Grotesk';font-size:11px;letter-spacing:2px;color:#735C00;margin-top:2px">ESTATES · TAMSS BUILDING</div></div>
+    <a href="Main.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Overview</a>
+    <a href="Units.dc.html" style="padding:11px 14px;border-radius:12px;background:#FFE088;color:#554300;font-size:14px;font-weight:700">Floors &amp; Units</a>
+    <a href="Invoices.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Rent &amp; Invoices</a>
+    <a href="Accounts.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Bank Accounts</a>
+    <a href="Expenses.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Expenses</a>
+    <a href="Payroll.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Payroll</a>
+    <a href="Tax.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Tax Center</a>
+    <a href="Members.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Members &amp; Shares</a>
+    <a href="Admin.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Admin · Setup</a>
+  </nav>
+  <main style="flex:999 1 560px;min-width:0;padding:36px 44px;box-sizing:border-box;display:flex;flex-direction:column;gap:22px">
+    <header style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end;justify-content:space-between">
+      <div>
+        <div style="font-family:'Space Grotesk';font-size:11px;letter-spacing:2px;color:#4D4635">BASEMENT + GROUND + 10 FLOORS · 34 UNITS · 20 PARKING SPACES</div>
+        <h1 style="margin:6px 0 0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:44px;letter-spacing:-1px">Floors &amp; Units</h1>
+        <div style="font-size:13px;color:#4D4635;margin-top:6px;font-style:italic">Once a hotel, now offices below and homes above.</div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button style="height:42px;padding:0 16px;border:0;background:#EAEAD1;border-radius:999px;font:600 13px Manrope;color:#4D4635">All types ▾</button>
+        <button style="height:42px;padding:0 16px;border:0;background:#EAEAD1;border-radius:999px;font:600 13px Manrope;color:#4D4635">Leases ending ▾</button>
+        <button style="height:42px;padding:0 20px;border:0;border-radius:999px;background:#735C00;color:#fff;font:700 12px 'Space Grotesk';letter-spacing:1.5px">+ ADD UNIT</button>
+      </div>
+    </header>
+    <div style="display:flex;flex-wrap:wrap;gap:18px;font-family:'Space Grotesk';font-size:10px;letter-spacing:1px;color:#4D4635">
+      <span><span style="display:inline-block;width:12px;height:12px;border-radius:4px;background:#BCF1A1;vertical-align:-2px"></span> PAID THIS MONTH</span>
+      <span><span style="display:inline-block;width:12px;height:12px;border-radius:4px;background:#FFE088;vertical-align:-2px"></span> DUE / PARTIAL</span>
+      <span><span style="display:inline-block;width:12px;height:12px;border-radius:4px;background:#FFDAD6;vertical-align:-2px"></span> OVERDUE</span>
+      <span><span style="display:inline-block;width:12px;height:12px;border-radius:4px;background:#FBFBE2;outline:1px dashed #7F7663;vertical-align:-2px"></span> VACANT</span>
+      <span><span style="display:inline-block;width:12px;height:12px;border-radius:4px;background:#FBFBE2;box-shadow:inset 0 0 0 2px #AD302F;vertical-align:-2px"></span> LEASE ENDS WITHIN 90 DAYS</span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+      <section aria-label="Floor map" style="flex:3 1 560px;min-width:0;background:#F5F5DC;border-radius:20px;padding:20px 24px;display:flex;flex-direction:column;gap:4px;font-size:13px">
+        <sc-for list="{{floors}}" as="f" hint-placeholder-count="12">
+          <div style="display:flex;align-items:center;gap:14px;padding:5px 0">
+            <div style="width:104px;flex-shrink:0"><div style="font-family:Epilogue;font-style:italic;font-weight:900;font-size:16px">{{f.n}}</div><div style="font-family:'Space Grotesk';font-size:9px;letter-spacing:1.5px;color:#4D4635">{{f.kind}}</div></div>
+            <div style="flex:1;display:grid;gap:8px;{{f.cols}}">
+              <sc-for list="{{f.units}}" as="u" hint-placeholder-count="4">
+                <div style="border-radius:10px;padding:7px 9px;box-sizing:border-box;min-width:0;{{u.style}}"><div style="font-family:'Space Grotesk';font-weight:700;font-size:11px">{{u.id}}</div><div style="font-size:11px;font-weight:600;color:#4D4635;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{u.who}}</div></div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-for>
+      </section>
+      <aside aria-label="Selected unit" style="flex:1 1 300px;background:#EFEFD7;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px;font-size:14px;box-shadow:0 8px 32px rgba(27,29,14,0.08);transform:rotate(0.5deg)">
+        <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-family:Epilogue;font-style:italic;font-weight:900;font-size:26px">Unit G-02</div><span style="padding:4px 8px;border-radius:6px;background:#BCF1A1;color:#2B5119;font-family:'Space Grotesk';font-size:10px;letter-spacing:1px;font-weight:700">PAID</span></div>
+        <div style="font-family:'Space Grotesk';font-size:10px;letter-spacing:1.5px;color:#4D4635">GROUND · OFFICE · 140 M² · VAT 15%</div>
+        <div style="padding:12px 14px;border-radius:12px;background:#FFDAD6;color:#410002;font-size:13px"><strong style="font:700 10px 'Space Grotesk';letter-spacing:1.5px;color:#AD302F;display:block;margin-bottom:4px">LEASE ENDS IN 41 DAYS · JAN 10</strong>Renew, change the rent, or plan for an empty office.</div>
+        <div class="num" style="display:flex;flex-direction:column;gap:9px;padding:14px;border-radius:12px;background:#FBFBE2">
+          <div style="display:flex;justify-content:space-between"><span style="color:#4D4635">Tenant</span><strong>Nile Insurance</strong></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:#4D4635">Lease</span><span style="font-weight:600">Jan 2025 – Jan 10, 2027</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:#4D4635">Monthly rent</span><span style="font-weight:600">120,000 + VAT</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:#4D4635">Tenant withholds</span><span style="font-weight:600">3% · 3,600 / month</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:#4D4635">Pays into</span><span style="font-weight:600">Current account</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:#4D4635">Deposit held</span><span style="font-weight:600">240,000</span></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button style="height:44px;border:0;border-radius:999px;background:#735C00;color:#fff;font:700 12px 'Space Grotesk';letter-spacing:1.5px">RENEW LEASE</button>
+          <div style="display:flex;gap:8px"><button style="flex:1;height:44px;border:0;background:#E4E4CC;border-radius:999px;font:700 11px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635">ASK TENANT</button><button style="flex:1;height:44px;border:0;background:#E4E4CC;border-radius:999px;font:700 11px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635">MARK ENDING</button></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const S = {
+      p: 'background:#BCF1A1', d: 'background:#FFE088', o: 'background:#FFDAD6',
+      v: 'background:#FBFBE2;outline:1px dashed #7F7663;outline-offset:-1px',
+      e: 'background:#BCF1A1;box-shadow:inset 0 0 0 2px #AD302F',
+      x: 'background:#FBFBE2;box-shadow:inset 0 0 0 2px #AD302F'
+    };
+    const homes = ['Mekdes G.','Dawit A.','Hanna T.','Bethel K.','Liya M.','Abel T.','Ruth B.','Yared S.','Saron D.','Kidus F.','Eden H.','Biniam T.','Selam W.','Nahom G.'];
+    const cols = (n) => 'grid-template-columns:repeat(' + n + ',minmax(0,1fr))';
+    const tile = (id, who, s) => ({ id, who, style: S[s] + ';height:52px' });
+    const floors = [];
+    floors.push({ n: 'Floor 10', kind: 'TERRACE', cols: cols(1), units: [tile('10-T', 'Sky Terrace Café', 'p')] });
+    floors.push({ n: 'Floor 9', kind: 'PENTHOUSE', cols: cols(1), units: [tile('9-PH', 'Tewodros & family', 'd')] });
+    const plan = { 8: 'pppd', 7: 'pxpp', 6: 'pppp', 5: 'ppep', 4: 'pppp', 3: 'ppvo', 2: 'pppp' };
+    [8,7,6,5,4,3,2].forEach((n) => {
+      floors.push({ n: 'Floor ' + n, kind: 'APARTMENTS', cols: cols(4), units: plan[n].split('').map((c, i) =>
+        tile(n + '-0' + (i + 1), c === 'v' ? 'Vacant' : c === 'x' ? 'Lease ended Nov 30' : homes[(n * 4 + i) % homes.length], c)) });
+    });
+    floors.push({ n: 'Floor 1', kind: 'ONE LARGE OFFICE', cols: cols(1), units: [tile('1-01', 'Habesha Tech PLC', 'p')] });
+    floors.push({ n: 'Ground', kind: 'OFFICES', cols: cols(3), units: [tile('G-01', 'Abeba Pharmacy', 'o'), tile('G-02', 'Nile Insurance', 'e'), tile('G-03', 'Café Buna', 'p')] });
+    const park = 'ppppppppdppppppppvvp'.split('').map((c, i) => ({ id: 'P' + (i + 1), who: c === 'v' ? 'Free' : '', style: S[c] + ';height:34px;padding:6px 7px' }));
+    floors.push({ n: 'Basement', kind: 'PARKING · 20', cols: cols(10), units: park });
+    return { floors };
+  }
+}
+</script>
+</body>
+</html>

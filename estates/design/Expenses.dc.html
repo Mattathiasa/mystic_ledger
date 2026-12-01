@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Expenses</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Epilogue:ital,wght@0,500;0,700;0,900;1,700;1,900&amp;family=Manrope:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0;background:#FBFBE2}
+a{color:#735C00;text-decoration:none}a:hover{color:#554300}
+.num{font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:100vh;font-family:Manrope,system-ui,sans-serif;color:#1B1D0E;background:#FBFBE2">
+  <nav aria-label="Main" style="flex:1 1 240px;max-width:100%;background:#F5F4E8;padding:28px 16px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px">
+    <div style="padding:0 10px 24px"><div style="font-family:Epilogue;font-style:italic;font-weight:900;font-size:24px;letter-spacing:-0.5px">Mystic Ledger</div><div style="font-family:'Space Grotesk';font-size:11px;letter-spacing:2px;color:#735C00;margin-top:2px">ESTATES · TAMSS BUILDING</div></div>
+    <a href="Main.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Overview</a>
+    <a href="Units.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Floors &amp; Units</a>
+    <a href="Invoices.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Rent &amp; Invoices</a>
+    <a href="Accounts.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Bank Accounts</a>
+    <a href="Expenses.dc.html" style="padding:11px 14px;border-radius:12px;background:#FFE088;color:#554300;font-size:14px;font-weight:700">Expenses</a>
+    <a href="Payroll.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Payroll</a>
+    <a href="Tax.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Tax Center</a>
+    <a href="Members.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Members &amp; Shares</a>
+    <a href="Admin.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Admin · Setup</a>
+  </nav>
+  <main style="flex:999 1 560px;min-width:0;padding:36px 44px;box-sizing:border-box;display:flex;flex-direction:column;gap:24px">
+    <header style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end;justify-content:space-between">
+      <div>
+        <div style="font-family:'Space Grotesk';font-size:11px;letter-spacing:2px;color:#4D4635">DECEMBER 2026 · WHERE THE MONEY WENT</div>
+        <h1 style="margin:6px 0 0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:44px;letter-spacing:-1px">Expenses</h1>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button style="height:42px;padding:0 16px;border:0;background:#EAEAD1;border-radius:999px;font:600 13px Manrope;color:#4D4635">All floors ▾</button>
+        <button style="height:42px;padding:0 20px;border:0;border-radius:999px;background:#735C00;color:#fff;font:700 12px 'Space Grotesk';letter-spacing:1.5px">+ ADD EXPENSE</button>
+      </div>
+    </header>
+
+    <section aria-label="Awaiting approval" style="background:#FFE088;border-radius:20px 10px 22px 12px;padding:20px 24px;transform:rotate(-0.4deg);box-shadow:0 8px 32px rgba(27,29,14,0.08)">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 style="margin:0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:22px;color:#554300">Awaiting the Owner's Seal</h2><span style="font:700 10px 'Space Grotesk';letter-spacing:1.5px;color:#554300">EXPENSES OVER 30,000 NEED APPROVAL</span></div>
+      <div class="num" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px">
+        <div style="background:#FBFBE2;border-radius:14px;padding:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><div><div style="font-weight:700">Water pump replacement</div><div style="font-size:12px;color:#4D4635">Repairs · Basement · by Meron · quote attached</div></div><div style="display:flex;gap:8px;align-items:center"><strong style="font-size:18px">46,000</strong><button style="height:36px;padding:0 12px;border:0;border-radius:999px;background:#3C6929;color:#fff;font:700 11px 'Space Grotesk';letter-spacing:1px">APPROVE</button><button style="height:36px;padding:0 12px;border:0;border-radius:999px;background:#E4E4CC;color:#4D4635;font:700 11px 'Space Grotesk';letter-spacing:1px">REJECT</button></div></div>
+        <div style="background:#FBFBE2;border-radius:14px;padding:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><div><div style="font-weight:700">Lobby repainting</div><div style="font-size:12px;color:#4D4635">Maintenance · Ground · by Meron · 2 quotes</div></div><div style="display:flex;gap:8px;align-items:center"><strong style="font-size:18px">35,000</strong><button style="height:36px;padding:0 12px;border:0;border-radius:999px;background:#3C6929;color:#fff;font:700 11px 'Space Grotesk';letter-spacing:1px">APPROVE</button><button style="height:36px;padding:0 12px;border:0;border-radius:999px;background:#E4E4CC;color:#4D4635;font:700 11px 'Space Grotesk';letter-spacing:1px">REJECT</button></div></div>
+      </div>
+    </section>
+
+    <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+      <section style="flex:1 1 340px;background:#F5F5DC;border-radius:20px;padding:24px">
+        <h2 style="margin:0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:24px">By Category</h2>
+        <div class="num" style="font-size:30px;font-weight:700;color:#AD302F;margin-top:8px">312,400 <span style="font:700 11px 'Space Grotesk';letter-spacing:1.5px;color:#4D4635">ETB APPROVED</span></div>
+        <div class="num" style="display:flex;flex-direction:column;gap:12px;margin-top:18px;font-size:13px">
+          <sc-for list="{{cats}}" as="c" hint-placeholder-count="6">
+            <div><div style="display:flex;justify-content:space-between;font-weight:600"><span>{{c.name}}</span><span>{{c.amt}}</span></div><div style="height:8px;background:#E4E4CC;border-radius:4px;margin-top:5px"><div style="height:8px;border-radius:4px;background:#AD302F;{{c.w}}"></div></div></div>
+          </sc-for>
+        </div>
+      </section>
+      <section style="flex:2 1 520px;min-width:0;background:#EFEFD7;border-radius:20px;padding:24px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:24px">The Expense Scroll</h2><span style="font:700 10px 'Space Grotesk';letter-spacing:1.5px;color:#4D4635">NEWEST FIRST</span></div>
+        <div class="num" style="display:flex;flex-direction:column;gap:8px;margin-top:16px;font-size:14px">
+          <sc-for list="{{items}}" as="e" hint-placeholder-count="7">
+            <div style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;background:#FBFBE2">
+              <div style="width:40px;height:40px;border-radius:10px;background:#FFDAD6;display:flex;align-items:center;justify-content:center;font:700 12px 'Space Grotesk';color:#AD302F">{{e.tag}}</div>
+              <div style="flex:1;min-width:0"><div style="font-weight:700">{{e.title}}</div><div style="font:500 10px 'Space Grotesk';letter-spacing:1px;color:#4D4635">{{e.meta}}</div></div>
+              <div style="text-align:right"><div style="font-weight:700;color:#AD302F">−{{e.amt}}</div><div style="font:500 10px 'Space Grotesk';letter-spacing:1px;color:#4D4635">{{e.paid}}</div></div>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1140}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const raw = [['Staff salaries (guards, cleaners)', 120000], ['Electricity & water', 64900], ['Elevator service', 42000], ['Generator diesel', 37000], ['Repairs', 28500], ['Cleaning supplies', 20000]];
+    const fmt = (n) => n.toLocaleString('en-US');
+    const cats = raw.map(([name, v]) => ({ name, amt: fmt(v), w: 'width:' + Math.round(v / 120000 * 100) + '%' }));
+    const items = [
+      { tag: 'FU', title: 'Generator diesel · 200 L', meta: 'DEC 30 · MERON · RECEIPT ✓', amt: '18,500', paid: 'CASH BOX' },
+      { tag: 'EL', title: 'Elevator quarterly service', meta: 'DEC 28 · APPROVED BY YONAS', amt: '42,000', paid: 'CBE TRANSFER' },
+      { tag: 'UT', title: 'Electricity bill · November', meta: 'DEC 20 · COMMON AREAS', amt: '51,200', paid: 'CBE TRANSFER' },
+      { tag: 'FU', title: 'Generator diesel · 200 L', meta: 'DEC 14 · MERON · RECEIPT ✓', amt: '18,500', paid: 'CASH BOX' },
+      { tag: 'UT', title: 'Water bill · November', meta: 'DEC 12 · WHOLE BUILDING', amt: '13,700', paid: 'TELEBIRR' },
+      { tag: 'RP', title: 'Floor 8 corridor lights', meta: 'DEC 9 · FLOOR 8 · RECEIPT ✓', amt: '28,500', paid: 'CASH BOX' },
+      { tag: 'SA', title: 'Salaries · 6 staff', meta: 'DEC 5 · PAYROLL', amt: '120,000', paid: 'CBE TRANSFER' }
+    ];
+    return { cats, items };
+  }
+}
+</script>
+</body>
+</html>

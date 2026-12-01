@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Record payment</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Epilogue:ital,wght@0,500;0,700;0,900;1,700;1,900&amp;family=Manrope:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#735C00;text-decoration:none}a:hover{color:#554300}
+.num{font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#FBFBE2;font-family:Manrope,sans-serif;color:#1B1D0E;display:flex;flex-direction:column;overflow:hidden">
+  <header style="height:56px;flex-shrink:0;display:flex;align-items:center;gap:10px;padding:0 12px;background:#FDFCF0">
+    <a href="MobileHome.dc.html" aria-label="Back" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B1D0E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <div style="flex:1;font:700 10px 'Space Grotesk';letter-spacing:2px;color:#4D4635">NEW ENTRY</div>
+    <button style="height:36px;padding:0 12px;border:1px dashed #7F7663;border-radius:999px;background:transparent;font:600 12px Manrope;color:#4D4635">From bank SMS</button>
+  </header>
+  <div style="flex:1;padding:6px 20px 18px;display:flex;flex-direction:column;gap:12px">
+    <h1 style="margin:0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:30px;letter-spacing:-0.5px">Record a Payment</h1>
+    <label style="display:flex;flex-direction:column;gap:6px;font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635">UNIT / TENANT
+      <span style="height:48px;border-radius:12px;background:#EFEFD7;display:flex;align-items:center;gap:10px;padding:0 14px;font:600 15px Manrope;color:#1B1D0E;letter-spacing:0"><span style="font:700 13px 'Space Grotesk';color:#735C00">G-02</span> Nile Insurance <span style="margin-left:auto;color:#4D4635">▾</span></span>
+    </label>
+    <div class="num" style="padding:10px 14px;border-radius:12px;background:#FFE088;display:flex;justify-content:space-between;align-items:center;font-size:13px"><span style="font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#554300">DEC INVOICE · 120,000 + VAT 18,000</span><strong>138,000</strong></div>
+    <label style="display:flex;flex-direction:column;gap:6px;font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635">CASH RECEIVED
+      <input class="num" value="134,400" style="height:58px;border:0;border-radius:14px 6px 16px 8px;background:#FFE088;padding:0 18px;font:700 30px Manrope;color:#1B1D0E;transform:rotate(-0.6deg)">
+    </label>
+    <div style="border-radius:14px;background:#EFEFD7;padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+      <label style="display:flex;align-items:center;gap:10px;font:600 14px Manrope"><input type="checkbox" checked style="width:22px;height:22px;accent-color:#735C00"><span style="flex:1">Tenant withheld 3% for tax</span><strong class="num">3,600</strong></label>
+      <label style="display:flex;flex-direction:column;gap:6px;font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635">WITHHOLDING RECEIPT NO.
+        <input value="WH-0412" style="height:42px;border:0;border-radius:10px;background:#FBFBE2;padding:0 12px;font:500 14px Manrope">
+      </label>
+      <div class="num" style="font-size:12px;color:#2B5119;font-weight:600">134,400 cash + 3,600 withheld = invoice settled ✓</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px"><span style="font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635">INTO WHICH ACCOUNT</span>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">
+        <button style="height:44px;border:0;border-radius:10px;background:#1B1D0E;color:#FBFBE2;font:700 12px Manrope">Current</button>
+        <button style="height:44px;border:0;border-radius:10px;background:#EAEAD1;color:#4D4635;font:600 12px Manrope">Savings</button>
+        <button style="height:44px;border:0;border-radius:10px;background:#EAEAD1;color:#4D4635;font:600 12px Manrope">Cash box</button>
+      </div>
+    </div>
+    <label style="display:flex;flex-direction:column;gap:6px;font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635">BANK REFERENCE
+      <input placeholder="FT26334XXXX" style="height:44px;border:0;border-radius:12px;background:#EFEFD7;padding:0 14px;font:500 15px Manrope">
+    </label>
+    <div style="margin-top:auto;font-size:12px;font-style:italic;color:#4D4635">Sealed entries can't be edited, only reversed, so every owner sees each change.</div>
+    <a href="MobileUnit.dc.html" style="height:54px;flex-shrink:0;border-radius:999px;background:#735C00;color:#fff;display:flex;align-items:center;justify-content:center;font:700 13px 'Space Grotesk';letter-spacing:1.8px">SEAL THE ENTRY</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

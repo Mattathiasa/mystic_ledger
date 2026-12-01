@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin and setup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Epilogue:ital,wght@0,500;0,700;0,900;1,700;1,900&amp;family=Manrope:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0;background:#FBFBE2}
+a{color:#735C00;text-decoration:none}a:hover{color:#554300}
+.num{font-variant-numeric:tabular-nums}
+input,select{font:500 14px Manrope;color:#1B1D0E;box-sizing:border-box}
+th{font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635;text-align:left;padding:6px 8px;white-space:nowrap}
+td{padding:4px 6px}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:100vh;font-family:Manrope,system-ui,sans-serif;color:#1B1D0E;background:#FBFBE2">
+  <nav aria-label="Main" style="flex:1 1 240px;max-width:100%;background:#F5F4E8;padding:28px 16px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px">
+    <div style="padding:0 10px 24px"><div style="font-family:Epilogue;font-style:italic;font-weight:900;font-size:24px;letter-spacing:-0.5px">Mystic Ledger</div><div style="font-family:'Space Grotesk';font-size:11px;letter-spacing:2px;color:#735C00;margin-top:2px">ESTATES · TAMSS BUILDING</div></div>
+    <a href="Main.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Overview</a>
+    <a href="Units.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Floors &amp; Units</a>
+    <a href="Invoices.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Rent &amp; Invoices</a>
+    <a href="Accounts.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Bank Accounts</a>
+    <a href="Expenses.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Expenses</a>
+    <a href="Payroll.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Payroll</a>
+    <a href="Tax.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Tax Center</a>
+    <a href="Members.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Members &amp; Shares</a>
+    <a href="Admin.dc.html" style="padding:11px 14px;border-radius:12px;background:#FFE088;color:#554300;font-size:14px;font-weight:700">Admin · Setup</a>
+    <div style="margin-top:auto;padding:14px;border-radius:14px;background:#EAEAD1;font-size:12px;color:#4D4635;transform:rotate(-1deg)"><div style="font-family:'Space Grotesk';letter-spacing:1.5px;font-size:10px;color:#735C00">OWNERS ONLY</div>Finance can enter tenants and staff. Only owners change shares, rates and opening balances.</div>
+  </nav>
+
+  <main style="flex:999 1 560px;min-width:0;padding:36px 44px;box-sizing:border-box;display:flex;flex-direction:column;gap:24px">
+    <header style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end;justify-content:space-between">
+      <div>
+        <div style="font-family:'Space Grotesk';font-size:11px;letter-spacing:2px;color:#4D4635">ADMIN · ENTER THE REAL BUILDING ONCE · ETB</div>
+        <h1 style="margin:6px 0 0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:44px;letter-spacing:-1px">The Founding Charter</h1>
+        <div style="font-size:13px;color:#4D4635;margin-top:6px;font-style:italic">Everything the ledger needs to know before the first real payment. Saved as you type; locked when you seal it.</div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button style="height:42px;padding:0 16px;border:0;background:#EAEAD1;border-radius:999px;font:600 13px Manrope;color:#4D4635">Download blank spreadsheet</button>
+        <button style="height:42px;padding:0 20px;border:0;border-radius:999px;background:#C8C6AE;color:#4D4635;font:700 12px 'Space Grotesk';letter-spacing:1.5px" disabled>SEAL OPENING BALANCES · 5 OF 8</button>
+      </div>
+    </header>
+
+    <section aria-label="Setup progress" style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px">
+      <sc-for list="{{steps}}" as="s" hint-placeholder-count="8">
+        <a href="{{s.href}}" style="display:block;padding:12px;border-radius:14px;color:#1B1D0E;{{s.bg}}">
+          <div style="font:700 10px 'Space Grotesk';letter-spacing:1.2px;{{s.tone}}">{{s.n}} · {{s.state}}</div>
+          <div style="font-weight:700;font-size:13px;margin-top:4px">{{s.name}}</div>
+        </a>
+      </sc-for>
+    </section>
+
+    <section id="building" style="background:#F5F5DC;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 style="margin:0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:24px">1 · Building &amp; Company</h2><span style="font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#3C6929">DONE</span></div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px">
+        <label style="display:flex;flex-direction:column;gap:6px;font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635">BUILDING NAME<input value="TAMSS Building" style="height:44px;border:0;border-radius:10px;background:#FBFBE2;padding:0 12px"></label>
+        <label style="display:flex;flex-direction:column;gap:6px;font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635">TAX ID (TIN)<input placeholder="[TIN]" style="height:44px;border:0;border-radius:10px;background:#FBFBE2;padding:0 12px"></label>
+        <label style="display:flex;flex-direction:column;gap:6px;font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635">VAT REGISTRATION NO.<input placeholder="[VAT NO.]" style="height:44px;border:0;border-radius:10px;background:#FBFBE2;padding:0 12px"></label>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+        <fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px;flex:1 1 360px">
+          <legend style="font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635;margin-bottom:8px">WHO OWNS THE BUILDING IN LAW</legend>
+          <label style="display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:12px;background:#FFE088;font-weight:600;font-size:14px"><input type="radio" name="own" checked style="width:20px;height:20px;accent-color:#735C00">TAMSS is a registered company (PLC) · 30% profit tax</label>
+          <label style="display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:12px;background:#FBFBE2;font-weight:600;font-size:14px"><input type="radio" name="own" style="width:20px;height:20px;accent-color:#735C00">Five people own it together · each taxed on their share</label>
+        </fieldset>
+        <div style="flex:1 1 300px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">
+          <label style="display:flex;flex-direction:column;gap:6px;font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635">FISCAL YEAR STARTS<select style="height:44px;border:0;border-radius:10px;background:#FBFBE2;padding:0 10px"><option>Hamle 1 (Jul 8)</option></select></label>
+          <label style="display:flex;flex-direction:column;gap:6px;font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635">START COUNTING FROM<input value="2027-01-01" type="date" style="height:44px;border:0;border-radius:10px;background:#FFE088;padding:0 10px"></label>
+          <div style="grid-column:1/-1;font-size:12px;color:#4D4635;font-style:italic">The go-live date. Balances, unpaid rent and leases below are entered as they stand on this day.</div>
+        </div>
+      </div>
+    </section>
+
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px">
+      <section id="shares" style="background:#EFEFD7;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:24px">2 · Shareholders</h2><span style="font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#AD302F">NEEDS %</span></div>
+        <table class="num" style="width:100%;border-collapse:collapse;font-size:14px">
+          <thead><tr><th>NAME</th><th>PHONE OR EMAIL</th><th style="text-align:right">SHARE %</th><th>INVITE</th></tr></thead>
+          <tbody>
+            <sc-for list="{{holders}}" as="h" hint-placeholder-count="5">
+              <tr>
+                <td><input value="{{h.name}}" aria-label="Name" style="width:100%;height:40px;border:0;border-radius:8px;background:#FBFBE2;padding:0 10px;font-weight:700"></td>
+                <td><input placeholder="[CONTACT]" aria-label="Phone or email" style="width:100%;height:40px;border:0;border-radius:8px;background:#FBFBE2;padding:0 10px"></td>
+                <td><input placeholder="0.00" aria-label="Share percent" style="width:84px;height:40px;border:0;border-radius:8px;background:#FFE088;padding:0 10px;text-align:right;font-weight:700"></td>
+                <td style="font:700 10px 'Space Grotesk';letter-spacing:1px;color:#735C00">SEND CODE</td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+        <div style="display:flex;align-items:center;gap:12px"><div style="flex:1;height:10px;border-radius:5px;background:#E4E4CC"></div><strong class="num" style="font-size:13px;color:#AD302F">0% of 100%</strong></div>
+        <div style="font-size:12px;color:#4D4635">Can't save until the shares add up to exactly 100%.</div>
+      </section>
+
+      <section id="banks" style="background:#F5F5DC;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:24px">3 · Bank Accounts</h2><span style="font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#735C00">IN PROGRESS</span></div>
+        <sc-for list="{{banks}}" as="b" hint-placeholder-count="2">
+          <div style="display:grid;grid-template-columns:110px minmax(0,1fr) 90px 150px;gap:8px;align-items:end;padding:12px;border-radius:14px;{{b.bg}}">
+            <label style="display:flex;flex-direction:column;gap:4px;font:700 9px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635">TYPE<select style="height:40px;border:0;border-radius:8px;background:#FBFBE2;padding:0 8px"><option>{{b.type}}</option></select></label>
+            <label style="display:flex;flex-direction:column;gap:4px;font:700 9px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635">BANK &amp; BRANCH<input placeholder="[BANK]" style="height:40px;border:0;border-radius:8px;background:#FBFBE2;padding:0 10px"></label>
+            <label style="display:flex;flex-direction:column;gap:4px;font:700 9px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635">LAST 4<input placeholder="0000" style="height:40px;border:0;border-radius:8px;background:#FBFBE2;padding:0 10px"></label>
+            <label style="display:flex;flex-direction:column;gap:4px;font:700 9px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635">BALANCE ON GO-LIVE<input placeholder="0" class="num" style="height:40px;border:0;border-radius:8px;background:#FBFBE2;padding:0 10px;text-align:right;font-weight:700"></label>
+          </div>
+        </sc-for>
+        <button style="height:40px;border:1px dashed #7F7663;border-radius:12px;background:transparent;font:600 13px Manrope;color:#4D4635">+ Add account or cash box</button>
+        <div style="font-size:12px;color:#4D4635">Never the full account number. The last 4 digits are enough to tell them apart.</div>
+      </section>
+    </div>
+
+    <section id="units" style="background:#EFEFD7;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 style="margin:0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:24px">4 · Floors &amp; Units</h2><span style="font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#3C6929">DONE · 34 UNITS + 20 PARKING</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px"><span style="padding:6px 12px;border-radius:999px;background:#FFE088;font-weight:700">Preset applied: Mixed-use B + G + 10</span><span style="color:#4D4635">Change any row, or add a unit. Rent here is the default; each lease can differ.</span></div>
+      <div style="overflow-x:auto">
+        <table class="num" style="width:100%;border-collapse:collapse;font-size:14px">
+          <thead><tr><th>FLOOR</th><th>USE</th><th style="text-align:right">UNITS</th><th>NAMED AS</th><th style="text-align:right">M² EACH</th><th style="text-align:right">DEFAULT RENT</th><th>VAT</th></tr></thead>
+          <tbody>
+            <sc-for list="{{floors}}" as="f" hint-placeholder-count="7">
+              <tr>
+                <td style="font-family:Epilogue;font-style:italic;font-weight:900;font-size:15px;padding-left:8px">{{f.n}}</td>
+                <td><select aria-label="Use" style="height:38px;border:0;border-radius:8px;background:#FBFBE2;padding:0 8px;width:150px"><option>{{f.use}}</option></select></td>
+                <td><input value="{{f.count}}" aria-label="Units" style="width:64px;height:38px;border:0;border-radius:8px;background:#FBFBE2;padding:0 10px;text-align:right"></td>
+                <td style="font:700 11px 'Space Grotesk';color:#735C00">{{f.ids}}</td>
+                <td><input placeholder="[M²]" aria-label="Square metres" style="width:80px;height:38px;border:0;border-radius:8px;background:#FBFBE2;padding:0 10px;text-align:right"></td>
+                <td><input placeholder="[RENT]" aria-label="Default rent" style="width:110px;height:38px;border:0;border-radius:8px;background:#FBFBE2;padding:0 10px;text-align:right"></td>
+                <td><button style="height:34px;padding:0 12px;border:0;border-radius:999px;font:700 10px 'Space Grotesk';letter-spacing:1px;{{f.vatbg}}">{{f.vat}}</button></td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="leases" style="background:#F5F5DC;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 style="margin:0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:24px">5 · Tenants &amp; Leases</h2><span style="font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#735C00">12 OF 32 ENTERED</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:18px;align-items:stretch">
+        <div style="flex:2 1 560px;min-width:0;overflow-x:auto">
+          <table class="num" style="width:100%;border-collapse:collapse;font-size:13px">
+            <thead><tr><th>UNIT</th><th>TENANT</th><th>PHONE</th><th>START</th><th>END</th><th style="text-align:right">RENT</th><th style="text-align:right">OWED ON GO-LIVE</th><th>WITHHOLDS 3%</th></tr></thead>
+            <tbody>
+              <sc-for list="{{leases}}" as="l" hint-placeholder-count="5">
+                <tr>
+                  <td style="font:700 12px 'Space Grotesk';color:#735C00;padding-left:8px">{{l.unit}}</td>
+                  <td><input value="{{l.who}}" aria-label="Tenant" style="width:100%;min-width:130px;height:36px;border:0;border-radius:8px;background:#FBFBE2;padding:0 8px"></td>
+                  <td><input placeholder="09…" aria-label="Phone" style="width:100px;height:36px;border:0;border-radius:8px;background:#FBFBE2;padding:0 8px"></td>
+                  <td><input value="{{l.start}}" aria-label="Start" style="width:92px;height:36px;border:0;border-radius:8px;background:#FBFBE2;padding:0 8px"></td>
+                  <td><input value="{{l.end}}" aria-label="End" style="width:92px;height:36px;border:0;border-radius:8px;padding:0 8px;{{l.endbg}}"></td>
+                  <td><input value="{{l.rent}}" aria-label="Rent" style="width:88px;height:36px;border:0;border-radius:8px;background:#FBFBE2;padding:0 8px;text-align:right"></td>
+                  <td><input value="{{l.owed}}" aria-label="Owed on go-live" style="width:96px;height:36px;border:0;border-radius:8px;background:#FFE088;padding:0 8px;text-align:right;font-weight:700"></td>
+                  <td style="text-align:center"><button style="height:32px;padding:0 12px;border:0;border-radius:999px;font:700 10px 'Space Grotesk';letter-spacing:1px;{{l.whtbg}}">{{l.wht}}</button></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+          <button style="margin-top:8px;height:40px;width:100%;border:1px dashed #7F7663;border-radius:12px;background:transparent;font:600 13px Manrope;color:#4D4635">+ Add lease</button>
+        </div>
+        <div style="flex:1 1 260px;border:2px dashed #D4AF37;border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:10px;justify-content:center;align-items:center;text-align:center;background:#FBFBE2">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#735C00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+          <div style="font-family:Epilogue;font-style:italic;font-weight:900;font-size:18px">Have it in Excel?</div>
+          <div style="font-size:13px;color:#4D4635">Drop a CSV of tenants. You'll see every row before anything is saved, with problems marked.</div>
+          <button style="height:40px;padding:0 16px;border:0;border-radius:999px;background:#735C00;color:#fff;font:700 11px 'Space Grotesk';letter-spacing:1.2px">CHOOSE FILE</button>
+        </div>
+      </div>
+    </section>
+
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px">
+      <section id="staff" style="background:#EFEFD7;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:24px">6 · Staff</h2><span style="font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635">NOT STARTED</span></div>
+        <table class="num" style="width:100%;border-collapse:collapse;font-size:13px">
+          <thead><tr><th>NAME</th><th>ROLE</th><th style="text-align:right">GROSS / MONTH</th><th>PENSION</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><input placeholder="Full name" aria-label="Staff name" style="width:100%;height:38px;border:0;border-radius:8px;background:#FBFBE2;padding:0 8px"></td>
+              <td><select aria-label="Role" style="height:38px;border:0;border-radius:8px;background:#FBFBE2;padding:0 8px"><option>Guard</option><option>Cleaner</option><option>Manager</option><option>Other</option></select></td>
+              <td><input placeholder="0" aria-label="Gross salary" style="width:110px;height:38px;border:0;border-radius:8px;background:#FBFBE2;padding:0 8px;text-align:right"></td>
+              <td><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" checked style="width:18px;height:18px;accent-color:#735C00">7% + 11%</label></td>
+            </tr>
+          </tbody>
+        </table>
+        <button style="height:40px;border:1px dashed #7F7663;border-radius:12px;background:transparent;font:600 13px Manrope;color:#4D4635">+ Add person</button>
+        <div style="font-size:12px;color:#4D4635">The ledger works out each person's income tax from the salary. Pay day is set under Payroll.</div>
+      </section>
+
+      <section id="rules" style="background:#F5F5DC;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:24px">7 · Tax &amp; Rules</h2><span style="font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#3C6929">DEFAULTS LOADED</span></div>
+        <div class="num" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+          <sc-for list="{{rules}}" as="r" hint-placeholder-count="10">
+            <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:#FBFBE2;font-size:13px;font-weight:600">{{r.name}}<input value="{{r.v}}" aria-label="{{r.name}}" style="width:96px;height:34px;border:0;border-radius:8px;padding:0 8px;text-align:right;font-weight:700;{{r.bg}}"></label>
+          </sc-for>
+        </div>
+        <div style="font-size:12px;color:#4D4635">Rates come from Proclamation 1395/2025. Change one only on your accountant's say. Every change is written to the audit scroll.</div>
+      </section>
+    </div>
+
+    <section id="seal" style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:20px 24px;border-radius:20px;background:#1B1D0E;color:#FBFBE2">
+      <div style="flex:1 1 420px"><div style="font:700 10px 'Space Grotesk';letter-spacing:1.5px;color:#FFE088">8 · SEAL</div><div style="font-family:Epilogue;font-style:italic;font-weight:900;font-size:22px;margin-top:4px">Lock the opening position</div><div style="font-size:13px;color:#E4E4CC;margin-top:4px">Two owners confirm. After that, bank balances and what tenants owed on go-live can only be corrected with a visible adjustment, never edited.</div></div>
+      <button style="height:48px;padding:0 22px;border:0;border-radius:999px;background:#FFE088;color:#554300;font:700 12px 'Space Grotesk';letter-spacing:1.5px">REVIEW &amp; SEAL</button>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2560}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const S = {
+      done: ['background:#BCF1A1', 'color:#2B5119', 'DONE'],
+      doing: ['background:#FFE088', 'color:#554300', 'IN PROGRESS'],
+      need: ['background:#FFDAD6', 'color:#AD302F', 'NEEDED'],
+      todo: ['background:#EFEFD7', 'color:#4D4635', 'TO DO']
+    };
+    const steps = [['Building', 'done', '#building'], ['Shareholders', 'need', '#shares'], ['Bank accounts', 'doing', '#banks'], ['Floors & units', 'done', '#units'], ['Tenants & leases', 'doing', '#leases'], ['Staff', 'todo', '#staff'], ['Tax & rules', 'done', '#rules'], ['Seal', 'todo', '#seal']]
+      .map(([name, k, href], i) => ({ n: i + 1, name, href, bg: S[k][0], tone: S[k][1], state: S[k][2] }));
+    const holders = ['Tizita', 'Almaz', 'Mekides', 'Samuel', 'Sintayehu'].map((name) => ({ name }));
+    const banks = [{ type: 'Current', bg: 'background:#FFE088' }, { type: 'Savings', bg: 'background:#BCF1A1' }];
+    const floors = [
+      ['10', 'Terrace', '1', '10-T', true], ['9', 'Penthouse', '1', '9-PH', false], ['2 – 8', 'Apartments', '4 each', '2-01 … 8-04', false],
+      ['1', 'Office', '1', '1-01', true], ['G', 'Offices', '3', 'G-01 … G-03', true], ['B', 'Parking', '20', 'P1 … P20', true]
+    ].map(([n, use, count, ids, vat]) => ({ n, use, count, ids, vat: vat ? 'VAT 15%' : 'EXEMPT', vatbg: vat ? 'background:#FFE088;color:#554300' : 'background:#E4E4CC;color:#4D4635' }));
+    const red = 'background:#FFDAD6', plain = 'background:#FBFBE2';
+    const leases = [
+      ['G-01', 'Abeba Pharmacy', '2025-03-01', '2027-02-28', '[RENT]', '[OWED]', false, plain],
+      ['G-02', 'Nile Insurance', '2025-01-11', '2027-01-10', '[RENT]', '0', true, red],
+      ['1-01', 'Habesha Tech PLC', '2026-07-08', '2029-07-07', '[RENT]', '0', true, plain],
+      ['5-03', '[TENANT]', '2026-03-01', '2027-02-28', '[RENT]', '[OWED]', false, red],
+      ['9-PH', '[TENANT]', '[START]', '[END]', '[RENT]', '[OWED]', false, plain]
+    ].map(([unit, who, start, end, rent, owed, wht, endbg]) => ({ unit, who, start, end, rent, owed, endbg, wht: wht ? 'YES' : 'NO', whtbg: wht ? 'background:#FFE088;color:#554300' : 'background:#E4E4CC;color:#4D4635' }));
+    const y = 'background:#EAEAD1', k = 'background:#FFE088';
+    const rules = [
+      ['VAT', '15%', y], ['Withholding', '3%', y], ['WHT goods over', '20,000', y], ['WHT services over', '10,000', y],
+      ['Profit tax', '30%', y], ['Minimum tax on turnover', '2.5%', y], ['Pension · staff', '7%', y], ['Pension · TAMSS', '11%', y],
+      ["Last year's profit tax", '[AMOUNT]', k], ['Advance per quarter', '25%', y],
+      ['Needs 2 owners above', '[THRESHOLD]', k], ['Lease alert, days before', '90', y]
+    ].map(([name, v, bg]) => ({ name, v, bg }));
+    return { steps, holders, banks, floors, leases, rules };
+  }
+}
+</script>
+</body>
+</html>

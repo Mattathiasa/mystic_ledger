@@ -1,0 +1,20 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-11-30T09:10:00Z"},"title":"Mystic Ledger Estates — App Screens","launch":{"view":"canvas"},"pages":[],"boards":{
+"Main.dc.html":{"x":0,"y":0,"w":1440,"h":1560,"title":"Web · Overview","expand":"fill"},
+"Units.dc.html":{"x":1520,"y":0,"w":1440,"h":1180,"title":"Web · Floors & Units","expand":"fill"},
+"Invoices.dc.html":{"x":3040,"y":0,"w":1440,"h":1060,"title":"Web · Rent & Invoices","expand":"fill"},
+"Accounts.dc.html":{"x":4560,"y":0,"w":1440,"h":1180,"title":"Web · Bank Accounts","expand":"fill"},
+"Expenses.dc.html":{"x":0,"y":1680,"w":1440,"h":1140,"title":"Web · Expenses","expand":"fill"},
+"Tax.dc.html":{"x":1520,"y":1680,"w":1440,"h":1500,"title":"Web · Tax Center (company)","expand":"fill"},
+"Members.dc.html":{"x":3040,"y":1680,"w":1440,"h":1200,"title":"Web · Members, Shares & Audit","expand":"fill"},
+"Payroll.dc.html":{"x":4560,"y":1680,"w":1440,"h":1120,"title":"Web · Payroll","expand":"fill"},
+"Admin.dc.html":{"x":6080,"y":0,"w":1440,"h":2560,"title":"Web · Admin & Setup (enter real data)","expand":"fill"},
+"MobileHome.dc.html":{"x":0,"y":3700,"w":390,"h":844,"title":"Mobile · Today"},
+"MobilePayment.dc.html":{"x":470,"y":3700,"w":390,"h":844,"title":"Mobile · Record payment"},
+"MobileUnit.dc.html":{"x":940,"y":3700,"w":390,"h":844,"title":"Mobile · Unit detail"},
+"MobileExpense.dc.html":{"x":1410,"y":3700,"w":390,"h":844,"title":"Mobile · Add expense"}
+},"order":["Main.dc.html","Units.dc.html","Invoices.dc.html","Accounts.dc.html","Expenses.dc.html","Tax.dc.html","Members.dc.html","Payroll.dc.html","Admin.dc.html","MobileHome.dc.html","MobilePayment.dc.html","MobileUnit.dc.html","MobileExpense.dc.html"],
+"notes":{
+"webtitle":{"x":0,"y":-300,"text":"Web — TAMSS stakeholders & finance team","kind":"title1","maxW":7520},
+"mobtitle":{"x":0,"y":3420,"text":"Mobile — finance staff on the floor","kind":"title1","maxW":1800},
+"sample":{"x":1900,"y":3700,"w":420,"text":"Tenant names, staff, amounts, bank names and share % on these screens are SAMPLE data for layout only. The five TAMSS names are real; their share % is a placeholder.\n\nTax shown assumes TAMSS is a company: 30% profit tax, quarterly advance = 25% of last year's tax, 2.5% minimum tax on turnover, 15% VAT on commercial rent, 3% withholding, 7% + 11% pension. The building's accountant confirms all of it before the app relies on it.","fill":"orange"}
+},"designSystems":[]}

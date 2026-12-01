@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tax center</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Epilogue:ital,wght@0,500;0,700;0,900;1,700;1,900&amp;family=Manrope:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0;background:#FBFBE2}
+a{color:#735C00;text-decoration:none}a:hover{color:#554300}
+.num{font-variant-numeric:tabular-nums}
+th{font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635;text-align:right;padding:8px 12px;white-space:nowrap}
+td{padding:12px;text-align:right;white-space:nowrap}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:100vh;font-family:Manrope,system-ui,sans-serif;color:#1B1D0E;background:#FBFBE2">
+  <nav aria-label="Main" style="flex:1 1 240px;max-width:100%;background:#F5F4E8;padding:28px 16px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px">
+    <div style="padding:0 10px 24px"><div style="font-family:Epilogue;font-style:italic;font-weight:900;font-size:24px;letter-spacing:-0.5px">Mystic Ledger</div><div style="font-family:'Space Grotesk';font-size:11px;letter-spacing:2px;color:#735C00;margin-top:2px">ESTATES · TAMSS BUILDING</div></div>
+    <a href="Main.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Overview</a>
+    <a href="Units.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Floors &amp; Units</a>
+    <a href="Invoices.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Rent &amp; Invoices</a>
+    <a href="Accounts.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Bank Accounts</a>
+    <a href="Expenses.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Expenses</a>
+    <a href="Payroll.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Payroll</a>
+    <a href="Tax.dc.html" style="padding:11px 14px;border-radius:12px;background:#FFE088;color:#554300;font-size:14px;font-weight:700">Tax Center</a>
+    <a href="Members.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Members &amp; Shares</a>
+    <a href="Admin.dc.html" style="padding:11px 14px;border-radius:12px;color:#4D4635;font-size:14px;font-weight:600">Admin · Setup</a>
+  </nav>
+  <main style="flex:999 1 560px;min-width:0;padding:36px 44px;box-sizing:border-box;display:flex;flex-direction:column;gap:24px">
+    <header style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end;justify-content:space-between">
+      <div>
+        <div style="font-family:'Space Grotesk';font-size:11px;letter-spacing:2px;color:#4D4635">FISCAL YEAR 2026/27 · STARTS HAMLE 1 (JUL 8) · ETB <span style="margin-left:8px;padding:3px 8px;border-radius:6px;background:#E4E4CC;color:#4D4635">SAMPLE DATA</span></div>
+        <h1 style="margin:6px 0 0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:44px;letter-spacing:-1px">The Tax Chamber</h1>
+      </div>
+      <button style="height:42px;padding:0 16px;border:0;background:#EAEAD1;border-radius:999px;font:600 13px Manrope;color:#4D4635">Export for accountant</button>
+    </header>
+
+    <div style="padding:14px 18px;border-radius:14px;background:#FFDAD6;color:#410002;font-size:14px;display:flex;gap:12px;align-items:flex-start"><strong style="font:700 10px 'Space Grotesk';letter-spacing:1.5px;color:#AD302F;padding-top:3px">ESTIMATE</strong><span>Figures follow Income Tax Proclamation 1395/2025 and the VAT and pension laws as the app understands them. Your accountant confirms rates, deductible expenses and deadlines before anything is filed.</span></div>
+
+    <section aria-label="Who pays" style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:18px 22px;border-radius:18px;background:#F5F5DC">
+      <div style="font-family:Epilogue;font-style:italic;font-weight:900;font-size:22px;flex:1 1 260px">TAMSS pays as a company</div>
+      <span style="padding:6px 12px;border-radius:999px;background:#FFE088;font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#554300">PROFIT TAX 30%</span>
+      <span style="padding:6px 12px;border-radius:999px;background:#FFE088;font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#554300">VAT REGISTERED · 15%</span>
+      <span style="padding:6px 12px;border-radius:999px;background:#FFE088;font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#554300">WITHHOLDING AGENT · 3%</span>
+      <span style="padding:6px 12px;border-radius:999px;background:#FFE088;font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#554300">EMPLOYER · 6 STAFF</span>
+      <a href="Members.dc.html" style="font:700 11px 'Space Grotesk';letter-spacing:1.2px;border-bottom:1px solid #D4AF37">CHANGE IN ADMIN</a>
+    </section>
+
+    <section style="background:#F5F5DC;border-radius:20px;padding:24px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 style="margin:0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:24px">Every Month · for November</h2><span style="font:700 10px 'Space Grotesk';letter-spacing:1.5px;color:#4D4635">4 RETURNS · 1 DONE</span></div>
+      <div style="overflow-x:auto;margin-top:14px">
+        <table class="num" style="width:100%;border-collapse:separate;border-spacing:0 6px;font-size:14px">
+          <thead><tr><th style="text-align:left">TAX</th><th style="text-align:left">WORKED OUT FROM</th><th>AMOUNT</th><th>DUE</th><th>STATUS</th></tr></thead>
+          <tbody>
+            <sc-for list="{{monthly}}" as="m" hint-placeholder-count="4">
+              <tr style="background:#FBFBE2">
+                <td style="text-align:left;font-weight:700;border-radius:10px 0 0 10px">{{m.name}}</td>
+                <td style="text-align:left;white-space:normal;color:#4D4635;font-size:13px">{{m.how}}</td>
+                <td style="font-weight:700">{{m.amt}}</td>
+                <td style="font:700 10px 'Space Grotesk';letter-spacing:1px;color:#4D4635">{{m.due}}</td>
+                <td style="border-radius:0 10px 10px 0"><span style="padding:4px 8px;border-radius:6px;font:700 10px 'Space Grotesk';letter-spacing:1px;{{m.tone}}">{{m.status}}</span></td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px">
+      <section style="background:#EFEFD7;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px">
+        <h2 style="margin:0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:24px">Profit Tax, Paid Early</h2>
+        <div style="font-size:13px;color:#4D4635">Each quarter TAMSS pays 25% of last year's profit tax (1,240,000), within 30 days after the quarter ends. The rest is settled at the yearly return.</div>
+        <div class="num" style="display:flex;flex-direction:column;gap:8px;font-size:14px">
+          <sc-for list="{{quarters}}" as="q" hint-placeholder-count="4">
+            <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:#FBFBE2">
+              <span style="width:34px;font:700 13px 'Space Grotesk';color:#735C00">{{q.q}}</span>
+              <span style="flex:1"><span style="display:block;font-weight:700">{{q.span}}</span><span style="font-size:12px;color:#4D4635">{{q.due}}</span></span>
+              <strong>310,000</strong>
+              <span style="width:92px;text-align:right;font:700 10px 'Space Grotesk';letter-spacing:1px;{{q.tone}}">{{q.status}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+      <section style="background:#F5F5DC;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px">
+        <h2 style="margin:0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:24px">The Yearly Reckoning</h2>
+        <div style="font-size:13px;color:#4D4635">Projected from five months so far. TAMSS pays whichever is higher: 30% of profit, or the 2.5% minimum on turnover.</div>
+        <div class="num" style="display:flex;flex-direction:column;gap:6px;font-size:14px">
+          <div style="display:flex;justify-content:space-between;padding:10px 14px;border-radius:10px;background:#FBFBE2"><span>Turnover (rent, all units)</span><strong>18,300,000</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:10px 14px;border-radius:10px;background:#FBFBE2"><span>Allowed expenses incl. payroll</span><strong style="color:#AD302F">−7,900,000</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:10px 14px;border-radius:10px;background:#FBFBE2"><span>Taxable profit</span><strong>10,400,000</strong></div>
+          <div style="display:flex;gap:8px">
+            <div style="flex:1;padding:12px 14px;border-radius:12px;background:#FFE088;transform:rotate(-0.6deg)"><div style="font:700 9px 'Space Grotesk';letter-spacing:1.2px;color:#554300">30% OF PROFIT · APPLIES</div><strong style="font-size:20px">3,120,000</strong></div>
+            <div style="flex:1;padding:12px 14px;border-radius:12px;background:#EAEAD1"><div style="font:700 9px 'Space Grotesk';letter-spacing:1.2px;color:#4D4635">2.5% MINIMUM ON TURNOVER</div><strong style="font-size:20px;color:#4D4635">457,500</strong></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:10px 14px;border-radius:10px;background:#FBFBE2"><span>Less 4 advance payments</span><strong style="color:#3C6929">−1,240,000</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:10px 14px;border-radius:10px;background:#FBFBE2"><span>Less tax tenants withheld from rent</span><strong style="color:#3C6929">−136,800</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:12px 14px;border-radius:12px;background:#FFDAD6"><span style="font-weight:700;color:#AD302F">Left to pay at the yearly return</span><strong style="color:#AD302F">1,743,200</strong></div>
+        </div>
+      </section>
+    </div>
+
+    <section style="background:#EFEFD7;border-radius:20px;padding:24px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 style="margin:0;font-family:Epilogue;font-style:italic;font-weight:900;font-size:24px">Withholding, Both Ways</h2><span style="font:700 10px 'Space Grotesk';letter-spacing:1.5px;color:#4D4635">3% · GOODS OVER 20,000 · SERVICES OVER 10,000 PER CONTRACT</span></div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:14px">
+        <div class="num" style="display:flex;flex-direction:column;gap:6px;font-size:14px">
+          <div style="font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#AD302F">TAMSS HELD BACK · PAY TO TAX OFFICE</div>
+          <div style="display:flex;justify-content:space-between;padding:10px 14px;border-radius:10px;background:#FBFBE2"><span>Elevator service · 42,000</span><strong>1,260</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:10px 14px;border-radius:10px;background:#FBFBE2"><span>Paint supply · 38,000</span><strong>1,140</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:10px 14px;border-radius:10px;background:#FBFBE2"><span>Generator diesel · 18,500</span><span style="color:#4D4635;font-size:12px">under 20,000 · none</span></div>
+        </div>
+        <div class="num" style="display:flex;flex-direction:column;gap:6px;font-size:14px">
+          <div style="font:700 10px 'Space Grotesk';letter-spacing:1.2px;color:#3C6929">TENANTS HELD BACK · CREDIT AGAINST PROFIT TAX</div>
+          <div style="display:flex;justify-content:space-between;padding:10px 14px;border-radius:10px;background:#FBFBE2"><span>Habesha Tech PLC · receipt WH-2291</span><strong>7,800</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:10px 14px;border-radius:10px;background:#FBFBE2"><span>Nile Insurance · receipt WH-0412</span><strong>3,600</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:10px 14px;border-radius:10px;background:#FFE088"><span>Abeba Pharmacy · <strong>no receipt yet</strong></span><a href="Invoices.dc.html" style="font:700 10px 'Space Grotesk';letter-spacing:1px">ASK FOR IT</a></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const due = 'background:#FFDAD6;color:#AD302F', done = 'background:#BCF1A1;color:#2B5119', ready = 'background:#FFE088;color:#554300';
+    const monthly = [
+      { name: 'VAT', how: '15% on office, terrace and parking rent (650,000). Apartments exempt. Less VAT on bills with receipts.', amt: '97,500', due: '[DATE · ACCOUNTANT]', status: 'READY TO FILE', tone: ready },
+      { name: 'Withholding', how: '3% held back from 2 supplier payments', amt: '2,400', due: '[DATE · ACCOUNTANT]', status: 'READY TO FILE', tone: ready },
+      { name: 'Employee income tax', how: 'November pay run · 6 staff', amt: '9,600', due: '[DATE · ACCOUNTANT]', status: 'NOT PAID', tone: due },
+      { name: 'Pension', how: '7% from staff (3,640) + 11% from TAMSS (5,720)', amt: '9,360', due: 'BY DEC 30', status: 'NOT PAID', tone: due },
+      { name: 'VAT · October', how: 'Filed by Biruk with receipt number', amt: '94,050', due: 'NOV 30', status: 'PAID', tone: done }
+    ];
+    const ok = 'color:#3C6929', soon = 'color:#735C00', later = 'color:#4D4635';
+    const quarters = [
+      { q: 'Q1', span: 'Hamle – Meskerem (Jul 8 – Oct 10)', due: 'Due ≈ Nov 9', status: 'PAID', tone: ok },
+      { q: 'Q2', span: 'Tikimt – Tahsas (Oct 11 – Jan 8)', due: 'Due ≈ Feb 7 · already set aside in Savings', status: 'RESERVED', tone: soon },
+      { q: 'Q3', span: 'Tir – Megabit (Jan 9 – Apr 8)', due: 'Due ≈ May 8', status: 'LATER', tone: later },
+      { q: 'Q4', span: 'Miazia – Sene (Apr 9 – Jul 7)', due: 'Due ≈ Aug 6', status: 'LATER', tone: later }
+    ];
+    return { monthly, quarters };
+  }
+}
+</script>
+</body>
+</html>
