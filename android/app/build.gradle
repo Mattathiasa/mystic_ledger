@@ -73,8 +73,14 @@ android {
 
     defaultConfig {
         applicationId "com.mattathiasa.mysticledger"
-        // 23 = Android 6.0. The `telephony` plugin (SMS auto-capture) needs it,
-        // and it is the runtime-permission floor SMS access requires anyway.
+        // The `telephony` plugin (SMS auto-capture) needs at least 23
+        // (Android 6.0), which is also the runtime-permission floor SMS access
+        // requires. flutter.minSdkVersion is 24 on Flutter 3.47, so the floor
+        // is satisfied with room to spare.
+        //
+        // Don't write a literal 23 here: `flutter build` runs its gradle
+        // migrator and rewrites the literal back to flutter.minSdkVersion
+        // every time, so the pin silently does not survive.
         minSdkVersion flutter.minSdkVersion
         targetSdkVersion 36
         versionCode flutterVersionCode.toInteger()

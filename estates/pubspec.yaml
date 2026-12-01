@@ -16,8 +16,8 @@ dependencies:
   firebase_auth: ^4.20.0
   cloud_firestore: ^4.17.5
   connectivity_plus: ^6.1.0  # offline banner
-  url_launcher: ^6.3.0
-  shared_preferences: ^2.2.3  # remembers the interface language      # opens SMS / WhatsApp with a pre-written message (no server, no cost)
+  url_launcher: ^6.3.0        # opens SMS / WhatsApp with a pre-written message (no server, no cost)
+  shared_preferences: ^2.2.3  # remembers the interface language
 
 dev_dependencies:
   flutter_test:
