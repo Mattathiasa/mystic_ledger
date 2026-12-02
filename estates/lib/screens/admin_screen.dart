@@ -8,12 +8,15 @@ import '../domain/tax_rules.dart';
 import '../domain/unit_plan.dart';
 import '../models/account.dart';
 import '../models/building.dart';
+import '../models/lease.dart';
 import '../models/money.dart';
 import '../models/unit.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/grimoire_widgets.dart';
 import 'deadlines.dart';
+import 'import_screen.dart';
+import 'lease_form.dart';
 import 'shell.dart';
 import 'tax_screen.dart';
 
@@ -48,6 +51,8 @@ class AdminScreen extends StatelessWidget {
         _SharesSection(key: ValueKey(b.shares.map((x) => '${x.uid}:${x.bps}').join('|')), state: s, canEdit: canEdit),
         const SizedBox(height: 20),
         _FloorsSection(state: s),
+        const SizedBox(height: 20),
+        _LeasesSection(state: s),
         const SizedBox(height: 20),
         _TaxRatesSection(key: ValueKey(b.taxRules?.toMap().toString() ?? 'default'), state: s, canEdit: canEdit),
         const SizedBox(height: 20),
@@ -218,6 +223,142 @@ class _BuildingSectionState extends State<_BuildingSection> {
           const SizedBox(height: 14),
           FilledButton(onPressed: _busy ? null : _save, child: Text(tr(_busy ? 'SAVING…' : 'SAVE'))),
         ],
+      ]),
+    );
+  }
+}
+
+// ── Tenants & leases ────────────────────────────────────────────────────────
+
+/// Admin section 5: every lease in one table — unit, tenant, phone, start,
+/// end, rent, what they owed on go-live and whether they withhold tax.
+/// Finance may enter these; only owners change the opening balances.
+class _LeasesSection extends StatelessWidget {
+  const _LeasesSection({required this.state});
+
+  final EstatesState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final leases = state.leasesByUnit;
+    // "12 of 32 entered": how many units that could be let have a lease.
+    final lettable = state.units.where((u) => u.type != UnitType.parking).length;
+    final canEdit = state.role.canWrite;
+
+    return Slip(
+      color: Grimoire.slip,
+      padding: const EdgeInsets.all(24),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _sectionTitle(
+          'Tenants & Leases',
+          leases.isEmpty ? 'Not started' : '${leases.length} of $lettable entered',
+        ),
+        if (leases.isEmpty)
+          const T('No leases yet. Add them one at a time, or paste the whole tenant list '
+              'from a spreadsheet.')
+        else ...[
+          Row(children: [
+            SizedBox(width: 56, child: Text(tr('UNIT'), style: Grimoire.label(size: 9))),
+            Expanded(flex: 3, child: Text(tr('TENANT'), style: Grimoire.label(size: 9))),
+            SizedBox(width: 96, child: Text(tr('START'), style: Grimoire.label(size: 9))),
+            SizedBox(width: 96, child: Text(tr('END'), style: Grimoire.label(size: 9))),
+            SizedBox(
+              width: 92,
+              child: Text(tr('RENT'), textAlign: TextAlign.right, style: Grimoire.label(size: 9)),
+            ),
+            SizedBox(
+              width: 104,
+              child: Text(tr('OWED ON GO-LIVE'), textAlign: TextAlign.right, style: Grimoire.label(size: 9)),
+            ),
+            const SizedBox(width: 56),
+          ]),
+          const SizedBox(height: 6),
+          for (final l in leases) ...[
+            _LeaseAdminRow(lease: l, state: state, canEdit: canEdit),
+            const SizedBox(height: 6),
+          ],
+        ],
+        const SizedBox(height: 10),
+        if (canEdit)
+          Wrap(spacing: 10, runSpacing: 6, children: [
+            TextButton(
+              onPressed: () => showTenantImport(context),
+              child: const T('+ PASTE A TENANT LIST'),
+            ),
+          ]),
+        const SizedBox(height: 4),
+        const T("Have it in a spreadsheet? Paste the tenant list and you'll see every row "
+            'before anything is saved, with problems marked.'),
+      ]),
+    );
+  }
+}
+
+class _LeaseAdminRow extends StatelessWidget {
+  const _LeaseAdminRow({required this.lease, required this.state, required this.canEdit});
+
+  final Lease lease;
+  final EstatesState state;
+  final bool canEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final unit = state.unit(lease.unitId);
+    final owed = state.openingBalanceFor(lease.id);
+    final ended = lease.end != null && !lease.isActiveOn(state.today);
+
+    return LedgerRow(
+      onTap: canEdit && unit != null ? () => showLeaseForm(context, unit: unit, lease: lease) : null,
+      child: Row(children: [
+        SizedBox(
+          width: 56,
+          child: Text(unit?.label ?? lease.unitId, style: Grimoire.label(size: 11, color: Grimoire.gold)),
+        ),
+        Expanded(
+          flex: 3,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+              lease.tenantName,
+              overflow: TextOverflow.ellipsis,
+              style: Grimoire.figure(13, color: ended ? Grimoire.inkSoft : Grimoire.ink),
+            ),
+            if (lease.tenantPhone.isNotEmpty)
+              Text(lease.tenantPhone, style: Grimoire.label(size: 9, weight: FontWeight.w500)),
+          ]),
+        ),
+        SizedBox(
+          width: 96,
+          child: Text('${shortDate(lease.start)} ${lease.start.year}', style: Grimoire.figure(12)),
+        ),
+        SizedBox(
+          width: 96,
+          child: Text(
+            lease.end == null ? '—' : '${shortDate(lease.end!)} ${lease.end!.year}',
+            style: Grimoire.figure(12, color: ended ? Grimoire.oxblood : Grimoire.ink),
+          ),
+        ),
+        SizedBox(
+          width: 92,
+          child: Text(
+            Money.format(lease.monthlyRent),
+            textAlign: TextAlign.right,
+            style: Grimoire.figure(13),
+          ),
+        ),
+        SizedBox(
+          width: 104,
+          child: Text(
+            owed == 0 ? '—' : Money.format(owed),
+            textAlign: TextAlign.right,
+            style: Grimoire.figure(13, color: owed > 0 ? Grimoire.oxblood : Grimoire.inkSoft),
+          ),
+        ),
+        SizedBox(
+          width: 56,
+          child: lease.tenantWithholds
+              ? const Stamp('WHT', background: Grimoire.goldWash, foreground: Grimoire.onGoldWash)
+              : const SizedBox.shrink(),
+        ),
       ]),
     );
   }

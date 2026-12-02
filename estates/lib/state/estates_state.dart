@@ -488,6 +488,24 @@ class EstatesState extends ChangeNotifier {
 
   bool hasOpeningBalance(String leaseId) => _invoices.any((i) => i.id == Invoice.openingIdFor(leaseId));
 
+  /// What this tenant owed on the go-live date, or 0 if nothing was recorded.
+  Santim openingBalanceFor(String leaseId) {
+    for (final i in _invoices) {
+      if (i.id == Invoice.openingIdFor(leaseId)) return i.voided ? 0 : i.rent;
+    }
+    return 0;
+  }
+
+  /// Leases that are running or still to start, by unit label — the order
+  /// Admin lists them in.
+  List<Lease> get leasesByUnit {
+    final labels = {for (final u in units) u.id: u.label};
+    return [...leases]..sort((a, b) {
+      final byUnit = (labels[a.unitId] ?? a.unitId).compareTo(labels[b.unitId] ?? b.unitId);
+      return byUnit != 0 ? byUnit : a.start.compareTo(b.start);
+    });
+  }
+
   /// The day the whole opening position is true on. Opening balances are
   /// dated here, not on the day somebody typed them.
   DateTime get openingBalanceDay => building?.goLiveDate ?? today;

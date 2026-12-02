@@ -520,4 +520,19 @@ const Map<String, String> amharic = {
   'more': 'ተጨማሪ',
   'TELL THE STAKEHOLDERS': 'ባለድርሻዎችን አሳውቅ',
   'OPEN UNITS': 'ክፍሎችን ክፈት',
+
+  // ── Admin section 5: tenants & leases ─────────────────────────────────────
+  'Tenants & Leases': 'ተከራዮችና ውሎች',
+  'Not started': 'አልተጀመረም',
+  'UNIT': 'ክፍል',
+  'TENANT': 'ተከራይ',
+  'START': 'ጀምሮ',
+  'END': 'ማብቂያ',
+  'RENT': 'ኪራይ',
+  'OWED ON GO-LIVE': 'ሥራ ሲጀመር የነበረ ዕዳ',
+  '+ PASTE A TENANT LIST': '+ የተከራዮች ዝርዝር ይለጥፉ',
+  'No leases yet. Add them one at a time, or paste the whole tenant list from a spreadsheet.':
+      'ገና ውሎች የሉም። አንድ በአንድ ይጨምሩ፣ ወይም ሙሉ የተከራዮች ዝርዝር ከሰንጠረዥ ይለጥፉ።',
+  "Have it in a spreadsheet? Paste the tenant list and you'll see every row before anything is saved, with problems marked.":
+      'በሰንጠረዥ ውስጥ አለዎት? የተከራዮችን ዝርዝር ይለጥፉ፤ ምንም ከመቀመጡ በፊት እያንዳንዱን ረድፍ ከችግሮቹ ምልክት ጋር ያያሉ።',
 };
