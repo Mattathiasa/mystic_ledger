@@ -487,13 +487,18 @@ class EstatesState extends ChangeNotifier {
 
   bool hasOpeningBalance(String leaseId) => _invoices.any((i) => i.id == Invoice.openingIdFor(leaseId));
 
+  /// The day the whole opening position is true on. Opening balances are
+  /// dated here, not on the day somebody typed them.
+  DateTime get openingBalanceDay => building?.goLiveDate ?? today;
+
   /// Records what [lease]'s tenant already owed before Estates was used.
   Future<void> addOpeningBalance(Lease lease, Santim amount) {
     _require(role.canWrite);
     if (hasOpeningBalance(lease.id)) throw StateError('This lease already has an opening balance.');
     final u = unit(lease.unitId);
     if (u == null) throw StateError('Unknown unit');
-    final inv = openingBalanceInvoice(lease: lease, unit: u, amount: amount, today: today);
+    _requireOpen(openingBalanceDay, 'an opening balance');
+    final inv = openingBalanceInvoice(lease: lease, unit: u, amount: amount, owedOn: openingBalanceDay);
     return repo.issueInvoices(
       [inv],
       summary: 'recorded an opening balance of ${Money.format(amount)} owed by ${lease.tenantName} (${u.label})',
@@ -533,13 +538,16 @@ class EstatesState extends ChangeNotifier {
         monthlyRent: row.rent,
         dueDay: row.dueDay,
         start: row.start,
+        end: row.end,
         deposit: row.deposit,
+        tenantWithholds: row.tenantWithholds,
       );
       final problem = leaseProblem(lease);
       if (problem != null) throw ArgumentError('Line ${row.line}: $problem');
       await repo.saveLease(lease, summary: 'imported a lease for ${c.unit!.label} with ${row.tenantName}');
       if (row.openingBalance > 0) {
-        final inv = openingBalanceInvoice(lease: lease, unit: c.unit!, amount: row.openingBalance, today: today);
+        final inv =
+            openingBalanceInvoice(lease: lease, unit: c.unit!, amount: row.openingBalance, owedOn: openingBalanceDay);
         await repo.issueInvoices([inv],
             summary: 'imported an opening balance of ${Money.format(row.openingBalance)} for ${c.unit!.label}');
       }

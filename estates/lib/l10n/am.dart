@@ -493,4 +493,13 @@ const Map<String, String> amharic = {
   "Last year's profit tax cannot be negative.": 'የአምናው የትርፍ ግብር አሉታዊ መሆን አይችልም።',
   'Lease alerts must start between 1 and 365 days before the end.':
       'የውል ማስታወሻ ከመጨረሻው በፊት ከ1 እስከ 365 ቀናት መካከል መጀመር አለበት።',
+
+  // ── Lease end date and withholding ────────────────────────────────────────
+  'LEASE ENDS': 'ውሉ የሚያበቃው',
+  'Lease ends': 'ውሉ ያበቃል',
+  'No end date — runs on': 'የማብቂያ ቀን የለም — ይቀጥላል',
+  'Clear the end date': 'የማብቂያ ቀኑን አጥፋ',
+  'This tenant withholds tax at source': 'ይህ ተከራይ ግብርን በመንጩ ይቀንሳል',
+  'A company tenant pays the rent less withholding and gives a receipt for the difference, which the building claims back.':
+      'የድርጅት ተከራይ ኪራዩን ቀንሶ ይከፍላል፤ ለልዩነቱም ደረሰኝ ይሰጣል፤ ሕንፃውም ይመልሰዋል።',
 };

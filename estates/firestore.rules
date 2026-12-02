@@ -263,7 +263,15 @@ service cloud.firestore {
           && isShortString(data().unitId) && isShortString(data().tenantName)
           && isAmount(data().monthlyRent)
           && data().dueDay is int && data().dueDay >= 1 && data().dueDay <= 31
-          && data().start is timestamp;
+          && data().start is timestamp
+          // A lease that ends before it starts would invoice nothing and
+          // alert forever.
+          && (!('end' in data()) || data().end == null
+              || (data().end is timestamp && data().end >= data().start))
+          // Whether this tenant withholds tax at source.
+          && (!('tenantWithholds' in data()) || data().tenantWithholds is bool)
+          && (!('deposit' in data()) || (data().deposit is int && data().deposit >= 0))
+          && optString('tenantPhone', 40);
         allow delete: if false;
       }
 

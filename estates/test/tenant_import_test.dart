@@ -77,4 +77,59 @@ void main() {
     expect(lease.tenantName, 'New Person');
     expect(s.hasOpeningBalance(lease.id), isTrue);
   });
+
+  group('end date and withholding columns', () {
+    test('reads an end date and a yes/no withholding flag', () {
+      final p = parseTenantCsv(
+        'unit,tenant,rent,end,withholds\n'
+        'G-01,Company A,83000,2027-12-31,yes\n'
+        'G-02,Person B,22000,,no\n'
+        'G-03,Company C,30000,2028-06-30,YES\n'
+        'G-04,Person D,19000,,\n',
+        today: DateTime(2026, 12, 1),
+      );
+      expect(p.errors, isEmpty);
+      expect(p.rows, hasLength(4));
+      expect(p.rows[0].end, DateTime(2027, 12, 31));
+      expect(p.rows[0].tenantWithholds, isTrue);
+      expect(p.rows[1].end, isNull);
+      expect(p.rows[1].tenantWithholds, isFalse);
+      expect(p.rows[2].tenantWithholds, isTrue, reason: 'case should not matter');
+      // An empty withholds cell means no, not an error.
+      expect(p.rows[3].tenantWithholds, isFalse);
+    });
+
+    test('a withholding cell that is neither yes nor no is reported, not guessed', () {
+      final p = parseTenantCsv(
+        'unit,tenant,rent,withholds\nG-01,Company A,83000,maybe\n',
+        today: DateTime(2026, 12, 1),
+      );
+      expect(p.rows, isEmpty);
+      expect(p.errors.single, contains('must be yes or no'));
+    });
+
+    test('a bad or backwards end date is reported with its line', () {
+      final p = parseTenantCsv(
+        'unit,tenant,rent,start,end\n'
+        'G-01,Company A,83000,2026-01-01,not-a-date\n'
+        'G-02,Person B,22000,2026-06-01,2026-01-01\n',
+        today: DateTime(2026, 12, 1),
+      );
+      expect(p.rows, isEmpty);
+      expect(p.errors, hasLength(2));
+      expect(p.errors[0], contains('Line 2'));
+      expect(p.errors[0], contains('not a date'));
+      expect(p.errors[1], contains('end is before start'));
+    });
+
+    test('the template parses cleanly and carries both new columns', () {
+      final p = parseTenantCsv(tenantCsvTemplate, today: DateTime(2026, 12, 1));
+      expect(p.errors, isEmpty);
+      expect(p.rows, hasLength(2));
+      expect(p.rows.first.tenantWithholds, isTrue);
+      expect(p.rows.first.end, isNotNull);
+      expect(p.rows.last.tenantWithholds, isFalse);
+      expect(p.rows.last.end, isNull);
+    });
+  });
 }

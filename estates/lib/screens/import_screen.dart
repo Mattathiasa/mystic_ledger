@@ -95,7 +95,8 @@ class _TenantImportScreenState extends State<_TenantImportScreen> {
         padding: const EdgeInsets.all(24),
         children: [
           const Observation('Copy the tenant table from Excel or Google Sheets (with its header row) and paste it below. '
-              'Columns: unit, tenant, rent — and optionally phone, due_day, start, deposit, opening_balance.'),
+              'Columns: unit, tenant, rent — and optionally phone, due_day, start, end, deposit, '
+              'opening_balance, withholds.'),
           const SizedBox(height: 12),
           Align(
             alignment: Alignment.centerLeft,
@@ -146,7 +147,9 @@ class _TenantImportScreenState extends State<_TenantImportScreen> {
                       Text(
                         c.problem ??
                             'Rent ${Money.format(c.row.rent)} · due day ${c.row.dueDay} · from ${shortDate(c.row.start)} ${c.row.start.year}'
-                                '${c.row.openingBalance > 0 ? ' · owes ${Money.format(c.row.openingBalance)}' : ''}',
+                                '${c.row.end == null ? '' : ' · to ${shortDate(c.row.end!)} ${c.row.end!.year}'}'
+                                '${c.row.openingBalance > 0 ? ' · owes ${Money.format(c.row.openingBalance)}' : ''}'
+                                '${c.row.tenantWithholds ? ' · withholds' : ''}',
                         style: TextStyle(fontSize: 12, color: c.ok ? Grimoire.inkSoft : Grimoire.oxblood),
                       ),
                     ]),

@@ -324,6 +324,42 @@ const check = (uid, extra = {}) => ({
   note: '', checkedBy: uid, checkedByName: uid, checkedAt: serverTimestamp(), ...extra,
 });
 
+const lease = (extra = {}) => ({
+  unitId: 'G-01', tenantName: 'A Tenant', tenantPhone: '0911000000',
+  monthlyRent: 8300000, dueDay: 1, start: ts(2026, 1, 1), end: null,
+  deposit: 0, tenantWithholds: false, ...extra,
+});
+
+describe('leases', () => {
+  it('finance saves a lease with an end date and a withholding flag', async () => {
+    const db = as('fin');
+    await assertSucceeds(setDoc(doc(db, path('leases', 'l1')), lease({
+      end: ts(2027, 12, 31), tenantWithholds: true,
+    })));
+    // No end date is fine: the lease runs on.
+    await assertSucceeds(setDoc(doc(db, path('leases', 'l2')), lease()));
+  });
+
+  it('refuses an end date before the start', async () => {
+    await assertFails(setDoc(doc(as('fin'), path('leases', 'l3')), lease({
+      start: ts(2026, 6, 1), end: ts(2026, 1, 1),
+    })));
+  });
+
+  it('refuses a non-bool withholding flag and a negative deposit', async () => {
+    const db = as('fin');
+    await assertFails(setDoc(doc(db, path('leases', 'l4')), lease({ tenantWithholds: 'yes' })));
+    await assertFails(setDoc(doc(db, path('leases', 'l5')), lease({ deposit: -1 })));
+  });
+
+  it('a stakeholder cannot write a lease, and nobody deletes one', async () => {
+    await assertFails(setDoc(doc(as('stake'), path('leases', 'l6')), lease()));
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), path('leases', 'l7')), lease()));
+    await assertFails(deleteDoc(doc(as('owner'), path('leases', 'l7'))));
+  });
+});
+
 describe('tax rates and thresholds', () => {
   const rules = (extra = {}) => ({
     label: 'Custom', companyRentalRate: 3000, vatRate: 1500,

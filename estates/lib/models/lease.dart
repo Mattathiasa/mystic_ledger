@@ -14,8 +14,20 @@ class Lease {
   /// "last day" in short months.
   final int dueDay;
   final DateTime start;
+
+  /// Last day of the lease, or null while it runs on. Drives the expiry
+  /// alerts — see `domain/lease_alerts.dart`.
   final DateTime? end;
   final Santim deposit;
+
+  /// Whether this tenant withholds tax at source: a company tenant pays the
+  /// rent less withholding and hands over a receipt for the difference, which
+  /// the building claims as a credit.
+  ///
+  /// The flag belongs to the lease because it follows the tenant, not the
+  /// unit. The rate and what it applies to live in `TaxRules`; recording the
+  /// withheld amount against a payment is a later step.
+  final bool tenantWithholds;
 
   const Lease({
     required this.id,
@@ -27,6 +39,7 @@ class Lease {
     required this.start,
     this.end,
     this.deposit = 0,
+    this.tenantWithholds = false,
   });
 
   /// [clearEnd] reopens an ended lease (e.g. a move-out entered by mistake).
@@ -39,6 +52,7 @@ class Lease {
     DateTime? end,
     bool clearEnd = false,
     Santim? deposit,
+    bool? tenantWithholds,
   }) =>
       Lease(
         id: id,
@@ -50,6 +64,7 @@ class Lease {
         start: start ?? this.start,
         end: clearEnd ? null : (end ?? this.end),
         deposit: deposit ?? this.deposit,
+        tenantWithholds: tenantWithholds ?? this.tenantWithholds,
       );
 
   /// True when the two leases share at least one day.
@@ -91,6 +106,7 @@ class Lease {
         'start': start,
         'end': end,
         'deposit': deposit,
+        'tenantWithholds': tenantWithholds,
       };
 
   factory Lease.fromMap(String id, Map<String, Object?> m) => Lease(
@@ -103,5 +119,6 @@ class Lease {
         start: readDate(m['start']),
         end: readDateOrNull(m['end']),
         deposit: readInt(m['deposit']),
+        tenantWithholds: m['tenantWithholds'] == true,
       );
 }

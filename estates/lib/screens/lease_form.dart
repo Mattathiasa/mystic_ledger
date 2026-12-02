@@ -38,6 +38,8 @@ class _LeaseFormState extends State<_LeaseForm> {
   late final _deposit = TextEditingController(text: widget.lease == null ? '' : Money.format(widget.lease!.deposit));
   late final _dueDay = TextEditingController(text: '${widget.lease?.dueDay ?? 1}');
   late DateTime _start = widget.lease?.start ?? DateTime(DateTime.now().year, DateTime.now().month, 1);
+  late DateTime? _end = widget.lease?.end;
+  late bool _withholds = widget.lease?.tenantWithholds ?? false;
   bool _busy = false;
   String? _error;
 
@@ -74,7 +76,10 @@ class _LeaseFormState extends State<_LeaseForm> {
       monthlyRent: rent,
       dueDay: due,
       start: _start,
+      end: _end,
+      clearEnd: _end == null,
       deposit: deposit,
+      tenantWithholds: _withholds,
     );
     final problem = s.leaseProblem(lease);
     if (problem != null) {
@@ -160,6 +165,42 @@ class _LeaseFormState extends State<_LeaseForm> {
             },
             icon: const Icon(Icons.event_outlined),
             label: Text('Lease starts ${shortDate(_start)} ${_start.year}'),
+          ),
+          // The end date drives the expiry alerts, so it is worth entering
+          // even while the lease is running.
+          Row(children: [
+            Expanded(
+              child: TextButton.icon(
+                onPressed: () async {
+                  final d = await showDatePicker(
+                    context: context,
+                    initialDate: _end ?? _start.add(const Duration(days: 365)),
+                    firstDate: _start,
+                    lastDate: DateTime(_start.year + 30),
+                    helpText: tr('LEASE ENDS'),
+                  );
+                  if (d != null) setState(() => _end = d);
+                },
+                icon: const Icon(Icons.event_busy_outlined),
+                label: Text(
+                  _end == null ? tr('No end date — runs on') : '${tr('Lease ends')} ${shortDate(_end!)} ${_end!.year}',
+                ),
+              ),
+            ),
+            if (_end != null)
+              IconButton(
+                tooltip: tr('Clear the end date'),
+                icon: const Icon(Icons.close, size: 18),
+                onPressed: () => setState(() => _end = null),
+              ),
+          ]),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _withholds,
+            onChanged: (v) => setState(() => _withholds = v),
+            title: const T('This tenant withholds tax at source'),
+            subtitle: const T('A company tenant pays the rent less withholding and gives a receipt '
+                'for the difference, which the building claims back.'),
           ),
           if (_error != null) ...[
             const SizedBox(height: 8),

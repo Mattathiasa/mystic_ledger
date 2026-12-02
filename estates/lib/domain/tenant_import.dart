@@ -5,11 +5,13 @@ import '../models/money.dart';
 ///
 /// Header row required. Columns, any order, case-insensitive:
 ///   unit, tenant, rent            (required)
-///   phone, due_day, start, deposit, opening_balance   (optional)
-/// `start` is YYYY-MM-DD. Amounts may use thousands commas inside quotes.
-const tenantCsvTemplate = 'unit,tenant,phone,rent,due_day,start,deposit,opening_balance\n'
-    '3-02,Selam Trading PLC,0911000000,83000,1,2026-01-01,166000,95450\n'
-    '8-04,Hanna Tesfaye,0922000000,22000,5,2025-07-01,44000,0\n';
+///   phone, due_day, start, end, deposit, opening_balance, withholds  (optional)
+/// `start` and `end` are YYYY-MM-DD. Amounts may use thousands commas inside
+/// quotes. `withholds` is yes/no — whether that tenant withholds tax at
+/// source.
+const tenantCsvTemplate = 'unit,tenant,phone,rent,due_day,start,end,deposit,opening_balance,withholds\n'
+    '3-02,Selam Trading PLC,0911000000,83000,1,2026-01-01,2027-12-31,166000,95450,yes\n'
+    '8-04,Hanna Tesfaye,0922000000,22000,5,2025-07-01,,44000,0,no\n';
 
 class ImportRow {
   const ImportRow({
@@ -20,8 +22,10 @@ class ImportRow {
     required this.rent,
     required this.dueDay,
     required this.start,
+    this.end,
     this.deposit = 0,
     this.openingBalance = 0,
+    this.tenantWithholds = false,
   });
 
   final int line;
@@ -31,8 +35,19 @@ class ImportRow {
   final Santim rent;
   final int dueDay;
   final DateTime start;
+  final DateTime? end;
   final Santim deposit;
   final Santim openingBalance;
+  final bool tenantWithholds;
+}
+
+/// Reads a yes/no column the way people actually write one. Anything else is
+/// reported rather than quietly taken as "no".
+bool? _yesNo(String text) {
+  final t = text.trim().toLowerCase();
+  if (t.isEmpty || t == 'no' || t == 'n' || t == 'false' || t == '0') return false;
+  if (t == 'yes' || t == 'y' || t == 'true' || t == '1') return true;
+  return null;
 }
 
 class ImportParse {
@@ -118,6 +133,9 @@ ImportParse parseTenantCsv(String text, {required DateTime today}) {
     final start = startText.isEmpty ? DateTime(today.year, today.month, 1) : DateTime.tryParse(startText);
     final deposit = _amount(cell('deposit'), allowZero: true);
     final opening = _amount(cell('opening_balance'), allowZero: true);
+    final endText = cell('end');
+    final end = endText.isEmpty ? null : DateTime.tryParse(endText);
+    final withholds = _yesNo(cell('withholds'));
 
     final problems = <String>[
       if (unit.isEmpty) 'unit is empty',
@@ -127,6 +145,10 @@ ImportParse parseTenantCsv(String text, {required DateTime today}) {
       if (start == null) 'start "$startText" is not a date like 2026-01-31',
       if (deposit == null) 'deposit is not an amount',
       if (opening == null) 'opening_balance is not an amount',
+      if (endText.isNotEmpty && end == null) 'end "$endText" is not a date like 2027-12-31',
+      if (endText.isNotEmpty && end != null && start != null && end.isBefore(start))
+        'end is before start',
+      if (withholds == null) 'withholds "${cell('withholds')}" must be yes or no',
       if (seenUnits.containsKey(unit)) 'unit $unit already appears on line ${seenUnits[unit]}',
     ];
     if (problems.isNotEmpty) {
@@ -142,8 +164,10 @@ ImportParse parseTenantCsv(String text, {required DateTime today}) {
       rent: rent!,
       dueDay: due!,
       start: start!,
+      end: end,
       deposit: deposit!,
       openingBalance: opening!,
+      tenantWithholds: withholds!,
     ));
   }
   if (rows.isEmpty && errors.isEmpty) errors.add('The header is there but no tenant lines follow it.');

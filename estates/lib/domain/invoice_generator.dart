@@ -1,4 +1,5 @@
 import '../models/building.dart';
+import '../models/firestore_codec.dart';
 import '../models/invoice.dart';
 import '../models/lease.dart';
 import '../models/money.dart';
@@ -58,13 +59,20 @@ List<Invoice> invoicesForMonth({
 ///
 /// No VAT is added: the amount is taken as the total already owed (any VAT
 /// on those old months was charged on the old paperwork).
+///
+/// [owedOn] is the building's go-live date — the day the whole opening
+/// position is true on. Dating these invoices on the day somebody happened
+/// to type them would scatter the opening balances across the calendar and
+/// land them in whichever month the import ran in.
 Invoice openingBalanceInvoice({
   required Lease lease,
   required Unit unit,
   required Santim amount,
-  required DateTime today,
+  required DateTime owedOn,
+  DateTime? issuedAt,
 }) {
   if (amount <= 0) throw ArgumentError('An opening balance must be more than zero.');
+  final due = dateOnly(owedOn);
   return Invoice(
     id: Invoice.openingIdFor(lease.id),
     number: 'OPEN-${unit.label}',
@@ -72,12 +80,12 @@ Invoice openingBalanceInvoice({
     unitId: unit.id,
     unitLabel: unit.label,
     tenantName: lease.tenantName,
-    year: today.year,
-    month: today.month,
+    year: due.year,
+    month: due.month,
     rent: amount,
     vat: 0,
-    dueDate: DateTime(today.year, today.month, today.day),
-    issuedAt: today,
+    dueDate: due,
+    issuedAt: issuedAt ?? due,
     kind: InvoiceKind.opening,
   );
 }
