@@ -27,7 +27,7 @@ data with the personal Mystic Ledger app (except a copied SMS parser).
 
 ```
 flutter analyze          # must be 0 errors; fix infos too
-flutter test             # 144+ tests, all must pass
+flutter test             # 165+ tests, all must pass
 cd rules_test && npm test   # after ANY change to firestore.rules (needs Java 21 + Node 22)
 ```
 
@@ -42,7 +42,7 @@ cd rules_test && npm test   # after ANY change to firestore.rules (needs Java 21
   `reports` (+ CSV), `ethiopian_calendar`, `tenant_import`, `sms_payment`,
   `messages` (Amharic/English reminders, receipts), `unit_plan`, `shares`
   (profit split, exact remainders), `accounts` (balances, running-balance
-  movements, earmarks).
+  movements, earmarks), `lease_alerts` (expiry windows, stakeholder digest).
 - `data/` `EstatesRepository` interface; `FirestoreEstatesRepository`
   (every money write in ONE batch with its audit entry; `_commit` doesn't
   hang offline; `syncErrors` stream) and `DemoEstatesRepository` (sample
@@ -74,7 +74,7 @@ shapes. **Every name, amount and bank in them is sample data** — never seed
 it. The five shareholder names belong in tests only; in the app they are
 entered through Admin.
 
-Steps 1–4 of the 13-step build-out are done:
+Steps 1–5 of the 13-step build-out are done:
 
 1. **Building settings** — `tin`, `vatNumber`, `goLiveDate` on `Building`,
    owner-only and validated in rules (10 digits; the go-live date cannot move
@@ -101,6 +101,18 @@ Steps 1–4 of the 13-step build-out are done:
    (running balance) and `unreserved`. New screen per `Accounts.dc.html`;
    Admin section 3 configures every account and earmark.
 
+5. **Leases** — `tenantWithholds` on `Lease` (phone and end date already
+   existed). `openingBalanceInvoice` now takes `owedOn`, which the state
+   passes as the **go-live date**, so the whole opening position lands on one
+   day instead of whenever it was typed. CSV import gained `end` and
+   `withholds` columns, both validated with their line number. Expiry alerts
+   live in `domain/lease_alerts.dart` — windows 90/60/30 then expired, where
+   only the first is configurable and the narrower ones appear when they fall
+   inside it; a lease already replaced on its unit is skipped. The banner is
+   on Overview (which **is** mobile Today) and Floors & Units, and shares a
+   stakeholder digest through the existing message sheet. Admin section 5
+   lists every lease.
+
 Plus, outside the numbered steps: **every rate and threshold in design
 section 7 is now editable in Admin** — withholding and its goods/services
 thresholds, minimum turnover tax, the quarterly advance, last year's profit
@@ -108,7 +120,7 @@ tax, both pension rates and the lease-alert days. Steps 7–9 will consume
 them; they exist now so those steps add logic only. `TaxRules.fromMap` falls
 back to the seeded value for every key, so an older stored map still loads.
 
-Three things worth knowing before Steps 5–12:
+Four things worth knowing before Steps 6–12:
 
 - **`Building.shares` ≠ `Building.coOwners`.** Shares split the company's
   profit (the Five Shares card). `coOwners` exists only for the `individuals`
@@ -117,6 +129,10 @@ Three things worth knowing before Steps 5–12:
 - **Rules cannot check that a share's uid is an owner member.** That needs one
   document read per shareholder, past the per-request limit. `sharesProblem()`
   checks it instead; the rules file says so where it matters.
+- **`LeaseAlert.whenText` is English only** — it is the sentence the shared
+  message uses. On screen the banner builds its own from translatable pieces,
+  because "in 30 days" cannot be a translation key. Don't wrap `whenText` in
+  `tr()`.
 - **An account balance subtracts approved AND pending expenses**
   (`leftTheAccount` in `domain/accounts.dart`), because the cash left when
   finance paid it. `Expense.counts` (approved-only) still drives the P&L and
@@ -124,10 +140,13 @@ Three things worth knowing before Steps 5–12:
   the basis that a refused expense was paid back; there is no refund entry
   yet, so that is a known gap.
 
-Still to do (Steps 5–12): leases with withholding and expiry alerts,
-record-payment with withholding, two-owner approval, staff and payroll, the
-Tax Center rebuild, the Admin wizard, the seal and full backup, and the
-Overview/mobile redesign.
+Still to do (Steps 6–12): record-payment with withholding, two-owner
+approval, staff and payroll, the Tax Center rebuild, the Admin wizard, the
+seal and full backup, and the Overview/mobile redesign.
+
+Step 6 is the other half of withholding: `Lease.tenantWithholds` is the flag,
+`TaxRules.withholdingRate` the rate, and nothing yet records the withheld
+amount or the receipt number against a payment.
 
 Step 7 will **rewrite the existing single-owner approval rule** into
 two-owner, and the Move Money sheet already shows the threshold warning
