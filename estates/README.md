@@ -145,6 +145,37 @@ firebase deploy --only hosting      # → https://<estates-project>.web.app
 everyone gets a new release on their next visit. Images and fonts are
 cached for a week.
 
+### Or on Vercel
+
+```bash
+cd estates
+flutter build web --release
+npx vercel deploy --prod build/web
+```
+
+Run both from `estates/`, not the repo root. The root `vercel.json` and
+`.vercelignore` belong to the **landing page**: they rewrite every request
+into `landing_page/` and ignore `build/`, so deploying from the root would
+serve the wrong site or nothing at all.
+
+`web/vercel.json` is copied into `build/web` by every build, so the
+deployed directory carries its own config: a catch-all rewrite to
+`index.html` (Vercel serves real files first, so only unmatched paths hit
+it) and `no-cache` on `index.html`, the bootstrap and the service worker
+so a new release is picked up. Only `canvaskit/` is cached hard, because
+Flutter versions that directory per engine release.
+
+The first `vercel deploy` asks which project to create or link — answer it
+once. Don't link the landing page's project: that would publish Estates
+over the website. `flutter build web` rewrites `build/`, so any `.vercel`
+link inside `build/web` is lost on the next build; link `estates/` itself
+if you want it to stick.
+
+Until `flutterfire configure` has been run, `firebase_options.dart` throws
+on purpose and `main.dart` catches it, so a deployed build opens on the
+in-memory **sample building**. That is a working demo, not the real
+ledger — nothing a visitor types is saved.
+
 ## Moving an existing building in
 
 1. Run the setup wizard (floors and units).

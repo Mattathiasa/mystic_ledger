@@ -10,6 +10,8 @@ dependencies:
   flutter:
     sdk: flutter
   provider: ^6.1.2
+  cupertino_icons: ^1.0.6    # glyphs Flutter's adaptive widgets reach for; without it
+                             # the web build warns about a missing font family
   google_fonts: ^6.2.1      # Epilogue, Manrope, Space Grotesk — same as Mystic Ledger
   intl: ^0.20.2
   firebase_core: ^2.32.0
