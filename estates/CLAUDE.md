@@ -27,7 +27,7 @@ data with the personal Mystic Ledger app (except a copied SMS parser).
 
 ```
 flutter analyze          # must be 0 errors; fix infos too
-flutter test             # 80+ tests, all must pass
+flutter test             # 144+ tests, all must pass
 cd rules_test && npm test   # after ANY change to firestore.rules (needs Java 21 + Node 22)
 ```
 
@@ -40,7 +40,9 @@ cd rules_test && npm test   # after ANY change to firestore.rules (needs Java 21
   (deterministic ids `<leaseId>_<yyyymm>`, `<leaseId>_opening`),
   `ledger_math` (statuses, oldest-first allocation, month summary, VAT),
   `reports` (+ CSV), `ethiopian_calendar`, `tenant_import`, `sms_payment`,
-  `messages` (Amharic/English reminders, receipts), `unit_plan`.
+  `messages` (Amharic/English reminders, receipts), `unit_plan`, `shares`
+  (profit split, exact remainders), `accounts` (balances, running-balance
+  movements, earmarks).
 - `data/` `EstatesRepository` interface; `FirestoreEstatesRepository`
   (every money write in ONE batch with its audit entry; `_commit` doesn't
   hang offline; `syncErrors` stream) and `DemoEstatesRepository` (sample
@@ -49,8 +51,9 @@ cd rules_test && npm test   # after ANY change to firestore.rules (needs Java 21
 - `state/estates_state.dart` — the single place every on-screen number is
   derived; all write actions check role + closed months here too.
   Re-exports `member.dart` (role permission extension).
-- `screens/` Overview, Floors & Units, Rent & Invoices, Expenses, Tax Center,
-  Reports, Members & Audit, Admin; `auth/` sign-in, gate, onboarding.
+- `screens/` Overview, Floors & Units, Rent & Invoices, Bank Accounts,
+  Expenses, Tax Center, Reports, Members & Audit, Admin; `auth/` sign-in,
+  gate, onboarding.
 - `l10n/` `tr('English')` / `T('English')`; `am.dart` holds Amharic.
   Add a key there for every new interface string. Data is never translated.
 - `firestore.rules` holds ALL security: member-only reads, owner/finance
@@ -71,7 +74,7 @@ shapes. **Every name, amount and bank in them is sample data** — never seed
 it. The five shareholder names belong in tests only; in the app they are
 entered through Admin.
 
-Steps 1–3 of the 13-step build-out are done:
+Steps 1–4 of the 13-step build-out are done:
 
 1. **Building settings** — `tin`, `vatNumber`, `goLiveDate` on `Building`,
    owner-only and validated in rules (10 digits; the go-live date cannot move
@@ -89,8 +92,23 @@ Steps 1–3 of the 13-step build-out are done:
    `sharesProblem`, `splitNet` (last holder takes the remainder so parts
    reconcile exactly) and `formatBps`. Overview has the Five Shares card;
    Admin section 2 edits them.
+4. **Bank accounts** — `accounts/{id}` (type current/savings/cash, bank, the
+   **last four digits only**, balance on go-live, purpose, earmarks),
+   `transfers/{id}` and `reconciliations/{id}`, both **write-once** with their
+   audit entry. `Expense.paidFrom` is gone: payments and expenses carry
+   `accountId`, and the rules refuse either unless it names an account that
+   exists. `domain/accounts.dart` has `accountBalance`, `accountMovements`
+   (running balance) and `unreserved`. New screen per `Accounts.dc.html`;
+   Admin section 3 configures every account and earmark.
 
-Two things worth knowing before Steps 4–12:
+Plus, outside the numbered steps: **every rate and threshold in design
+section 7 is now editable in Admin** — withholding and its goods/services
+thresholds, minimum turnover tax, the quarterly advance, last year's profit
+tax, both pension rates and the lease-alert days. Steps 7–9 will consume
+them; they exist now so those steps add logic only. `TaxRules.fromMap` falls
+back to the seeded value for every key, so an older stored map still loads.
+
+Three things worth knowing before Steps 5–12:
 
 - **`Building.shares` ≠ `Building.coOwners`.** Shares split the company's
   profit (the Five Shares card). `coOwners` exists only for the `individuals`
@@ -99,16 +117,32 @@ Two things worth knowing before Steps 4–12:
 - **Rules cannot check that a share's uid is an owner member.** That needs one
   document read per shareholder, past the per-request limit. `sharesProblem()`
   checks it instead; the rules file says so where it matters.
+- **An account balance subtracts approved AND pending expenses**
+  (`leftTheAccount` in `domain/accounts.dart`), because the cash left when
+  finance paid it. `Expense.counts` (approved-only) still drives the P&L and
+  every tax figure — don't merge the two. Rejected expenses are excluded on
+  the basis that a refused expense was paid back; there is no refund entry
+  yet, so that is a known gap.
 
-Still to do (Steps 4–12): bank accounts and reconciliation, leases with
-withholding and expiry alerts, record-payment with withholding, two-owner
-approval, staff and payroll, the Tax Center rebuild, the Admin wizard, the
-seal and full backup, and the Overview/mobile redesign.
+Still to do (Steps 5–12): leases with withholding and expiry alerts,
+record-payment with withholding, two-owner approval, staff and payroll, the
+Tax Center rebuild, the Admin wizard, the seal and full backup, and the
+Overview/mobile redesign.
+
+Step 7 will **rewrite the existing single-owner approval rule** into
+two-owner, and the Move Money sheet already shows the threshold warning
+without enforcing it. That is a tightening, but several `rules_test` cases
+assert the current one-owner behaviour and will need rewriting with it.
 
 The audit `kind` whitelist in `firestore.rules` is a closed list
-(`payment, reversal, expense, approval, invoice, member, setting, lease`).
-Steps 4, 7, 8 and 11 add new audited actions and must each extend it; Steps 1
-and 3 deliberately reused `setting`.
+(`payment, reversal, expense, approval, invoice, member, setting, lease,
+transfer, reconciliation`). Steps 7, 8 and 11 add new audited actions and
+must each extend it; Steps 1, 3 and account configuration reuse `setting`.
+
+Web: `flutter build web --release` then `npx vercel deploy --prod build/web`,
+**from `estates/`** — the root `vercel.json`/`.vercelignore` belong to the
+landing page. `web/vercel.json` is copied into `build/web` by every build.
+See README → "Put it on the web".
 
 ## Next (needs Matty / the building)
 
