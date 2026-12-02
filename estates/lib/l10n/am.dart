@@ -502,4 +502,22 @@ const Map<String, String> amharic = {
   'This tenant withholds tax at source': 'ይህ ተከራይ ግብርን በመንጩ ይቀንሳል',
   'A company tenant pays the rent less withholding and gives a receipt for the difference, which the building claims back.':
       'የድርጅት ተከራይ ኪራዩን ቀንሶ ይከፍላል፤ ለልዩነቱም ደረሰኝ ይሰጣል፤ ሕንፃውም ይመልሰዋል።',
+
+  // ── Lease expiry alerts ───────────────────────────────────────────────────
+  'Leases ending': 'የሚያበቁ ውሎች',
+  'lease ends within': 'ውል ያበቃል በ',
+  'leases end within': 'ውሎች ያበቃሉ በ',
+  'lease has expired': 'ውል አልቋል',
+  'leases have expired': 'ውሎች አልቀዋል',
+  'already expired': 'አስቀድሞ አልቋል',
+  'days': 'ቀናት',
+  'day ago': 'ቀን በፊት',
+  'days ago': 'ቀናት በፊት',
+  'in': 'በ',
+  'tomorrow': 'ነገ',
+  'today': 'ዛሬ',
+  'expired': 'አልቋል',
+  'more': 'ተጨማሪ',
+  'TELL THE STAKEHOLDERS': 'ባለድርሻዎችን አሳውቅ',
+  'OPEN UNITS': 'ክፍሎችን ክፈት',
 };

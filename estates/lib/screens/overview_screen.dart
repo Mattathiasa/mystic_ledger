@@ -13,6 +13,7 @@ import '../models/unit.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/grimoire_widgets.dart';
+import '../widgets/lease_alert_banner.dart';
 import 'deadlines.dart';
 import 'invoices_screen.dart';
 import 'shell.dart';
@@ -44,6 +45,9 @@ class OverviewScreen extends StatelessWidget {
           ],
         ),
         if (s.role.canWrite) _IssueBanner(state: s),
+        // Also the mobile "Today" tab: this screen is what the phone's first
+        // destination shows.
+        LeaseAlertBanner(compact: MediaQuery.of(context).size.width < 600),
         const SizedBox(height: 24),
         Wrap(
           spacing: 28,

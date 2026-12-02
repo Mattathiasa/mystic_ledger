@@ -6,6 +6,7 @@ import '../data/demo_repository.dart';
 import '../data/estates_repository.dart';
 import '../domain/accounts.dart';
 import '../domain/invoice_generator.dart';
+import '../domain/lease_alerts.dart';
 import '../domain/ledger_math.dart';
 import '../domain/shares.dart';
 import '../domain/tax_rules.dart';
@@ -504,6 +505,20 @@ class EstatesState extends ChangeNotifier {
       summary: 'recorded an opening balance of ${Money.format(amount)} owed by ${lease.tenantName} (${u.label})',
     );
   }
+
+  // ── Lease expiry ────────────────────────────────────────────────────────
+
+  /// Leases ending inside the building's alert window, or already ended,
+  /// most urgent first. The window comes from the rates an owner set.
+  List<LeaseAlert> get expiringLeases => leaseAlerts(
+        leases: leases,
+        unitsById: {for (final u in units) u.id: u},
+        today: today,
+        firstAlertDays: rules.leaseAlertDays,
+      );
+
+  /// Those that have already passed their last day.
+  List<LeaseAlert> get expiredLeases => expiringLeases.where((a) => a.expired).toList();
 
   // ── Tenant import ───────────────────────────────────────────────────────
 

@@ -11,6 +11,7 @@ import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/grimoire_widgets.dart';
 import '../widgets/unit_type_picker.dart';
+import '../widgets/lease_alert_banner.dart';
 import 'invoices_screen.dart';
 import 'import_screen.dart';
 import 'lease_form.dart';
@@ -38,6 +39,7 @@ class UnitsScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 16),
+        LeaseAlertBanner(compact: MediaQuery.of(context).size.width < 600),
         Wrap(spacing: 18, runSpacing: 8, children: [
           _legend(Grimoire.forestWash, 'Paid this month'),
           _legend(Grimoire.goldWash, 'Due / partial'),
