@@ -20,8 +20,41 @@ class Bracket {
 class TaxRules {
   final String label;
   final List<Bracket> individualRentalBrackets;
+
+  /// Profit tax on a company's taxable rental income. The design's section 7
+  /// calls this "Profit tax"; it is the same number.
   final BasisPoints companyRentalRate;
   final BasisPoints vatRate;
+
+  // ── Withholding ─────────────────────────────────────────────────────────
+  // Withheld at source and paid to the tax office on the supplier's behalf,
+  // but only once the contract passes a threshold.
+
+  final BasisPoints withholdingRate;
+  final Santim withholdingGoodsOver;
+  final Santim withholdingServicesOver;
+
+  // ── Company taxes ───────────────────────────────────────────────────────
+
+  /// Minimum tax on turnover, used when it comes out above the profit tax.
+  final BasisPoints minTurnoverTaxRate;
+
+  /// Each quarterly advance, as a share of last year's profit tax.
+  final BasisPoints quarterlyAdvanceRate;
+
+  /// Last year's profit tax, which the advances are a share of. Entered by
+  /// the owner from the filed return — the app cannot know it.
+  final Santim lastYearProfitTax;
+
+  // ── Payroll ─────────────────────────────────────────────────────────────
+
+  final BasisPoints pensionEmployeeRate;
+  final BasisPoints pensionEmployerRate;
+
+  // ── Leases ──────────────────────────────────────────────────────────────
+
+  /// How many days before a lease ends the first alert appears.
+  final int leaseAlertDays;
 
   /// First day of the fiscal year in the Gregorian calendar, for reference.
   /// [fiscalYearStart] computes Hamle 1 exactly instead.
@@ -35,6 +68,15 @@ class TaxRules {
     required this.vatRate,
     required this.fiscalYearStartMonth,
     required this.fiscalYearStartDay,
+    this.withholdingRate = 300,
+    this.withholdingGoodsOver = 2000000, // 20,000 birr
+    this.withholdingServicesOver = 1000000, // 10,000 birr
+    this.minTurnoverTaxRate = 250,
+    this.quarterlyAdvanceRate = 2500,
+    this.lastYearProfitTax = 0,
+    this.pensionEmployeeRate = 700,
+    this.pensionEmployerRate = 1100,
+    this.leaseAlertDays = 90,
   });
 
   /// Income Tax (Amendment) Proclamation No. 1395/2025 (rental income) and
@@ -65,6 +107,15 @@ class TaxRules {
         'brackets': [
           for (final b in individualRentalBrackets) {'upTo': b.upTo, 'rate': b.rate},
         ],
+        'withholdingRate': withholdingRate,
+        'withholdingGoodsOver': withholdingGoodsOver,
+        'withholdingServicesOver': withholdingServicesOver,
+        'minTurnoverTaxRate': minTurnoverTaxRate,
+        'quarterlyAdvanceRate': quarterlyAdvanceRate,
+        'lastYearProfitTax': lastYearProfitTax,
+        'pensionEmployeeRate': pensionEmployeeRate,
+        'pensionEmployerRate': pensionEmployerRate,
+        'leaseAlertDays': leaseAlertDays,
       };
 
   static TaxRules fromMap(Map<String, Object?> m) => TaxRules(
@@ -80,6 +131,15 @@ class TaxRules {
         ],
         fiscalYearStartMonth: 7,
         fiscalYearStartDay: 8,
+        withholdingRate: readInt(m['withholdingRate'], ethiopia2025.withholdingRate),
+        withholdingGoodsOver: readInt(m['withholdingGoodsOver'], ethiopia2025.withholdingGoodsOver),
+        withholdingServicesOver: readInt(m['withholdingServicesOver'], ethiopia2025.withholdingServicesOver),
+        minTurnoverTaxRate: readInt(m['minTurnoverTaxRate'], ethiopia2025.minTurnoverTaxRate),
+        quarterlyAdvanceRate: readInt(m['quarterlyAdvanceRate'], ethiopia2025.quarterlyAdvanceRate),
+        lastYearProfitTax: readInt(m['lastYearProfitTax'], ethiopia2025.lastYearProfitTax),
+        pensionEmployeeRate: readInt(m['pensionEmployeeRate'], ethiopia2025.pensionEmployeeRate),
+        pensionEmployerRate: readInt(m['pensionEmployerRate'], ethiopia2025.pensionEmployerRate),
+        leaseAlertDays: readInt(m['leaseAlertDays'], ethiopia2025.leaseAlertDays),
       );
 
   TaxRules copyWith({
@@ -87,6 +147,15 @@ class TaxRules {
     BasisPoints? companyRentalRate,
     BasisPoints? vatRate,
     List<Bracket>? individualRentalBrackets,
+    BasisPoints? withholdingRate,
+    Santim? withholdingGoodsOver,
+    Santim? withholdingServicesOver,
+    BasisPoints? minTurnoverTaxRate,
+    BasisPoints? quarterlyAdvanceRate,
+    Santim? lastYearProfitTax,
+    BasisPoints? pensionEmployeeRate,
+    BasisPoints? pensionEmployerRate,
+    int? leaseAlertDays,
   }) =>
       TaxRules(
         label: label ?? this.label,
@@ -95,6 +164,15 @@ class TaxRules {
         individualRentalBrackets: individualRentalBrackets ?? this.individualRentalBrackets,
         fiscalYearStartMonth: fiscalYearStartMonth,
         fiscalYearStartDay: fiscalYearStartDay,
+        withholdingRate: withholdingRate ?? this.withholdingRate,
+        withholdingGoodsOver: withholdingGoodsOver ?? this.withholdingGoodsOver,
+        withholdingServicesOver: withholdingServicesOver ?? this.withholdingServicesOver,
+        minTurnoverTaxRate: minTurnoverTaxRate ?? this.minTurnoverTaxRate,
+        quarterlyAdvanceRate: quarterlyAdvanceRate ?? this.quarterlyAdvanceRate,
+        lastYearProfitTax: lastYearProfitTax ?? this.lastYearProfitTax,
+        pensionEmployeeRate: pensionEmployeeRate ?? this.pensionEmployeeRate,
+        pensionEmployerRate: pensionEmployerRate ?? this.pensionEmployerRate,
+        leaseAlertDays: leaseAlertDays ?? this.leaseAlertDays,
       );
 
   /// Why these rates can't be used, or null when they are coherent.
@@ -102,6 +180,17 @@ class TaxRules {
     bool rateOk(int r) => r >= 0 && r <= 10000;
     if (!rateOk(companyRentalRate)) return 'The company rate must be between 0% and 100%.';
     if (!rateOk(vatRate)) return 'The VAT rate must be between 0% and 100%.';
+    if (!rateOk(withholdingRate)) return 'The withholding rate must be between 0% and 100%.';
+    if (!rateOk(minTurnoverTaxRate)) return 'The minimum turnover tax must be between 0% and 100%.';
+    if (!rateOk(quarterlyAdvanceRate)) return 'The quarterly advance must be between 0% and 100%.';
+    if (!rateOk(pensionEmployeeRate)) return "The staff pension rate must be between 0% and 100%.";
+    if (!rateOk(pensionEmployerRate)) return "The employer pension rate must be between 0% and 100%.";
+    if (withholdingGoodsOver < 0) return 'The goods threshold cannot be negative.';
+    if (withholdingServicesOver < 0) return 'The services threshold cannot be negative.';
+    if (lastYearProfitTax < 0) return "Last year's profit tax cannot be negative.";
+    if (leaseAlertDays < 1 || leaseAlertDays > 365) {
+      return 'Lease alerts must start between 1 and 365 days before the end.';
+    }
     final b = individualRentalBrackets;
     if (b.isEmpty) return 'Add at least one bracket.';
     if (b.last.upTo != null) return 'The last bracket must be open-ended ("and above").';
@@ -121,6 +210,17 @@ class TaxRules {
   /// Same numbers as [other] (the label is ignored).
   bool sameRatesAs(TaxRules other) {
     if (companyRentalRate != other.companyRentalRate || vatRate != other.vatRate) return false;
+    if (withholdingRate != other.withholdingRate ||
+        withholdingGoodsOver != other.withholdingGoodsOver ||
+        withholdingServicesOver != other.withholdingServicesOver ||
+        minTurnoverTaxRate != other.minTurnoverTaxRate ||
+        quarterlyAdvanceRate != other.quarterlyAdvanceRate ||
+        lastYearProfitTax != other.lastYearProfitTax ||
+        pensionEmployeeRate != other.pensionEmployeeRate ||
+        pensionEmployerRate != other.pensionEmployerRate ||
+        leaseAlertDays != other.leaseAlertDays) {
+      return false;
+    }
     final a = individualRentalBrackets, b = other.individualRentalBrackets;
     if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {

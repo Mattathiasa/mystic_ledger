@@ -324,6 +324,60 @@ const check = (uid, extra = {}) => ({
   note: '', checkedBy: uid, checkedByName: uid, checkedAt: serverTimestamp(), ...extra,
 });
 
+describe('tax rates and thresholds', () => {
+  const rules = (extra = {}) => ({
+    label: 'Custom', companyRentalRate: 3000, vatRate: 1500,
+    brackets: [{ upTo: 2400000, rate: 0 }, { upTo: null, rate: 3500 }],
+    withholdingRate: 300, withholdingGoodsOver: 2000000, withholdingServicesOver: 1000000,
+    minTurnoverTaxRate: 250, quarterlyAdvanceRate: 2500, lastYearProfitTax: 0,
+    pensionEmployeeRate: 700, pensionEmployerRate: 1100, leaseAlertDays: 90, ...extra,
+  });
+
+  it('an owner sets every rate and threshold', async () => {
+    await assertSucceeds(updateDoc(doc(as('owner'), 'buildings', B), { taxRules: rules() }));
+  });
+
+  it('an older stored map without the new keys still saves', async () => {
+    await assertSucceeds(updateDoc(doc(as('owner'), 'buildings', B), {
+      taxRules: {
+        label: 'Old', companyRentalRate: 3000, vatRate: 1500,
+        brackets: [{ upTo: null, rate: 3500 }],
+      },
+    }));
+  });
+
+  it('refuses a rate outside 0-100% and a negative threshold', async () => {
+    const db = as('owner');
+    for (const extra of [
+      { withholdingRate: 10001 },
+      { withholdingRate: -1 },
+      { minTurnoverTaxRate: 20000 },
+      { quarterlyAdvanceRate: -5 },
+      { pensionEmployeeRate: 10001 },
+      { pensionEmployerRate: -1 },
+      { withholdingGoodsOver: -1 },
+      { withholdingServicesOver: -1 },
+      { lastYearProfitTax: -1 },
+      { withholdingRate: '3' },
+    ]) {
+      await assertFails(updateDoc(doc(db, 'buildings', B), { taxRules: rules(extra) }));
+    }
+  });
+
+  it('lease alerts must be between 1 and 365 days', async () => {
+    const db = as('owner');
+    await assertSucceeds(updateDoc(doc(db, 'buildings', B), { taxRules: rules({ leaseAlertDays: 1 }) }));
+    await assertSucceeds(updateDoc(doc(db, 'buildings', B), { taxRules: rules({ leaseAlertDays: 365 }) }));
+    await assertFails(updateDoc(doc(db, 'buildings', B), { taxRules: rules({ leaseAlertDays: 0 }) }));
+    await assertFails(updateDoc(doc(db, 'buildings', B), { taxRules: rules({ leaseAlertDays: 366 }) }));
+  });
+
+  it('only an owner changes the rates', async () => {
+    await assertFails(updateDoc(doc(as('fin'), 'buildings', B), { taxRules: rules() }));
+    await assertFails(updateDoc(doc(as('stake'), 'buildings', B), { taxRules: rules() }));
+  });
+});
+
 describe('accounts', () => {
   it('an owner adds an account; finance and stakeholders cannot', async () => {
     await assertSucceeds(setDoc(doc(as('owner'), path('accounts', 'a1')), account()));

@@ -967,6 +967,19 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
   late final _label = TextEditingController(text: _start.label);
   late final _company = TextEditingController(text: _pct(_start.companyRentalRate));
   late final _vat = TextEditingController(text: _pct(_start.vatRate));
+  // Design section 7: every rate and threshold the ledger uses, so a law
+  // change is a number the owner types, not a new app release. Some of these
+  // are read by later steps (withholding, payroll, the quarterly advance);
+  // they are configurable here from the start so each step adds logic only.
+  late final _withholding = TextEditingController(text: _pct(_start.withholdingRate));
+  late final _goodsOver = TextEditingController(text: Money.format(_start.withholdingGoodsOver));
+  late final _servicesOver = TextEditingController(text: Money.format(_start.withholdingServicesOver));
+  late final _minTurnover = TextEditingController(text: _pct(_start.minTurnoverTaxRate));
+  late final _advance = TextEditingController(text: _pct(_start.quarterlyAdvanceRate));
+  late final _lastYear = TextEditingController(text: Money.format(_start.lastYearProfitTax));
+  late final _pensionStaff = TextEditingController(text: _pct(_start.pensionEmployeeRate));
+  late final _pensionFirm = TextEditingController(text: _pct(_start.pensionEmployerRate));
+  late final _leaseAlert = TextEditingController(text: '${_start.leaseAlertDays}');
   late final List<_BracketRow> _rows = [for (final b in _start.individualRentalBrackets) _BracketRow(b)];
   String? _error;
   bool _busy = false;
@@ -976,6 +989,12 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
     _label.dispose();
     _company.dispose();
     _vat.dispose();
+    for (final c in [
+      _withholding, _goodsOver, _servicesOver, _minTurnover,
+      _advance, _lastYear, _pensionStaff, _pensionFirm, _leaseAlert,
+    ]) {
+      c.dispose();
+    }
     for (final r in _rows) {
       r.dispose();
     }
@@ -1000,7 +1019,42 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
       }
       brackets.add(Bracket(up, rate));
     }
-    return _start.copyWith(label: _label.text, companyRentalRate: company, vatRate: vat, individualRentalBrackets: brackets);
+    final wht = _bps(_withholding.text),
+        minT = _bps(_minTurnover.text),
+        adv = _bps(_advance.text),
+        pStaff = _bps(_pensionStaff.text),
+        pFirm = _bps(_pensionFirm.text);
+    final goods = Money.parse(_goodsOver.text) ?? (_goodsOver.text.trim() == '0' ? 0 : null);
+    final services = Money.parse(_servicesOver.text) ?? (_servicesOver.text.trim() == '0' ? 0 : null);
+    final lastYear = Money.parse(_lastYear.text) ?? (_lastYear.text.trim() == '0' ? 0 : null);
+    final alertDays = int.tryParse(_leaseAlert.text.trim());
+    if (wht == null || minT == null || adv == null || pStaff == null || pFirm == null) {
+      setState(() => _error = 'Rates must be numbers, e.g. 3 or 2.5.');
+      return null;
+    }
+    if (goods == null || services == null || lastYear == null) {
+      setState(() => _error = 'Thresholds and amounts must be numbers.');
+      return null;
+    }
+    if (alertDays == null) {
+      setState(() => _error = 'Lease alerts must be a number of days.');
+      return null;
+    }
+    return _start.copyWith(
+      label: _label.text,
+      companyRentalRate: company,
+      vatRate: vat,
+      individualRentalBrackets: brackets,
+      withholdingRate: wht,
+      withholdingGoodsOver: goods,
+      withholdingServicesOver: services,
+      minTurnoverTaxRate: minT,
+      quarterlyAdvanceRate: adv,
+      lastYearProfitTax: lastYear,
+      pensionEmployeeRate: pStaff,
+      pensionEmployerRate: pFirm,
+      leaseAlertDays: alertDays,
+    );
   }
 
   Future<void> _save() async {
@@ -1041,6 +1095,15 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
             decoration: InputDecoration(labelText: label, suffixText: '%'),
           ),
         );
+    Widget amountField(TextEditingController c, String label) => SizedBox(
+          width: 190,
+          child: TextField(
+            controller: c,
+            enabled: on,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(labelText: tr(label), suffixText: 'ETB'),
+          ),
+        );
 
     return Slip(
       padding: const EdgeInsets.all(24),
@@ -1056,8 +1119,40 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
             width: 320,
             child: TextField(controller: _label, enabled: on, decoration: InputDecoration(labelText: tr('NAME / LAW REFERENCE'))),
           ),
-          pctField(_company, 'COMPANY RATE'),
+          pctField(_company, 'PROFIT TAX'),
           pctField(_vat, 'VAT RATE'),
+        ]),
+        const SizedBox(height: 18),
+        T('WITHHOLDING', style: Grimoire.label()),
+        const SizedBox(height: 8),
+        Wrap(spacing: 12, runSpacing: 12, children: [
+          pctField(_withholding, 'WITHHOLDING'),
+          amountField(_goodsOver, 'WHT GOODS OVER'),
+          amountField(_servicesOver, 'WHT SERVICES OVER'),
+        ]),
+        const SizedBox(height: 18),
+        T('COMPANY TAXES', style: Grimoire.label()),
+        const SizedBox(height: 8),
+        Wrap(spacing: 12, runSpacing: 12, children: [
+          pctField(_minTurnover, 'MIN TAX ON TURNOVER'),
+          pctField(_advance, 'ADVANCE PER QUARTER'),
+          amountField(_lastYear, "LAST YEAR'S PROFIT TAX"),
+        ]),
+        const SizedBox(height: 18),
+        T('PENSION & LEASES', style: Grimoire.label()),
+        const SizedBox(height: 8),
+        Wrap(spacing: 12, runSpacing: 12, children: [
+          pctField(_pensionStaff, 'PENSION · STAFF'),
+          pctField(_pensionFirm, 'PENSION · EMPLOYER'),
+          SizedBox(
+            width: 190,
+            child: TextField(
+              controller: _leaseAlert,
+              enabled: on,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: tr('LEASE ALERT, DAYS BEFORE'), suffixText: 'days'),
+            ),
+          ),
         ]),
         const SizedBox(height: 18),
         T('INDIVIDUAL BRACKETS (ANNUAL, PER CO-OWNER)', style: Grimoire.label()),

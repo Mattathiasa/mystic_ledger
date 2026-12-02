@@ -49,6 +49,39 @@ service cloud.firestore {
           || (data()[key] is string && (data()[key] == '' || data()[key].matches('^[0-9]{10}$')));
       }
 
+      // ── Tax rates and thresholds ─────────────────────────────────────────
+      //
+      // Every rate the ledger uses is owner-editable data, so a law change is
+      // a number somebody types rather than a new app release. Rates are
+      // basis points (15% = 1500) and are bounded; thresholds and amounts are
+      // santim and may not be negative. Fields absent from an older stored
+      // map are fine — `TaxRules.fromMap` falls back to the built-in value.
+      function tRate(key) {
+        return !(key in data().taxRules) || (
+          data().taxRules[key] is int && data().taxRules[key] >= 0 && data().taxRules[key] <= 10000
+        );
+      }
+      function tAmount(key) {
+        return !(key in data().taxRules) || (data().taxRules[key] is int && data().taxRules[key] >= 0);
+      }
+      function taxRulesOk() {
+        return !('taxRules' in data()) || data().taxRules == null || (
+          data().taxRules.companyRentalRate is int && data().taxRules.companyRentalRate >= 0
+          && data().taxRules.companyRentalRate <= 10000
+          && data().taxRules.vatRate is int && data().taxRules.vatRate >= 0 && data().taxRules.vatRate <= 10000
+          && data().taxRules.brackets is list && data().taxRules.brackets.size() > 0
+          && data().taxRules.brackets.size() <= 20
+          && tRate('withholdingRate') && tRate('minTurnoverTaxRate') && tRate('quarterlyAdvanceRate')
+          && tRate('pensionEmployeeRate') && tRate('pensionEmployerRate')
+          && tAmount('withholdingGoodsOver') && tAmount('withholdingServicesOver')
+          && tAmount('lastYearProfitTax')
+          && (!('leaseAlertDays' in data().taxRules) || (
+            data().taxRules.leaseAlertDays is int
+            && data().taxRules.leaseAlertDays >= 1 && data().taxRules.leaseAlertDays <= 365
+          ))
+        );
+      }
+
       // ── Shareholder shares ───────────────────────────────────────────────
       //
       // The shares split the building's profit, so a list that does not make
@@ -115,12 +148,7 @@ service cloud.firestore {
                 && (!('goLiveDate' in resource.data) || resource.data.goLiveDate == null
                     || data().goLiveDate == resource.data.goLiveDate
                     || !('closedThrough' in resource.data) || resource.data.closedThrough == null)))
-        && (!('taxRules' in data()) || data().taxRules == null
-            || (data().taxRules.companyRentalRate is int && data().taxRules.companyRentalRate >= 0
-                && data().taxRules.companyRentalRate <= 10000
-                && data().taxRules.vatRate is int && data().taxRules.vatRate >= 0 && data().taxRules.vatRate <= 10000
-                && data().taxRules.brackets is list && data().taxRules.brackets.size() > 0
-                && data().taxRules.brackets.size() <= 20));
+        && taxRulesOk();
       allow delete: if false;
 
       // ── Members ──────────────────────────────────────────────────────────

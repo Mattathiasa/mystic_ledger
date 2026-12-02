@@ -143,4 +143,83 @@ void main() {
       expect(Building.fromMap('b', b.toMap()).effectiveTaxRules.companyRentalRate, 2500);
     });
   });
+
+  group('the full rate table', () {
+    test('round-trips every rate and threshold through toMap/fromMap', () {
+      final custom = TaxRules.ethiopia2025.copyWith(
+        label: 'Custom',
+        withholdingRate: 250,
+        withholdingGoodsOver: Money.birr(25000),
+        withholdingServicesOver: Money.birr(12000),
+        minTurnoverTaxRate: 200,
+        quarterlyAdvanceRate: 2000,
+        lastYearProfitTax: Money.birr(840000),
+        pensionEmployeeRate: 800,
+        pensionEmployerRate: 1200,
+        leaseAlertDays: 60,
+      );
+      final back = TaxRules.fromMap(custom.toMap());
+      expect(back.withholdingRate, 250);
+      expect(back.withholdingGoodsOver, Money.birr(25000));
+      expect(back.withholdingServicesOver, Money.birr(12000));
+      expect(back.minTurnoverTaxRate, 200);
+      expect(back.quarterlyAdvanceRate, 2000);
+      expect(back.lastYearProfitTax, Money.birr(840000));
+      expect(back.pensionEmployeeRate, 800);
+      expect(back.pensionEmployerRate, 1200);
+      expect(back.leaseAlertDays, 60);
+      expect(back.sameRatesAs(custom), isTrue);
+      expect(back.sameRatesAs(TaxRules.ethiopia2025), isFalse);
+    });
+
+    test('a map written before these fields existed loads the seeded values', () {
+      // What an older building has stored: only the original four keys.
+      final old = TaxRules.fromMap({
+        'label': 'Old',
+        'companyRentalRate': 3000,
+        'vatRate': 1500,
+        'brackets': [
+          {'upTo': null, 'rate': 3500},
+        ],
+      });
+      expect(old.withholdingRate, TaxRules.ethiopia2025.withholdingRate);
+      expect(old.withholdingGoodsOver, Money.birr(20000));
+      expect(old.withholdingServicesOver, Money.birr(10000));
+      expect(old.minTurnoverTaxRate, 250);
+      expect(old.quarterlyAdvanceRate, 2500);
+      expect(old.pensionEmployeeRate, 700);
+      expect(old.pensionEmployerRate, 1100);
+      expect(old.leaseAlertDays, 90);
+      expect(old.problem, isNull);
+    });
+
+    test('the seeded values are the ones the design shows', () {
+      const r = TaxRules.ethiopia2025;
+      expect(r.vatRate, 1500); //            VAT 15%
+      expect(r.withholdingRate, 300); //     Withholding 3%
+      expect(r.withholdingGoodsOver, Money.birr(20000));
+      expect(r.withholdingServicesOver, Money.birr(10000));
+      expect(r.companyRentalRate, 3000); //  Profit tax 30%
+      expect(r.minTurnoverTaxRate, 250); //  2.5% on turnover
+      expect(r.pensionEmployeeRate, 700); // 7% staff
+      expect(r.pensionEmployerRate, 1100); // 11% employer
+      expect(r.quarterlyAdvanceRate, 2500); // 25% per quarter
+      expect(r.leaseAlertDays, 90);
+    });
+
+    test('each new rate and threshold is validated', () {
+      const base = TaxRules.ethiopia2025;
+      expect(base.copyWith(withholdingRate: 10001).problem, contains('withholding'));
+      expect(base.copyWith(minTurnoverTaxRate: -1).problem, contains('minimum turnover'));
+      expect(base.copyWith(quarterlyAdvanceRate: 10001).problem, contains('quarterly advance'));
+      expect(base.copyWith(pensionEmployeeRate: 10001).problem, contains('staff pension'));
+      expect(base.copyWith(pensionEmployerRate: -1).problem, contains('employer pension'));
+      expect(base.copyWith(withholdingGoodsOver: -1).problem, contains('goods threshold'));
+      expect(base.copyWith(withholdingServicesOver: -1).problem, contains('services threshold'));
+      expect(base.copyWith(lastYearProfitTax: -1).problem, contains("Last year's profit tax"));
+      expect(base.copyWith(leaseAlertDays: 0).problem, contains('Lease alerts'));
+      expect(base.copyWith(leaseAlertDays: 366).problem, contains('Lease alerts'));
+      expect(base.copyWith(leaseAlertDays: 90).problem, isNull);
+    });
+  });
 }
