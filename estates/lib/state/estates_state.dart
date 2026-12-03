@@ -87,7 +87,7 @@ class EstatesState extends ChangeNotifier {
   List<InvoiceView>? _views;
 
   static int _byLabel(Unit a, Unit b) =>
-      a.floor != b.floor ? a.floor.compareTo(b.floor) : a.label.compareTo(b.label);
+      a.floor != b.floor ? a.floor.compareTo(b.floor) : compareUnitLabels(a.label, b.label);
 
   /// Current, then savings, then cash boxes — the order the design shows.
   static int _byAccount(Account a, Account b) => a.type.index != b.type.index
@@ -433,7 +433,7 @@ class EstatesState extends ChangeNotifier {
         FloorGroup(
           floor: g.first.floor,
           type: g.first.type,
-          units: [...g]..sort((a, b) => a.label.compareTo(b.label)),
+          units: [...g]..sort((a, b) => compareUnitLabels(a.label, b.label)),
         ),
     ];
     out.sort((a, b) => a.floor != b.floor ? a.floor.compareTo(b.floor) : a.type.name.compareTo(b.type.name));

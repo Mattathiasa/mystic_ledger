@@ -160,4 +160,41 @@ void main() {
       expect(unitsFromPlans(rebuilt), hasLength(54));
     });
   });
+
+  group('compareUnitLabels reads numbers as numbers', () {
+    test('bays sort P1, P2 ... P10, P20 — not P1, P10, P2', () {
+      final bays = [for (var n = 1; n <= 21; n++) 'P$n']..shuffle();
+      bays.sort(compareUnitLabels);
+      expect(bays.first, 'P1');
+      expect(bays[1], 'P2');
+      expect(bays[9], 'P10');
+      expect(bays.last, 'P21');
+      // The bug this replaces: a plain string sort puts P10 second.
+      final plain = [for (var n = 1; n <= 21; n++) 'P$n']..sort();
+      expect(plain[1], 'P10');
+    });
+
+    test('a 20-bay row reads P1 … P20, which is what the table shows', () {
+      final units = unitsFromPlans(mixedUseBGPlus10())
+          .where((u) => u.type == UnitType.parking)
+          .toList()
+        ..sort((a, b) => compareUnitLabels(a.label, b.label));
+      final group = FloorGroup(floor: -1, type: UnitType.parking, units: units);
+      expect(group.idRange, 'P1 … P20');
+    });
+
+    test('ordinary unit labels sort by floor number, then within the floor', () {
+      final out = ['2-10', '2-02', '2-01', '10-T', '9-PH', 'G-03', 'G-01']..sort(compareUnitLabels);
+      // Floor 2, then 9, then 10 — a string sort would put "10-T" first,
+      // before floor 2. Letters come after digits, so G lands last.
+      expect(out, ['2-01', '2-02', '2-10', '9-PH', '10-T', 'G-01', 'G-03']);
+      expect(['10-T', '2-01']..sort(), ['10-T', '2-01'], reason: 'the string sort this replaces');
+    });
+
+    test('equal prefixes fall back to length, and identical labels tie', () {
+      expect(compareUnitLabels('9-PH', '9-PH'), 0);
+      expect(compareUnitLabels('9-PH', '9-PH2'), lessThan(0));
+      expect(compareUnitLabels('P02', 'P2'), 0, reason: 'leading zeros compare numerically');
+    });
+  });
 }

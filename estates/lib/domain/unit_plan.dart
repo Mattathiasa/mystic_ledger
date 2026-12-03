@@ -55,6 +55,41 @@ String unitLabel(int floor, int number, UnitType type) => switch (type) {
       _ => '${floorPrefix(floor)}-${number.toString().padLeft(2, '0')}',
     };
 
+/// Compares unit labels the way people read them: `P2` before `P10`, and
+/// `2-02` before `2-10`.
+///
+/// A plain string sort puts `P10` between `P1` and `P2`, which makes a row of
+/// 20 bays read "P1 … P9" and lists them in an order nobody expects. So each
+/// label is compared in runs: digits against digits numerically, everything
+/// else as text.
+int compareUnitLabels(String a, String b) {
+  final ai = _runs(a), bi = _runs(b);
+  for (var i = 0; i < ai.length && i < bi.length; i++) {
+    final x = ai[i], y = bi[i];
+    final xn = int.tryParse(x), yn = int.tryParse(y);
+    final c = (xn != null && yn != null) ? xn.compareTo(yn) : x.compareTo(y);
+    if (c != 0) return c;
+  }
+  return ai.length.compareTo(bi.length);
+}
+
+/// "P10" → ["P", "10"];  "2-02" → ["2", "-", "02"]
+List<String> _runs(String s) {
+  final out = <String>[];
+  for (var i = 0; i < s.length;) {
+    final digit = _isDigit(s[i]);
+    var j = i;
+    while (j < s.length && _isDigit(s[j]) == digit) {
+      j++;
+    }
+    out.add(s.substring(i, j));
+    i = j;
+  }
+  return out;
+}
+
+bool _isDigit(String c) => c.codeUnitAt(0) >= 0x30 && c.codeUnitAt(0) <= 0x39;
+
 /// Returns a human message if the plans can't make a building, else null.
 String? validatePlans(List<FloorPlan> plans) {
   if (plans.isEmpty) return 'Add at least one group of floors.';
