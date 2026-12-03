@@ -120,15 +120,152 @@ above before anyone relies on the estimates.
 
 ## Connect Firebase
 
-1. Create a **new** Firebase project for Estates. Don't reuse the personal
-   Mystic Ledger project: one project has one rules file, and each deploy
-   replaces it.
-2. In the Firebase console, enable **Authentication → Email/Password**.
-3. `flutterfire configure --project=<estates-project>` (replaces
-   `lib/firebase_options.dart`)
-4. `firebase use <estates-project> && firebase deploy --only firestore:rules`, run from **this folder**
-5. `flutter run`. Create an account, then set up the building in the
-   wizard, or join one with an invite code from its owner.
+Until this is done the app opens on the in-memory sample building and nothing
+is saved: `lib/firebase_options.dart` throws on purpose and `main.dart`
+catches it. Work through this once, in order. **Run every command from this
+`estates/` folder.**
+
+### 0 · Check who you are
+
+```bash
+firebase login:list
+```
+
+If that is not the Google account that should own the building's ledger:
+
+```bash
+firebase logout
+firebase login
+```
+
+Worth getting right before anything else — the project you create belongs to
+whoever is logged in, and moving a Firebase project between accounts later
+means adding the other account as an IAM owner in Google Cloud.
+
+Then install the tool that writes the Dart config:
+
+```bash
+dart pub global activate flutterfire_cli
+```
+
+If `flutterfire` is then "command not found", add pub's bin to your PATH:
+
+```bash
+echo 'export PATH="$PATH:$HOME/.pub-cache/bin"' >> ~/.zshrc && source ~/.zshrc
+```
+
+### 1 · Create the project
+
+In the [Firebase console](https://console.firebase.google.com): **Add
+project** → name it something like `mystic-ledger-estates`.
+
+Create a **new** project. Do not reuse the personal Mystic Ledger one: a
+project has exactly one Firestore rules file, and each deploy replaces it, so
+sharing a project means one app's rules overwrite the other's.
+
+Google Analytics is not needed; leave it off.
+
+### 2 · Create the Firestore database
+
+**Build → Firestore Database → Create database.**
+
+- Start in **production mode**. The rules in this folder are what protect the
+  data, and they are deployed in step 5. Test mode would leave it open to the
+  world for 30 days.
+- Pick the **location** carefully — *it cannot be changed afterwards.* For a
+  building in Addis Ababa, `europe-west1` (Belgium) is the closest
+  low-latency choice; `eur3` if you want a multi-region. This is the one
+  decision in the whole list you cannot undo.
+
+### 3 · Turn on sign-in
+
+**Build → Authentication → Get started → Email/Password → Enable.**
+
+Email/Password is the only provider this app uses — `sign_in_screen.dart`
+calls `createUserWithEmailAndPassword`, `signInWithEmailAndPassword` and
+`sendPasswordResetEmail`, and nothing else. Leave "Email link" off.
+
+### 4 · Write the config into the app
+
+```bash
+flutterfire configure --project=<your-project-id>
+```
+
+Pick the platforms you will actually use — **web** at minimum, plus
+**android** if you will hand the finance staff an APK. This registers an app
+per platform and rewrites `lib/firebase_options.dart`.
+
+The values it writes are not secrets: a Firebase web config is public by
+design, and the Firestore rules are what keep data safe. (`android/app/google-services.json`
+and `ios/Runner/GoogleService-Info.plist` are gitignored anyway, as
+per-machine files.)
+
+### 5 · Deploy the rules
+
+```bash
+firebase use <your-project-id>
+firebase deploy --only firestore:rules
+```
+
+This is the step that makes the ledger safe to put real data in. Nothing
+should go in before it. Confirm it in the console under **Firestore →
+Rules**: the file shown there should match `firestore.rules`, ending with the
+`userBuildings` block.
+
+### 6 · Check it actually connected
+
+```bash
+flutter run -d chrome
+```
+
+You should land on the **sign-in screen**. If you see the sample building
+instead, `Firebase.initializeApp` threw and `main.dart` fell back — check the
+console output for the reason and that step 4 rewrote `firebase_options.dart`.
+
+Then create your account. You become the building's first owner, and the
+setup wizard opens.
+
+### 7 · Put the building in
+
+Follow **Moving an existing building in** below. The order matters: the app
+refuses a bank account before the start date is set, and refuses shares that
+do not total exactly 100%.
+
+### 8 · Redeploy the web app
+
+The live site is still serving the build that falls back to the demo, so it
+needs rebuilding against the real config:
+
+```bash
+flutter build web --release
+vercel link --yes --project mystic_ledger-estates --cwd build/web
+vercel deploy --prod --yes --archive=tgz --cwd build/web
+```
+
+See "Or on Vercel" above for why `--archive=tgz` and the re-link are needed.
+
+### Before you share the URL
+
+The site is public and signup is open: anyone can create an account, and a
+signed-in stranger with no building lands on the setup wizard and can create
+one of their own. The rules keep them out of *your* building — reads require a
+`members/{uid}` document — so your data is safe either way, but junk
+buildings would sit in your project against the free quota.
+
+Three ways to handle it, in increasing effort: accept it (the rules hold),
+turn Vercel Deployment Protection back on until the owners are invited, or
+set up **App Check** (see Release → App Check) before real tenant data goes
+in.
+
+### If something goes wrong
+
+| symptom | cause |
+|---|---|
+| App shows the sample building after step 4 | `initializeApp` threw — read the console; usually `firebase_options.dart` was not rewritten |
+| `PERMISSION_DENIED` on every read | rules not deployed (step 5), or your account has no `members/{uid}` document in that building |
+| `firebase deploy` says no project active | `firebase use <project-id>` first, from this folder |
+| `flutterfire: command not found` | pub's bin is not on PATH — see step 0 |
+| Deploy succeeds but the live site still shows the demo | you rebuilt but did not redeploy, or deployed from the repo root instead of `build/web` |
 
 ## Put it on the web (free)
 
