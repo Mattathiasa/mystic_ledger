@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mystic_ledger_estates/data/demo_repository.dart';
+import 'package:mystic_ledger_estates/domain/unit_plan.dart';
 import 'package:mystic_ledger_estates/models/account.dart';
 import 'package:mystic_ledger_estates/models/building.dart';
 import 'package:mystic_ledger_estates/models/expense.dart';
@@ -20,10 +21,16 @@ void main() {
     return state;
   }
 
-  test('sample building loads with 10 floors and some vacancies', () async {
+  test('sample building is the B + G + 10 preset, with some vacancies', () async {
     final s = await load();
     expect(s.ready, isTrue);
-    expect(s.unitsByFloor.keys, hasLength(10));
+    // B, G and 1 to 10 — twelve storeys, not ten.
+    expect(s.unitsByFloor.keys, hasLength(12));
+    expect(s.unitsByFloor.keys, containsAll([-1, 0, 10]));
+    expect(s.units, hasLength(54));
+    expect(s.units.where((u) => u.type == UnitType.parking), hasLength(20));
+    expect(s.unit('9-PH'), isNotNull);
+    expect(s.unit('10-T'), isNotNull);
     expect(s.occupiedCount, lessThan(s.units.length));
     expect(s.role, MemberRole.owner);
   });
@@ -190,18 +197,23 @@ void main() {
     final groups = s.floorGroups;
     expect(groups, isNotEmpty);
     expect(groups.first.floor, lessThanOrEqualTo(groups.last.floor));
-    // The sample building is offices on 1-3, apartments on 4-10.
+    // The preset puts 4 apartments on each of floors 2 to 8.
     final floor2 = groups.firstWhere((g) => g.floor == 2);
-    expect(floor2.type, UnitType.office);
+    expect(floor2.type, UnitType.apartment);
     expect(floor2.count, 4);
     expect(floor2.idRange, '2-01 … 2-04');
+    // The basement is one group of 20 bays.
+    final basement = groups.firstWhere((g) => g.floor == -1);
+    expect(basement.type, UnitType.parking);
+    expect(basement.count, 20);
+    expect(groups.first.floor, -1);
   });
 
   test('a floor row sets size, rent and VAT for every unit on it', () async {
     final s = await load();
     await s.setFloorDefaults(
       floor: 2,
-      type: UnitType.office,
+      type: UnitType.apartment,
       sizeSqm: 120,
       defaultRent: Money.birr(95000),
       chargesVat: true,
@@ -219,23 +231,33 @@ void main() {
   test('a floor row refuses a negative size and an empty group', () async {
     final s = await load();
     await expectLater(
-      () => s.setFloorDefaults(floor: 2, type: UnitType.office, sizeSqm: -1),
+      () => s.setFloorDefaults(floor: 2, type: UnitType.apartment, sizeSqm: -1),
       throwsArgumentError,
     );
+    // Floor 2 is apartments; there are no offices or parking bays on it.
     await expectLater(
       () => s.setFloorDefaults(floor: 2, type: UnitType.parking, sizeSqm: 10),
       throwsArgumentError,
     );
+    await expectLater(
+      () => s.setFloorDefaults(floor: 2, type: UnitType.office, sizeSqm: 10),
+      throwsArgumentError,
+    );
   });
 
-  test('adding parking numbers bays across the building, not per floor', () async {
+  test('adding parking continues the bay numbering across the building', () async {
     final s = await load();
+    // The preset already laid out P1..P20, so the next bays carry on from
+    // there rather than restarting per floor.
+    expect(s.units.where((u) => u.type == UnitType.parking), hasLength(20));
     await s.addUnit(floor: -1, type: UnitType.parking);
     await _settle();
     await s.addUnit(floor: -1, type: UnitType.parking);
     await _settle();
     final bays = s.units.where((u) => u.type == UnitType.parking).map((u) => u.id).toList();
-    expect(bays, ['P1', 'P2']);
+    expect(bays, hasLength(22));
+    expect(bays, containsAll(['P21', 'P22']));
+    expect(bays.toSet(), hasLength(22), reason: 'no duplicate bay ids');
   });
 
   // ── Step 3: shareholders ──────────────────────────────────────────────────
@@ -436,5 +458,59 @@ void main() {
     );
     await _settle();
     expect(s.accountById('x'), isNotNull);
+  });
+
+  // ── The sample building is the preset ─────────────────────────────────────
+
+  group('the demo seed and the preset are one building', () {
+    // The seed expands mixedUseBGPlus10() rather than describing the floors
+    // again, so these hold it to the preset. If the preset changes, the demo
+    // follows; if someone hand-rolls the seed again, this fails.
+    test('every unit id matches the preset, in the same order', () async {
+      final s = await load();
+      expect(
+        s.units.map((u) => u.id),
+        unitsFromPlans(mixedUseBGPlus10()).map((u) => u.id),
+      );
+    });
+
+    test('VAT follows the unit type, as the design table says', () async {
+      final s = await load();
+      bool vat(String id) => s.unit(id)!.chargesVat;
+      expect(vat('G-01'), isTrue); //  office
+      expect(vat('1-01'), isTrue); //  office
+      expect(vat('P1'), isTrue); //    parking
+      expect(vat('10-T'), isTrue); //  terrace
+      expect(vat('2-01'), isFalse); // apartment
+      expect(vat('9-PH'), isFalse); // penthouse
+    });
+
+    test('shows off the features it is meant to demonstrate', () async {
+      final s = await load();
+      // Lease expiry: one in each window plus one already expired, so the
+      // banner has something to say on first run.
+      final alerts = s.expiringLeases;
+      expect(alerts, isNotEmpty);
+      expect(alerts.any((a) => a.expired), isTrue);
+      expect(alerts.map((a) => a.window).toSet().length, greaterThan(1));
+      // Withholding: the company tenants withhold, the residents do not.
+      expect(s.leases.where((l) => l.tenantWithholds), isNotEmpty);
+      expect(s.leases.where((l) => !l.tenantWithholds), isNotEmpty);
+      // Accounts carry real balances built from the seeded movements.
+      expect(s.accounts, hasLength(3));
+      expect(s.totalInAccounts, isNot(0));
+    });
+
+    test('leaves empty doors so occupancy is not a flat 100%', () async {
+      final s = await load();
+      final vacantUnits = s.units.where((u) => s.activeLeaseFor(u.id) == null);
+      expect(vacantUnits, isNotEmpty);
+      expect(s.occupiedCount, greaterThan(0));
+      // Most parking is free, which is how a building actually looks.
+      final freeBays = s.units.where(
+        (u) => u.type == UnitType.parking && s.activeLeaseFor(u.id) == null,
+      );
+      expect(freeBays, hasLength(12));
+    });
   });
 }

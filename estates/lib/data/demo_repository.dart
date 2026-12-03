@@ -349,51 +349,85 @@ class DemoEstatesRepository implements EstatesRepository {
       Member(uid: 'kebede', name: 'Kebede A.', email: 'kebede@example.com', role: MemberRole.stakeholder, note: '20% share'),
     ]);
 
-    // Floors 1–3 commercial (4 units), 4–10 residential (6 units).
-    const commercialTenants = {
-      1: ['Café Buna', 'Abeba Pharmacy', 'Mobile Shop', 'Bank ATM'],
-      2: ['Nile Insurance', 'Habesha Tech', 'Tsehay Law', 'Addis Clinic'],
-      3: ['Lemma Architects', 'Selam Trading PLC', null, 'Zemen Consult'],
-    };
-    const commercialRent = [70000, 83000, 90000, 100000];
+    // The building the design was drawn for, expanded from the SAME preset the
+    // setup wizard and Admin apply — so the sample building can never drift
+    // from the real one: B of parking, 3 ground-floor offices, an office on 1,
+    // 4 apartments each on 2–8, the penthouse on 9, the roof terrace on 10.
+    final units = unitsFromPlans(mixedUseBGPlus10());
+
+    // SAMPLE tenants. The real ones are entered in Admin or pasted from a
+    // spreadsheet; nothing here is anybody's actual tenant.
+    const officeTenants = ['Nile Insurance', 'Habesha Tech', 'Abeba Pharmacy', 'Selam Trading PLC'];
     const residents = [
       'Mekdes Girma', 'Dawit Alemu', 'Hanna Tesfaye', 'Bethel Kebede', 'Samuel Worku', 'Liya Mesfin',
       'Abel Tadesse', 'Ruth Bekele', 'Yared Sisay', 'Saron Desta', 'Kidus Fikre', 'Eden Hailu',
+      'Hiwot Girma', 'Nahom Assefa', 'Tsion Bekele', 'Dagim Haile', 'Rahel Tadesse', 'Yonas Kebede',
+      'Meron Alemu', 'Fitsum Desta', 'Selam Worku', 'Biruk Mesfin', 'Hana Sisay', 'Lidya Fikre',
+      'Tewodros Hailu', 'Genet Assefa', 'Kalkidan Bekele', 'Natnael Girma',
     ];
-    // Vacant residential units, as on the design canvas.
-    const vacant = {'5-05', '8-03', '8-06', '10-06'};
 
-    final units = <Unit>[];
+    // Empty doors, so the floor map and the occupancy bar have something to
+    // say. Every id here exists in the preset.
+    const vacant = {'G-03', '5-03', '8-02', '10-T'};
+
+    // Only the first eight bays are let; the rest are free. Parking is sold
+    // per bay, so a building rarely has them all taken.
+    const parkingLet = 8;
+
+    // A few leases run out soon, so the expiry banner has something to show.
+    // Keyed by unit id → days from today the lease ends.
+    final endsIn = <String, int>{
+      'G-01': 25, // inside the 30-day window
+      'G-02': 50, // inside 60
+      '1-01': 85, // inside 90
+      '2-01': -10, // already expired, with nothing to replace it
+    };
+
     final leases = <Lease>[];
     final start = DateTime(today.year - 1, today.month, 1);
-    for (var floor = 1; floor <= 10; floor++) {
-      final commercial = floor <= 3;
-      final count = commercial ? 4 : 6;
-      for (var i = 0; i < count; i++) {
-        final type = commercial ? UnitType.office : UnitType.apartment;
-        final label = unitLabel(floor, i + 1, type);
-        final unit = Unit(
-          id: label,
-          floor: floor,
-          label: label,
-          type: type,
-          description: type.describe,
-        );
-        units.add(unit);
-        final tenant = commercial ? commercialTenants[floor]![i] : residents[(floor * 3 + i) % residents.length];
-        if (tenant == null || vacant.contains(label)) continue;
-        final rent = commercial ? commercialRent[i] : 22000 + ((floor + i) % 3) * 2000;
-        leases.add(Lease(
-          id: 'L${unit.id}',
-          unitId: unit.id,
-          tenantName: tenant,
-          tenantPhone: '+251 9•• ••• •${10 + floor + i}',
-          monthlyRent: Money.birr(rent),
-          dueDay: (floor + i) % 3 == 0 ? 10 : (commercial ? 1 : 5),
-          start: start,
-          deposit: Money.birr(rent * 2),
-        ));
+    var officeN = 0, residentN = 0;
+
+    for (final unit in units) {
+      if (vacant.contains(unit.id)) continue;
+      if (unit.type == UnitType.parking && int.parse(unit.id.substring(1)) > parkingLet) continue;
+
+      final String tenant;
+      final int rent;
+      switch (unit.type) {
+        case UnitType.office:
+          tenant = officeTenants[officeN % officeTenants.length];
+          rent = 70000 + (officeN % 4) * 10000;
+          officeN++;
+        case UnitType.penthouse:
+          tenant = residents[residentN++ % residents.length];
+          rent = 65000;
+        case UnitType.terrace:
+          tenant = 'Rooftop Events';
+          rent = 40000;
+        case UnitType.parking:
+          // A bay goes to somebody already in the building.
+          tenant = residents[residentN++ % residents.length];
+          rent = 3000;
+        case UnitType.apartment:
+        case UnitType.storage:
+          tenant = residents[residentN++ % residents.length];
+          rent = 22000 + ((unit.floor + residentN) % 3) * 2000;
       }
+
+      final days = endsIn[unit.id];
+      leases.add(Lease(
+        id: 'L${unit.id}',
+        unitId: unit.id,
+        tenantName: tenant,
+        tenantPhone: '+251 9•• ••• •${10 + leases.length % 80}',
+        monthlyRent: Money.birr(rent),
+        dueDay: unit.use == UnitUse.commercial ? 1 : 5,
+        start: start,
+        end: days == null ? null : today.add(Duration(days: days)),
+        deposit: Money.birr(rent * 2),
+        // Company tenants withhold tax at source; people do not.
+        tenantWithholds: unit.type == UnitType.office || unit.type == UnitType.terrace,
+      ));
     }
     _units.put(units);
     _leases.put(leases);
