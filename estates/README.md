@@ -165,11 +165,30 @@ it) and `no-cache` on `index.html`, the bootstrap and the service worker
 so a new release is picked up. Only `canvaskit/` is cached hard, because
 Flutter versions that directory per engine release.
 
-The first `vercel deploy` asks which project to create or link — answer it
-once. Don't link the landing page's project: that would publish Estates
-over the website. `flutter build web` rewrites `build/`, so any `.vercel`
-link inside `build/web` is lost on the next build; link `estates/` itself
-if you want it to stick.
+It is live at **https://mysticledger-estates.vercel.app** (project
+`mystic_ledger-estates`).
+
+Three project settings make this work. They are not obvious, so don't
+"tidy" them away:
+
+- **Root Directory is empty.** It used to be `estates`, which breaks a
+  prebuilt upload: there is no `estates/` inside `build/web`.
+- **Ignored Build Step is `exit 0`.** The project is linked to this GitHub
+  repo and auto-deploys `main`, but Vercel has no Flutter toolchain, so a
+  git build cannot produce the app — and with an empty Root Directory it
+  would build the repo root and publish the **landing page** over Estates.
+  `exit 0` cancels every git-triggered deployment. CLI deploys are
+  unaffected; that is the only way this project ships.
+- **Framework is None**, with no build or output command: the upload is
+  already built.
+
+`flutter build web` rewrites `build/`, so the `.vercel` link inside
+`build/web` is lost on the next build. Re-link with
+`vercel link --yes --project mystic_ledger-estates --cwd build/web`, or
+link `estates/` itself if you want it to stick.
+
+Deploy with `--archive=tgz`: without it the CLI uploads several thousand
+files one by one and can stall for an hour on `canvaskit/` and `assets/`.
 
 Until `flutterfire configure` has been run, `firebase_options.dart` throws
 on purpose and `main.dart` catches it, so a deployed build opens on the

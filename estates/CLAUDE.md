@@ -158,10 +158,19 @@ The audit `kind` whitelist in `firestore.rules` is a closed list
 transfer, reconciliation`). Steps 7, 8 and 11 add new audited actions and
 must each extend it; Steps 1, 3 and account configuration reuse `setting`.
 
-Web: `flutter build web --release` then `npx vercel deploy --prod build/web`,
-**from `estates/`** — the root `vercel.json`/`.vercelignore` belong to the
-landing page. `web/vercel.json` is copied into `build/web` by every build.
-See README → "Put it on the web".
+Web: **live at https://mysticledger-estates.vercel.app**. Deploy with
+`flutter build web --release` then, from `estates/`,
+`vercel deploy --prod --yes --archive=tgz --cwd build/web`. The root
+`vercel.json`/`.vercelignore` belong to the landing page; `web/vercel.json`
+and `web/.vercelignore` are copied into `build/web` by every build.
+
+Don't change these project settings: Root Directory **empty** (an upload of
+`build/web` has no `estates/` inside it) and Ignored Build Step **`exit 0`**
+(the project auto-deploys `main`, but Vercel cannot build Flutter, and with
+an empty root it would publish the *landing page* over Estates — so git
+deploys are cancelled and CLI deploys are the only way this ships).
+`--archive=tgz` matters: without it the upload stalls on the thousands of
+files in `canvaskit/` and `assets/`. See README → "Put it on the web".
 
 ## Next (needs Matty / the building)
 
