@@ -535,4 +535,7 @@ const Map<String, String> amharic = {
       'ገና ውሎች የሉም። አንድ በአንድ ይጨምሩ፣ ወይም ሙሉ የተከራዮች ዝርዝር ከሰንጠረዥ ይለጥፉ።',
   "Have it in a spreadsheet? Paste the tenant list and you'll see every row before anything is saved, with problems marked.":
       'በሰንጠረዥ ውስጥ አለዎት? የተከራዮችን ዝርዝር ይለጥፉ፤ ምንም ከመቀመጡ በፊት እያንዳንዱን ረድፍ ከችግሮቹ ምልክት ጋር ያያሉ።',
+
+  // ── Setup wizard preset ───────────────────────────────────────────────────
+  'USE "Mixed-use B + G + 10"': '"የተቀላቀለ አገልግሎት B + G + 10" ተጠቀም',
 };

@@ -112,4 +112,52 @@ void main() {
       expect(units.every((u) => u.sizeSqm == 0 && u.defaultRent == 0), isTrue);
     });
   });
+
+  group('the preset is one description of the building', () {
+    // The setup wizard builds its floor-group rows straight from
+    // mixedUseBGPlus10(), and Admin applies the same function. These guard the
+    // shape both of them depend on, so a change to one cannot silently give
+    // the two screens different buildings.
+    test('is exactly six floor groups', () {
+      final plans = mixedUseBGPlus10();
+      expect(plans, hasLength(6));
+      expect(
+        plans.map((p) => '${p.fromFloor}..${p.toFloor}:${p.unitsPerFloor}:${p.type.name}'),
+        [
+          '-1..-1:20:parking',
+          '0..0:3:office',
+          '1..1:1:office',
+          '2..8:4:apartment',
+          '9..9:1:penthouse',
+          '10..10:1:terrace',
+        ],
+      );
+    });
+
+    test('every group is valid on its own and together', () {
+      expect(validatePlans(mixedUseBGPlus10()), isNull);
+      for (final p in mixedUseBGPlus10()) {
+        expect(validatePlans([p]), isNull, reason: 'floor ${p.fromFloor}');
+      }
+    });
+
+    test('round-tripping the groups through the wizard gives the same units', () {
+      // What the wizard does: read each group's numbers back out as text and
+      // rebuild the plan from them.
+      final rebuilt = [
+        for (final p in mixedUseBGPlus10())
+          FloorPlan(
+            fromFloor: int.parse('${p.fromFloor}'),
+            toFloor: int.parse('${p.toFloor}'),
+            unitsPerFloor: int.parse('${p.unitsPerFloor}'),
+            type: p.type,
+          ),
+      ];
+      expect(
+        unitsFromPlans(rebuilt).map((u) => u.id),
+        unitsFromPlans(mixedUseBGPlus10()).map((u) => u.id),
+      );
+      expect(unitsFromPlans(rebuilt), hasLength(54));
+    });
+  });
 }

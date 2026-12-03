@@ -121,6 +121,14 @@ class _PlanRow {
       : from = TextEditingController(text: '$from'),
         to = TextEditingController(text: '$to'),
         units = TextEditingController(text: '$units');
+
+  /// Builds a row from one of the preset's groups, so the wizard and the
+  /// Admin preset cannot describe the same building differently.
+  _PlanRow.of(FloorPlan p)
+      : type = p.type,
+        from = TextEditingController(text: '${p.fromFloor}'),
+        to = TextEditingController(text: '${p.toFloor}'),
+        units = TextEditingController(text: '${p.unitsPerFloor}');
   final TextEditingController from, to, units;
   UnitType type;
 
@@ -158,6 +166,19 @@ class _SetupWizardState extends State<SetupWizard> {
   bool _vat = true;
   bool _busy = false;
   String? _error;
+
+  /// Replaces the floor groups with the building the design was drawn for.
+  void _applyPreset() {
+    final rows = [for (final p in mixedUseBGPlus10()) _PlanRow.of(p)];
+    setState(() {
+      for (final r in _rows) {
+        r.dispose();
+      }
+      _rows
+        ..clear()
+        ..addAll(rows);
+    });
+  }
 
   @override
   void dispose() {
@@ -240,9 +261,8 @@ class _SetupWizardState extends State<SetupWizard> {
           _planEditor(i),
           const SizedBox(height: 8),
         ],
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
+        Wrap(spacing: 8, children: [
+          TextButton(
             onPressed: () => setState(() {
               final last = _rows.last.plan;
               final next = (last?.toFloor ?? 0) + 1;
@@ -250,7 +270,14 @@ class _SetupWizardState extends State<SetupWizard> {
             }),
             child: const T('+ ADD FLOOR GROUP'),
           ),
-        ),
+          // Admin's preset button is refused once units exist, and the wizard
+          // creates them — so without this the only way to get the designed
+          // building is to type six groups by hand, basement included.
+          TextButton(
+            onPressed: _applyPreset,
+            child: Text(tr('USE "$mixedUsePresetName"')),
+          ),
+        ]),
         Text(
           valid ? '$total UNITS ACROSS ${plans.fold<int>(0, (s, p) => s + p.floorCount)} FLOORS' : (plans == null ? '' : validatePlans(plans)!.toUpperCase()),
           style: Grimoire.label(color: valid ? Grimoire.forest : Grimoire.oxblood),
