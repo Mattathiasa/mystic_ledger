@@ -27,7 +27,7 @@ data with the personal Mystic Ledger app (except a copied SMS parser).
 
 ```
 flutter analyze          # must be 0 errors; fix infos too
-flutter test             # 165+ tests, all must pass
+flutter test             # 179+ tests, all must pass
 cd rules_test && npm test   # after ANY change to firestore.rules (needs Java 21 + Node 22)
 ```
 
@@ -46,7 +46,10 @@ cd rules_test && npm test   # after ANY change to firestore.rules (needs Java 21
 - `data/` `EstatesRepository` interface; `FirestoreEstatesRepository`
   (every money write in ONE batch with its audit entry; `_commit` doesn't
   hang offline; `syncErrors` stream) and `DemoEstatesRepository` (sample
-  building, nothing saved). `building_setup.dart` = create building, join by
+  building, nothing saved — it **expands `mixedUseBGPlus10()`** rather than
+  describing the floors again, and its leases are arranged so the demo shows
+  withholding, each expiry window and real vacancy; keep it that way, there
+  are tests holding the seed to the preset). `building_setup.dart` = create building, join by
   invite.
 - `state/estates_state.dart` — the single place every on-screen number is
   derived; all write actions check role + closed months here too.
