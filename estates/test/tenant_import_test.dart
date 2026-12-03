@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mystic_ledger_estates/data/demo_repository.dart';
 import 'package:mystic_ledger_estates/domain/tenant_import.dart';
+import 'package:mystic_ledger_estates/domain/unit_plan.dart';
 import 'package:mystic_ledger_estates/models/money.dart';
 import 'package:mystic_ledger_estates/state/estates_state.dart';
 
@@ -130,6 +133,48 @@ void main() {
       expect(p.rows.first.end, isNotNull);
       expect(p.rows.last.tenantWithholds, isFalse);
       expect(p.rows.last.end, isNull);
+    });
+  });
+
+  group('the shipped tenant_list_template.csv', () {
+    // Hand-maintaining 54 unit ids in a CSV is exactly the kind of thing that
+    // silently drifts from the code. This reads the real file and holds it to
+    // the preset, so a change to the building's shape fails here instead of
+    // being discovered by whoever is importing the tenant list.
+    final file = File('tenant_list_template.csv');
+
+    test('exists and lists every unit of the preset, in order', () {
+      expect(file.existsSync(), isTrue, reason: 'estates/tenant_list_template.csv is missing');
+      final lines = file.readAsLinesSync().where((l) => l.trim().isNotEmpty).toList();
+      final header = splitCsvLine(lines.first);
+      expect(header.first, 'unit');
+
+      final idsInFile = [for (final l in lines.skip(1)) splitCsvLine(l).first];
+      final idsFromPreset = unitsFromPlans(mixedUseBGPlus10()).map((u) => u.id).toList();
+      expect(idsInFile, idsFromPreset);
+      expect(idsInFile, hasLength(54));
+    });
+
+    test('parses with no errors once rents are filled in', () {
+      final text = file.readAsStringSync();
+      // Blank rents are not importable on purpose — the building supplies
+      // them. Fill them to prove the rest of the row shape is sound.
+      final filled = text
+          .split('\n')
+          .map((l) => l.startsWith('unit,') || l.trim().isEmpty ? l : l.replaceFirst(',,,,1,', ',A Tenant,,25000,1,'))
+          .join('\n');
+      final parsed = parseTenantCsv(filled, today: DateTime(2026, 12, 1));
+      expect(parsed.errors, isEmpty);
+      expect(parsed.rows, hasLength(54));
+      expect(parsed.rows.every((r) => !r.tenantWithholds), isTrue);
+      expect(parsed.rows.first.unitLabel, 'P1');
+    });
+
+    test('an unfilled template reports every row rather than importing blanks', () {
+      final parsed = parseTenantCsv(file.readAsStringSync(), today: DateTime(2026, 12, 1));
+      expect(parsed.rows, isEmpty);
+      expect(parsed.errors, hasLength(54));
+      expect(parsed.errors.first, contains('tenant is empty'));
     });
   });
 }

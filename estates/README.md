@@ -197,14 +197,64 @@ ledger — nothing a visitor types is saved.
 
 ## Moving an existing building in
 
-1. Run the setup wizard (floors and units).
-2. On **Floors & Units → Import tenants**, paste the tenant table from
-   Excel or Google Sheets, with columns `unit, tenant, rent` plus optional
-   `phone, due_day, start, deposit, opening_balance`.
-   `opening_balance` is what the tenant already owed on the day you start.
-   It is owed in the app but is not counted as this month's rent or as
-   taxable income.
-3. On **Rent & Invoices**, issue the current month's invoices.
+Do it in this order. It is not arbitrary — the app refuses some steps until
+an earlier one is done, because the figures would otherwise be anchored to
+nothing.
+
+1. **Sign up.** The first account becomes the building's first owner.
+2. **Setup wizard** — name, city, then the floor groups. For the building the
+   design was drawn for, press **Use "Mixed-use B + G + 10"**: one basement
+   of 20 parking bays, 3 ground-floor offices, an office on 1, 4 apartments
+   each on 2–8, the penthouse on 9 and the roof terrace on 10. 34 units and
+   20 bays, named `P1`…`P20`, `G-01`…`G-03`, `1-01`, `2-01`…`8-04`, `9-PH`,
+   `10-T`.
+3. **Admin → Building & Company** — name, TIN, VAT registration number, legal
+   form, and the **start date**. Do this before anything else: an opening
+   balance needs a day to be true on, and the app will refuse to add a bank
+   account until it has one.
+4. **Admin → Tax Rates** — have the accountant confirm every rate and
+   threshold before a single figure is filed. They are the app's reading of
+   the law, not advice.
+5. **Admin → Bank Accounts** — each account and cash box, the **last 4 digits
+   only**, and what each held on the start date.
+6. **Members & Audit** — invite the other owners, the finance staff and the
+   accountant. They sign up with the code you send them.
+7. **Admin → Shareholders** — each owner's share. It will not save until they
+   add up to exactly 100%, and only owners can hold one.
+8. **Admin → Tenants & Leases**, or **+ Paste a tenant list** — the leases,
+   with end dates, who withholds tax at source, and what each tenant owed on
+   the start date. Every row is shown with its problems marked before
+   anything is saved.
+9. **Rent & Invoices** — issue the current month's invoices.
+
+Sealing the opening position (so the opening balances can only be corrected
+with a visible adjustment) is not built yet — see Roadmap.
+
+### The tenant list
+
+`tenant_list_template.csv` in this folder has a row per unit in the building
+above, so whoever fills it in supplies the values and not the structure.
+Columns, any order, case-insensitive:
+
+| column | required | notes |
+|---|---|---|
+| `unit` | yes | must match a unit id, e.g. `G-01`, `2-01`, `9-PH` |
+| `tenant` | yes | person or company |
+| `rent` | yes | monthly, **before** VAT |
+| `phone` | no | for reminders and receipts |
+| `due_day` | no | 1–31, defaults to 1 |
+| `start` | no | `YYYY-MM-DD` |
+| `end` | no | `YYYY-MM-DD`; drives the expiry alerts |
+| `deposit` | no | held, not income |
+| `opening_balance` | no | what they owed on the start date |
+| `withholds` | no | `yes`/`no` — does this tenant withhold tax at source |
+
+`opening_balance` is owed in the app but is not counted as this month's rent
+or as taxable income, and it is dated on the building's start date rather
+than the day you type it.
+
+Delete the rows for units that are empty — an unleased unit simply has no
+lease, and the floor map will show it as vacant.
 
 ## Roadmap
 
