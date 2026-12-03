@@ -1,0 +1,9 @@
+# This file is copied into build/web by `flutter build web`, so it is the
+# deploy root's ignore list.
+#
+# `vercel link` drops a .env.local holding a live VERCEL_OIDC_TOKEN into the
+# directory it links. build/web is published as static files, so anything left
+# here is fetchable by anyone — never let an env file or the project link go up.
+.env
+.env.*
+.vercel
