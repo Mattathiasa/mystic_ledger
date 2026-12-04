@@ -4,6 +4,21 @@ import '../models/invoice.dart';
 import '../models/money.dart';
 import '../models/payment.dart';
 
+/// Tax a company tenant withholds at source, on the rent **before VAT**.
+///
+/// VAT is not part of the base: the tenant withholds against the rent the
+/// building earned, not against tax it is only collecting. For 120,000 rent
+/// plus 18,000 VAT at 3%, that is 3,600 — not 4,140.
+Santim withholdingOn(Santim rentBeforeVat, BasisPoints rate) =>
+    rentBeforeVat <= 0 ? 0 : Money.percentOf(rentBeforeVat, rate);
+
+/// What a tenant hands over in cash when they withhold: the invoice total
+/// less the withheld tax.
+Santim cashDueWithWithholding(Santim invoiceTotal, Santim withheld) {
+  final cash = invoiceTotal - withheld;
+  return cash < 0 ? 0 : cash;
+}
+
 /// invoiceId → net amount paid (reversals subtract).
 Map<String, Santim> paidByInvoice(Iterable<Payment> payments) {
   final out = <String, Santim>{};

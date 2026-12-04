@@ -538,4 +538,19 @@ const Map<String, String> amharic = {
 
   // ── Setup wizard preset ───────────────────────────────────────────────────
   'USE "Mixed-use B + G + 10"': '"የተቀላቀለ አገልግሎት B + G + 10" ተጠቀም',
+
+  // ── Withholding on a payment ──────────────────────────────────────────────
+  'Tenant withheld': 'ተከራዩ ቀንሷል',
+  'for tax': 'ለግብር',
+  'WITHHELD (ETB)': 'የተቀነሰ (ብር)',
+  'WITHHOLDING RECEIPT NO.': 'የቅናሽ ደረሰኝ ቁጥር',
+  'cash': 'ጥሬ ገንዘብ',
+  'withheld': 'የተቀነሰ',
+  'invoice settled': 'የክፍያ ጥያቄው ተከፍሏል',
+  'of': 'ከ',
+  'owed': 'ዕዳ',
+  'more than the': 'ከሚፈለገው በላይ',
+  'Withheld tax cannot be negative.': 'የተቀነሰ ግብር አሉታዊ መሆን አይችልም።',
+  'There is a receipt number but no withheld amount.':
+      'የደረሰኝ ቁጥር አለ ግን የተቀነሰ መጠን የለም።',
 };

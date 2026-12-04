@@ -252,6 +252,18 @@ class EstatesState extends ChangeNotifier {
   /// Unpaid invoices for one unit, oldest first.
   List<InvoiceView> owingFor(String unitId) => owing.where((v) => v.invoice.unitId == unitId).toList();
 
+  /// What this tenant would withhold on the invoices currently owed: the
+  /// building's rate applied to the rent, never to the VAT.
+  ///
+  /// Zero when the lease is not marked as withholding, so the sheet can show
+  /// the field only where it applies.
+  Santim suggestedWithholding(String unitId) {
+    final lease = activeLeaseFor(unitId);
+    if (lease == null || !lease.tenantWithholds) return 0;
+    final rent = owingFor(unitId).fold<int>(0, (sum, v) => sum + v.invoice.rent);
+    return withholdingOn(rent, rules.withholdingRate);
+  }
+
   /// Records money received for [unitId], applied oldest invoice first.
   Future<void> recordPayment({
     required String unitId,
@@ -260,13 +272,36 @@ class EstatesState extends ChangeNotifier {
     required String reference,
     required DateTime receivedOn,
     required String accountId,
+    Santim withheldSantim = 0,
+    String withholdingReceiptNo = '',
   }) {
     _require(role.canWrite);
     _requireOpen(receivedOn, 'a payment');
     _requireAccount(accountId);
     final open = owingFor(unitId);
     if (open.isEmpty) throw ArgumentError('This unit owes nothing');
-    final allocations = allocateOldestFirst(open, amount);
+
+    final receipt = withholdingReceiptNo.trim();
+    if (withheldSantim < 0) throw ArgumentError('Withheld tax cannot be negative.');
+    if (withheldSantim > 0) {
+      // Only a tenant marked as withholding may withhold — otherwise a typo
+      // quietly writes off part of the rent as a tax credit nobody can claim.
+      final lease = activeLeaseFor(unitId);
+      if (lease == null || !lease.tenantWithholds) {
+        throw ArgumentError('This tenant is not marked as withholding tax. '
+            'Change the lease first if that is wrong.');
+      }
+      if (receipt.isEmpty) {
+        throw ArgumentError('Enter the withholding receipt number — without it the '
+            'credit cannot be claimed.');
+      }
+    } else if (receipt.isNotEmpty) {
+      throw ArgumentError('There is a receipt number but no withheld amount.');
+    }
+
+    // Cash and withheld tax together are what comes off the debt.
+    final settled = amount + withheldSantim;
+    final allocations = allocateOldestFirst(open, settled);
     final byId = {for (final v in open) v.invoice.id: v.invoice};
     final covered = [
       for (final id in allocations.keys)
@@ -281,6 +316,8 @@ class EstatesState extends ChangeNotifier {
         accountId: accountId,
         allocations: allocations,
         amount: amount,
+        withheldSantim: withheldSantim,
+        withholdingReceiptNo: receipt,
         method: method,
         reference: ref,
         receivedOn: receivedOn,
@@ -289,7 +326,8 @@ class EstatesState extends ChangeNotifier {
         recordedAt: today,
       ),
       summary: 'recorded payment ${Money.signed(amount)} from ${first.unitLabel} (${first.tenantName}) '
-          'for $covered${ref.isEmpty ? '' : ', ref $ref'} into ${accountName(accountId)}',
+          'for $covered${ref.isEmpty ? '' : ', ref $ref'} into ${accountName(accountId)}'
+          '${withheldSantim == 0 ? '' : ', ${Money.format(withheldSantim)} withheld by the tenant (receipt $receipt)'}',
     );
   }
 

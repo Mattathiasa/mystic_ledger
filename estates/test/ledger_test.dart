@@ -218,4 +218,96 @@ void main() {
       expect(() => allocateOldestFirst(views, Money.birr(200000)), throwsArgumentError);
     });
   });
+
+  group('withholding', () {
+    // The design's worked example, as its own invoice: an office at 120,000
+    // rent with 15% VAT, so 138,000 total.
+    final whtInvoice = Invoice(
+      id: 'WHT_202612',
+      number: 'INV-202612-G-02',
+      leaseId: 'LG-02',
+      unitId: 'G-02',
+      unitLabel: 'G-02',
+      tenantName: 'A Company',
+      year: 2026,
+      month: 12,
+      rent: Money.birr(120000),
+      vat: Money.birr(18000),
+      dueDate: DateTime(2026, 12, 1),
+      issuedAt: DateTime(2026, 12, 1),
+    );
+
+    test('is a share of the rent, never of the VAT', () {
+      // The design's worked example: 120,000 rent + 18,000 VAT at 3%.
+      expect(withholdingOn(Money.birr(120000), 300), Money.birr(3600));
+      // Not 3% of the 138,000 total, which would be 4,140.
+      expect(withholdingOn(Money.birr(120000), 300), isNot(Money.birr(4140)));
+    });
+
+    test('rounds to the santim and handles nothing owed', () {
+      expect(withholdingOn(0, 300), 0);
+      expect(withholdingOn(-100, 300), 0);
+      expect(withholdingOn(Money.birr(1), 300), 3); // 3% of 1 birr = 3 santim
+      expect(withholdingOn(333, 300), 10); // 9.99 santim rounds to 10
+    });
+
+    test('a different rate follows TaxRules, not a hardcoded 3%', () {
+      expect(withholdingOn(Money.birr(100000), 200), Money.birr(2000));
+      expect(withholdingOn(Money.birr(100000), 0), 0);
+    });
+
+    test('cash due is the total less what was withheld', () {
+      expect(cashDueWithWithholding(Money.birr(138000), Money.birr(3600)), Money.birr(134400));
+      expect(cashDueWithWithholding(Money.birr(138000), 0), Money.birr(138000));
+      // Never negative, however odd the figures.
+      expect(cashDueWithWithholding(Money.birr(1000), Money.birr(5000)), 0);
+    });
+
+    test('cash plus withheld settles the invoice', () {
+      // The mockup's line: 134,400 cash + 3,600 withheld = settled.
+      final p = Payment(
+        id: 'p1',
+        unitId: '3-02',
+        accountId: 'current',
+        allocations: {'inv': Money.birr(138000)},
+        amount: Money.birr(134400),
+        withheldSantim: Money.birr(3600),
+        withholdingReceiptNo: 'WH-0412',
+        method: PaymentMethod.bank,
+        receivedOn: DateTime(2026, 12, 5),
+        recordedBy: 'fin',
+        recordedByName: 'Finance',
+        recordedAt: DateTime(2026, 12, 5),
+      );
+      expect(p.settled, Money.birr(138000));
+      expect(p.allocationsBalance, isTrue, reason: 'allocations credit cash + withheld');
+
+      // And the invoice reads as paid, even though less cash arrived.
+      final views = viewInvoices([whtInvoice], [
+        Payment(
+          id: 'p2',
+          unitId: 'G-02',
+          accountId: 'current',
+          allocations: {whtInvoice.id: whtInvoice.total},
+          amount: whtInvoice.total - Money.birr(3600),
+          withheldSantim: Money.birr(3600),
+          withholdingReceiptNo: 'WH-0412',
+          method: PaymentMethod.bank,
+          receivedOn: DateTime(2026, 12, 5),
+          recordedBy: 'fin',
+          recordedByName: 'Finance',
+          recordedAt: DateTime(2026, 12, 5),
+        ),
+      ], DateTime(2026, 12, 6));
+      expect(views.single.status, InvoiceStatus.paid);
+      expect(views.single.balance, 0);
+    });
+
+    test('a payment with no withholding is unchanged', () {
+      final p = _pay('p3', whtInvoice.id, Money.birr(50000));
+      expect(p.withheldSantim, 0);
+      expect(p.settled, p.amount);
+      expect(p.allocationsBalance, isTrue);
+    });
+  });
 }

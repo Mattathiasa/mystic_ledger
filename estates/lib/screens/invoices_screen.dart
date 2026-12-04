@@ -188,6 +188,9 @@ class RecordPaymentSheetState extends State<RecordPaymentSheet> {
   PaymentMethod method = PaymentMethod.bank;
   DateTime receivedOn = DateTime.now();
   String? _accountId;
+  final withheld = TextEditingController();
+  final receipt = TextEditingController();
+  bool _withholds = false;
   bool _saving = false;
   String? _error;
 
@@ -205,6 +208,8 @@ class RecordPaymentSheetState extends State<RecordPaymentSheet> {
   void dispose() {
     amount.dispose();
     reference.dispose();
+    withheld.dispose();
+    receipt.dispose();
     super.dispose();
   }
 
@@ -338,6 +343,49 @@ class RecordPaymentSheetState extends State<RecordPaymentSheet> {
               label: 'INTO WHICH ACCOUNT',
               onChanged: (v) => setState(() => _accountId = v),
             ),
+            if (selected != null && s.suggestedWithholding(selected) > 0) ...[
+              const SizedBox(height: 6),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _withholds,
+                onChanged: (v) => setState(() {
+                  _withholds = v;
+                  // Offer the figure rather than make them work it out, but
+                  // leave it editable: the tenant's receipt is what counts.
+                  if (v && withheld.text.trim().isEmpty) {
+                    withheld.text = Money.format(s.suggestedWithholding(selected));
+                  }
+                }),
+                title: Text(
+                  '${tr('Tenant withheld')} ${s.rules.withholdingRate / 100}% ${tr('for tax')}',
+                ),
+              ),
+              if (_withholds) ...[
+                Row(children: [
+                  Expanded(
+                    child: TextField(
+                      controller: withheld,
+                      keyboardType: TextInputType.number,
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(labelText: tr('WITHHELD (ETB)')),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: TextField(
+                      controller: receipt,
+                      decoration: InputDecoration(labelText: tr('WITHHOLDING RECEIPT NO.')),
+                    ),
+                  ),
+                ]),
+                _SettlementLine(
+                  cash: Money.parse(amount.text) ?? 0,
+                  withheld: Money.parse(withheld.text) ?? 0,
+                  owed: s.owingFor(selected).fold<int>(0, (t, v) => t + v.balance),
+                ),
+              ],
+            ],
             const SizedBox(height: 14),
             TextField(
               controller: reference,
@@ -428,6 +476,7 @@ class RecordPaymentSheetState extends State<RecordPaymentSheet> {
       setState(() => _error = 'There are no accounts yet. An owner adds them in Admin.');
       return;
     }
+    final wht = !_withholds ? 0 : (Money.parse(withheld.text) ?? 0);
     setState(() {
       _saving = true;
       _error = null;
@@ -440,6 +489,8 @@ class RecordPaymentSheetState extends State<RecordPaymentSheet> {
         reference: reference.text,
         receivedOn: receivedOn,
         accountId: account,
+        withheldSantim: wht,
+        withholdingReceiptNo: _withholds ? receipt.text : '',
       );
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
@@ -451,5 +502,35 @@ class RecordPaymentSheetState extends State<RecordPaymentSheet> {
         _error = e is ArgumentError ? '${e.message}' : '$e';
       });
     }
+  }
+}
+
+/// "134,400 cash + 3,600 withheld = invoice settled ✓" — the design's running
+/// check, so nobody has to add it up in their head before sealing.
+class _SettlementLine extends StatelessWidget {
+  const _SettlementLine({required this.cash, required this.withheld, required this.owed});
+
+  final Santim cash;
+  final Santim withheld;
+  final Santim owed;
+
+  @override
+  Widget build(BuildContext context) {
+    final settled = cash + withheld;
+    if (settled <= 0) return const SizedBox.shrink();
+    final full = settled >= owed;
+    final over = settled > owed;
+    final tone = over ? Grimoire.oxblood : (full ? Grimoire.forest : Grimoire.inkSoft);
+    final tail = over
+        ? '${tr('more than the')} ${Money.format(owed)} ${tr('owed')}'
+        : (full ? tr('invoice settled') : '${tr('of')} ${Money.format(owed)} ${tr('owed')}');
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Text(
+        '${Money.format(cash)} ${tr('cash')} + ${Money.format(withheld)} ${tr('withheld')}'
+        ' = ${Money.format(settled)} · $tail${full && !over ? ' ✓' : ''}',
+        style: Grimoire.figure(13, color: tone),
+      ),
+    );
   }
 }

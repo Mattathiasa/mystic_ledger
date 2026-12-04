@@ -330,6 +330,52 @@ const lease = (extra = {}) => ({
   deposit: 0, tenantWithholds: false, ...extra,
 });
 
+describe('withholding on a payment', () => {
+  const withPay = (uid, extra = {}) => payment(uid, {
+    amount: 4500000, withheldSantim: 500000, withholdingReceiptNo: 'WH-0412',
+    allocations: { L1_202612: 5000000 }, ...extra,
+  });
+
+  const commit = async (db, id, body) => {
+    const batch = writeBatch(db);
+    batch.set(doc(db, path('payments', id)), body);
+    batch.set(doc(db, path('audit', `payment_${id}`)), audit('fin', 'payment'));
+    return batch.commit();
+  };
+
+  it('accepts cash plus a withheld amount with its receipt number', async () => {
+    await assertSucceeds(commit(as('fin'), 'w1', withPay('fin')));
+  });
+
+  it('accepts a payment with nothing withheld', async () => {
+    await assertSucceeds(commit(as('fin'), 'w2', withPay('fin', {
+      amount: 5000000, withheldSantim: 0, withholdingReceiptNo: '',
+    })));
+  });
+
+  it('refuses a withheld amount with no receipt number', async () => {
+    await assertFails(commit(as('fin'), 'w3', withPay('fin', { withholdingReceiptNo: '' })));
+  });
+
+  it('refuses a receipt number when nothing was withheld', async () => {
+    await assertFails(commit(as('fin'), 'w4', withPay('fin', {
+      amount: 5000000, withheldSantim: 0, withholdingReceiptNo: 'WH-9',
+    })));
+  });
+
+  it('refuses a negative or non-numeric withheld amount', async () => {
+    await assertFails(commit(as('fin'), 'w5', withPay('fin', { withheldSantim: -500000 })));
+    await assertFails(commit(as('fin'), 'w6', withPay('fin', { withheldSantim: '500000' })));
+  });
+
+  it('is still write-once once recorded', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), path('payments', 'wx')), withPay('fin')));
+    await assertFails(updateDoc(doc(as('owner'), path('payments', 'wx')), { withheldSantim: 0 }));
+    await assertFails(deleteDoc(doc(as('owner'), path('payments', 'wx'))));
+  });
+});
+
 describe('leases', () => {
   it('finance saves a lease with an end date and a withholding flag', async () => {
     const db = as('fin');

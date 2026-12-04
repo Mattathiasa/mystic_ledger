@@ -180,6 +180,20 @@ service cloud.firestore {
         allow delete: if isOwner() && uid != request.auth.uid;
       }
 
+      // Withheld tax on a payment: see the payments rule below.
+      function withheld() {
+        return ('withheldSantim' in data()) && data().withheldSantim != null
+          ? data().withheldSantim : 0;
+      }
+      function receiptNo() {
+        return ('withholdingReceiptNo' in data()) && data().withholdingReceiptNo != null
+          ? data().withholdingReceiptNo : '';
+      }
+      function withholdingOk() {
+        return withheld() is int && withheld() >= 0 && withheld() <= 100000000000
+          && (withheld() == 0 ? receiptNo() == '' : isShortString(receiptNo()));
+      }
+
       // ── Accounts: the owners' configuration ──────────────────────────────
       //
       // Where the building's money sits. Created and edited by owners only:
@@ -312,6 +326,14 @@ service cloud.firestore {
           // Money has to land somewhere nameable, or no balance can ever be
           // checked against a statement.
           && accountExists(data().accountId)
+          // Tax the tenant withheld at source. It settles the invoice but
+          // never reaches the bank, so it is kept apart from `amount`. A
+          // receipt number is required whenever something was withheld,
+          // because without it the credit cannot be claimed — and refused
+          // when nothing was, so a stray number cannot imply a credit.
+          //
+          // Absent reads as zero, the same as `readInt` does in the model.
+          && withholdingOk()
           && data().receivedOn is timestamp
           && data().receivedOn > closedThrough()
           && data().recordedBy == request.auth.uid

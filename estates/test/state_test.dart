@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mystic_ledger_estates/data/demo_repository.dart';
+import 'package:mystic_ledger_estates/domain/ledger_math.dart';
 import 'package:mystic_ledger_estates/domain/unit_plan.dart';
 import 'package:mystic_ledger_estates/models/account.dart';
 import 'package:mystic_ledger_estates/models/building.dart';
@@ -511,6 +512,158 @@ void main() {
         (u) => u.type == UnitType.parking && s.activeLeaseFor(u.id) == null,
       );
       expect(freeBays, hasLength(12));
+    });
+  });
+
+  // ── Step 6: withholding on a payment ──────────────────────────────────────
+
+  group('recording a payment with withholding', () {
+    /// A unit whose lease is marked as withholding, with something owed.
+    Future<(EstatesState, String)> withholdingUnit() async {
+      final s = await load();
+      final v = s.owing.firstWhere(
+        (v) => s.activeLeaseFor(v.invoice.unitId)?.tenantWithholds == true,
+      );
+      return (s, v.invoice.unitId);
+    }
+
+    test('the suggestion is the rate on the rent, not on the VAT', () async {
+      final (s, unitId) = await withholdingUnit();
+      final rent = s.owingFor(unitId).fold<int>(0, (t, v) => t + v.invoice.rent);
+      final total = s.owingFor(unitId).fold<int>(0, (t, v) => t + v.balance);
+      expect(rent, lessThan(total), reason: 'this unit charges VAT');
+      expect(s.suggestedWithholding(unitId), withholdingOn(rent, s.rules.withholdingRate));
+    });
+
+    test('cash plus withheld settles the invoice, and only cash hits the account', () async {
+      final (s, unitId) = await withholdingUnit();
+      final owed = s.owingFor(unitId).fold<int>(0, (t, v) => t + v.balance);
+      final wht = s.suggestedWithholding(unitId);
+      final before = s.balanceFor('current');
+
+      await s.recordPayment(
+        unitId: unitId,
+        amount: owed - wht,
+        method: PaymentMethod.bank,
+        reference: 'FT1',
+        accountId: 'current',
+        receivedOn: today,
+        withheldSantim: wht,
+        withholdingReceiptNo: 'WH-0412',
+      );
+      await _settle();
+
+      // The debt is gone...
+      expect(s.owingFor(unitId), isEmpty);
+      // ...but only the cash reached the bank.
+      expect(s.balanceFor('current'), before + (owed - wht));
+      expect(s.audit.map((a) => a.summary), anyElement(contains('WH-0412')));
+    });
+
+    test('a tenant not marked as withholding cannot withhold', () async {
+      final s = await load();
+      final v = s.owing.firstWhere(
+        (v) => s.activeLeaseFor(v.invoice.unitId)?.tenantWithholds == false,
+      );
+      await expectLater(
+        () => s.recordPayment(
+          unitId: v.invoice.unitId,
+          amount: 1000,
+          method: PaymentMethod.cash,
+          reference: '',
+          accountId: 'current',
+          receivedOn: today,
+          withheldSantim: 500,
+          withholdingReceiptNo: 'WH-1',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('withholding without a receipt number is refused', () async {
+      final (s, unitId) = await withholdingUnit();
+      await expectLater(
+        () => s.recordPayment(
+          unitId: unitId,
+          amount: 1000,
+          method: PaymentMethod.bank,
+          reference: '',
+          accountId: 'current',
+          receivedOn: today,
+          withheldSantim: 500,
+          withholdingReceiptNo: '   ',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('a receipt number with nothing withheld is refused', () async {
+      final (s, unitId) = await withholdingUnit();
+      await expectLater(
+        () => s.recordPayment(
+          unitId: unitId,
+          amount: 1000,
+          method: PaymentMethod.bank,
+          reference: '',
+          accountId: 'current',
+          receivedOn: today,
+          withholdingReceiptNo: 'WH-2',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('cash plus withheld cannot exceed what is owed', () async {
+      final (s, unitId) = await withholdingUnit();
+      final owed = s.owingFor(unitId).fold<int>(0, (t, v) => t + v.balance);
+      await expectLater(
+        () => s.recordPayment(
+          unitId: unitId,
+          amount: owed,
+          method: PaymentMethod.bank,
+          reference: '',
+          accountId: 'current',
+          receivedOn: today,
+          withheldSantim: 500,
+          withholdingReceiptNo: 'WH-3',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('a negative withheld amount is refused', () async {
+      final (s, unitId) = await withholdingUnit();
+      await expectLater(
+        () => s.recordPayment(
+          unitId: unitId,
+          amount: 1000,
+          method: PaymentMethod.bank,
+          reference: '',
+          accountId: 'current',
+          receivedOn: today,
+          withheldSantim: -100,
+          withholdingReceiptNo: 'WH-4',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('a resident pays with no withholding, exactly as before', () async {
+      final s = await load();
+      final v = s.owing.firstWhere(
+        (v) => s.activeLeaseFor(v.invoice.unitId)?.tenantWithholds == false,
+      );
+      expect(s.suggestedWithholding(v.invoice.unitId), 0);
+      await s.recordPayment(
+        unitId: v.invoice.unitId,
+        amount: v.balance,
+        method: PaymentMethod.cash,
+        reference: '',
+        accountId: 'cashbox',
+        receivedOn: today,
+      );
+      await _settle();
+      expect(s.invoiceViews.firstWhere((x) => x.invoice.id == v.invoice.id).balance, 0);
     });
   });
 }
