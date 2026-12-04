@@ -48,7 +48,8 @@ Santim accountBalance({
   }
   for (final e in expenses) {
     if (e.accountId == account.id && leftTheAccount(e) && inWindow(e.spentOn)) {
-      total -= e.amount;
+      // Only the cash: tax withheld from the supplier never left the account.
+      total -= e.cashPaid;
     }
   }
   for (final t in transfers) {
@@ -152,10 +153,11 @@ List<AccountMovement> accountMovements({
       describeExpense?.call(e) ?? e.title,
       [
         e.category.label,
+        if (e.withheldSantim > 0) '${Money.format(e.withheldSantim)} withheld for the tax office',
         if (e.status == ExpenseStatus.pending) 'awaiting approval',
       ].join(' · '),
       0,
-      e.amount,
+      e.cashPaid,
       'expenses/${e.id}',
     );
   }
@@ -248,7 +250,7 @@ Santim monthOut({
   var total = 0;
   for (final e in expenses) {
     if (e.accountId == account.id && leftTheAccount(e) && e.spentOn.year == year && e.spentOn.month == month) {
-      total += e.amount;
+      total += e.cashPaid;
     }
   }
   for (final p in payments) {

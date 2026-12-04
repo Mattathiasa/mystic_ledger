@@ -582,4 +582,14 @@ const Map<String, String> amharic = {
   'Approved': 'ጸድቋል',
   'Rejected': 'ውድቅ ተደርጓል',
   'This transfer has already been decided.': 'በዚህ ዝውውር ላይ አስቀድሞ ተወስኗል።',
+
+  // ── Supplier withholding ──────────────────────────────────────────────────
+  'Withhold': 'ቀንስ',
+  'for the tax office': 'ለታክስ ቢሮ',
+  'The supplier is paid': 'አቅራቢው የሚከፈለው',
+  'More would be withheld than the bill is for.': 'ከሂሳቡ መጠን በላይ ይቀነሳል።',
+  'Enter the withholding receipt number you gave the supplier.':
+      'ለአቅራቢው የሰጡትን የቅናሽ ደረሰኝ ቁጥር ያስገቡ።',
+  'Salaries are not supplier withholding — payroll has its own tax.':
+      'ደመወዝ የአቅራቢ ቅናሽ አይደለም — ደመወዝ የራሱ ግብር አለው።',
 };

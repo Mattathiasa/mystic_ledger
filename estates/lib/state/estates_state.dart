@@ -347,10 +347,26 @@ class EstatesState extends ChangeNotifier {
     required String accountId,
     required DateTime spentOn,
     int? floor,
+    Santim withheldSantim = 0,
+    String withholdingReceiptNo = '',
   }) {
     _require(role.canWrite);
     _requireOpen(spentOn, 'an expense');
     _requireAccount(accountId);
+    final receipt = withholdingReceiptNo.trim();
+    if (withheldSantim < 0) throw ArgumentError('Withheld tax cannot be negative.');
+    if (withheldSantim > amount) {
+      throw ArgumentError('More would be withheld than the bill is for.');
+    }
+    if (withheldSantim > 0 && receipt.isEmpty) {
+      throw ArgumentError('Enter the withholding receipt number you gave the supplier.');
+    }
+    if (withheldSantim == 0 && receipt.isNotEmpty) {
+      throw ArgumentError('There is a receipt number but no withheld amount.');
+    }
+    if (category.supply == SupplyKind.payroll && withheldSantim > 0) {
+      throw ArgumentError('Salaries are not supplier withholding — payroll has its own tax.');
+    }
     final b = building!;
     // Above the threshold a spend needs two different owners — so an owner
     // entering one no longer waves it through on their own. Their own
@@ -365,6 +381,8 @@ class EstatesState extends ChangeNotifier {
       category: category,
       amount: amount,
       inputVat: hasVatInvoice ? Money.vatInsideGross(amount, rules.vatRate) : 0,
+      withheldSantim: withheldSantim,
+      withholdingReceiptNo: receipt,
       floor: floor,
       accountId: accountId,
       spentOn: spentOn,
@@ -375,6 +393,12 @@ class EstatesState extends ChangeNotifier {
       createdAt: today,
     ));
   }
+
+  /// What should be withheld from a supplier bill of [amount] in [category],
+  /// at the building's own rates. Zero when it is under the threshold, or
+  /// when it is payroll.
+  Santim suggestedSupplierWithholding(Santim amount, ExpenseCategory category) =>
+      supplierWithholdingOn(amount: amount, supply: category.supply, rules: rules);
 
   /// How many more owners have to approve [e] before it counts.
   int approvalsStillNeeded(Expense e) {

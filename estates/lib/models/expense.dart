@@ -29,6 +29,28 @@ extension ExpenseCategoryLabel on ExpenseCategory {
       };
 }
 
+/// Whether a supplier sold the building goods or services — the two have
+/// different withholding thresholds. Salaries are neither: payroll has its
+/// own tax, not supplier withholding.
+enum SupplyKind { goods, services, payroll }
+
+extension ExpenseCategorySupply on ExpenseCategory {
+  SupplyKind get supply => switch (this) {
+        ExpenseCategory.salaries => SupplyKind.payroll,
+        ExpenseCategory.fuel => SupplyKind.goods,
+        // "Other" is taken as a service, which withholds at the lower
+        // threshold. It is the cautious reading, and the figure is editable
+        // when the accountant says a particular bill is goods.
+        ExpenseCategory.utilities ||
+        ExpenseCategory.repairs ||
+        ExpenseCategory.elevator ||
+        ExpenseCategory.cleaning ||
+        ExpenseCategory.insurance ||
+        ExpenseCategory.other =>
+          SupplyKind.services,
+      };
+}
+
 enum ExpenseStatus { pending, approved, rejected }
 
 class Expense {
@@ -56,6 +78,18 @@ class Expense {
   final String? decidedByName;
   final DateTime? decidedAt;
 
+  /// Tax withheld from the supplier and owed to the revenue office.
+  ///
+  /// [amount] is what the supplier invoiced; this much of it never leaves the
+  /// building's account — see [cashPaid]. The expense, and the VAT inside it,
+  /// are still the full amount.
+  final Santim withheldSantim;
+
+  /// The number on the withholding receipt given to the supplier. Required
+  /// whenever [withheldSantim] is more than zero: the supplier needs it to
+  /// claim the credit.
+  final String withholdingReceiptNo;
+
   /// Owners who have approved, keyed by uid so one person cannot count twice.
   ///
   /// A spend above the building's threshold stays `pending` until two
@@ -80,10 +114,15 @@ class Expense {
     this.decidedByName,
     this.decidedAt,
     this.approvals = const {},
+    this.withheldSantim = 0,
+    this.withholdingReceiptNo = '',
   });
 
   /// Cost to the building excluding recoverable VAT.
   Santim get netOfVat => amount - inputVat;
+
+  /// What actually left the account: the invoice less anything withheld.
+  Santim get cashPaid => amount - withheldSantim;
 
   bool get counts => status == ExpenseStatus.approved;
 
@@ -142,6 +181,8 @@ class Expense {
         createdByName: createdByName,
         createdAt: createdAt,
         approvals: approvals,
+        withheldSantim: withheldSantim,
+        withholdingReceiptNo: withholdingReceiptNo,
         decidedBy: decidedBy,
         decidedByName: decidedByName,
         decidedAt: decidedAt,
@@ -160,6 +201,8 @@ class Expense {
         'createdByName': createdByName,
         'createdAt': createdAt,
         'approvals': writeApprovals(approvals),
+        'withheldSantim': withheldSantim,
+        'withholdingReceiptNo': withholdingReceiptNo,
         'decidedBy': decidedBy,
         'decidedByName': decidedByName,
         'decidedAt': decidedAt,
@@ -179,6 +222,8 @@ class Expense {
         createdByName: readString(m['createdByName']),
         createdAt: readDate(m['createdAt']),
         approvals: readApprovals(m['approvals']),
+        withheldSantim: readInt(m['withheldSantim']),
+        withholdingReceiptNo: readString(m['withholdingReceiptNo']),
         decidedBy: m['decidedBy'] as String?,
         decidedByName: m['decidedByName'] as String?,
         decidedAt: readDateOrNull(m['decidedAt']),

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mystic_ledger_estates/domain/tax_rules.dart';
 import 'package:mystic_ledger_estates/models/building.dart';
+import 'package:mystic_ledger_estates/models/expense.dart';
 import 'package:mystic_ledger_estates/models/money.dart';
 
 Building _building(OwnershipType t, [List<CoOwner> owners = const []]) => Building(
@@ -220,6 +221,64 @@ void main() {
       expect(base.copyWith(leaseAlertDays: 0).problem, contains('Lease alerts'));
       expect(base.copyWith(leaseAlertDays: 366).problem, contains('Lease alerts'));
       expect(base.copyWith(leaseAlertDays: 90).problem, isNull);
+    });
+  });
+
+  group('supplier withholding', () {
+    const rules = TaxRules.ethiopia2025;
+
+    Santim wht(Santim amount, SupplyKind supply) =>
+        supplierWithholdingOn(amount: amount, supply: supply, rules: rules);
+
+    test('goods withhold only above 20,000, services above 10,000', () {
+      // Exactly at the threshold is not "over" it.
+      expect(wht(Money.birr(20000), SupplyKind.goods), 0);
+      expect(wht(Money.birr(20001), SupplyKind.goods), Money.birr(600.03));
+      expect(wht(Money.birr(10000), SupplyKind.services), 0);
+      expect(wht(Money.birr(10001), SupplyKind.services), Money.birr(300.03));
+    });
+
+    test('the same bill withholds as a service but not as goods', () {
+      // 15,000 is over the services threshold and under the goods one — the
+      // single most likely thing to get wrong.
+      expect(wht(Money.birr(15000), SupplyKind.services), Money.birr(450));
+      expect(wht(Money.birr(15000), SupplyKind.goods), 0);
+    });
+
+    test('the design worked example: 42,000 of elevator service', () {
+      // Accounts.dc.html shows 42,000 with 1,260 withheld and 40,740 paid.
+      expect(wht(Money.birr(42000), SupplyKind.services), Money.birr(1260));
+    });
+
+    test('salaries are never supplier withholding', () {
+      expect(wht(Money.birr(500000), SupplyKind.payroll), 0);
+    });
+
+    test('nothing to withhold on nothing', () {
+      expect(wht(0, SupplyKind.services), 0);
+      expect(wht(-100, SupplyKind.services), 0);
+    });
+
+    test('follows the building rates, not a hardcoded 3%', () {
+      final custom = rules.copyWith(
+        withholdingRate: 500,
+        withholdingServicesOver: Money.birr(1000),
+      );
+      expect(
+        supplierWithholdingOn(amount: Money.birr(2000), supply: SupplyKind.services, rules: custom),
+        Money.birr(100),
+      );
+    });
+
+    test('every category is classified, and only salaries is payroll', () {
+      for (final c in ExpenseCategory.values) {
+        expect(c.supply, isNotNull, reason: c.name);
+      }
+      expect(ExpenseCategory.salaries.supply, SupplyKind.payroll);
+      expect(ExpenseCategory.fuel.supply, SupplyKind.goods);
+      // Everything else is treated as a service — the lower threshold.
+      expect(ExpenseCategory.elevator.supply, SupplyKind.services);
+      expect(ExpenseCategory.other.supply, SupplyKind.services);
     });
   });
 }

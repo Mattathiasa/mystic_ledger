@@ -247,6 +247,9 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
   final _title = TextEditingController();
   ExpenseCategory _category = ExpenseCategory.repairs;
   String? _accountId;
+  final _withheld = TextEditingController();
+  final _receipt = TextEditingController();
+  bool _withholds = false;
   bool _vatInvoice = false;
   int? _floor;
   bool _saving = false;
@@ -256,6 +259,8 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
   void dispose() {
     _amount.dispose();
     _title.dispose();
+    _withheld.dispose();
+    _receipt.dispose();
     super.dispose();
   }
 
@@ -264,7 +269,10 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
     final s = context.watch<EstatesState>();
     final amount = Money.parse(_amount.text);
     final threshold = s.building?.approvalThreshold ?? 0;
-    final needsApproval = amount != null && s.role != MemberRole.owner && amount >= threshold;
+    // Any spend over the threshold now needs two owners, including one an
+    // owner enters themselves.
+    final needsApproval = amount != null && amount >= threshold;
+    final suggested = amount == null ? 0 : s.suggestedSupplierWithholding(amount, _category);
 
     return Padding(
       padding: EdgeInsets.fromLTRB(24, 20, 24, 24 + MediaQuery.viewInsetsOf(context).bottom),
@@ -321,6 +329,45 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                 ),
               ),
             ]),
+            // Supplier withholding. Only offered once the bill passes the
+            // threshold for what it is — goods and services differ.
+            if (suggested > 0) ...[
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _withholds,
+                onChanged: (v) => setState(() {
+                  _withholds = v;
+                  if (v && _withheld.text.trim().isEmpty) {
+                    _withheld.text = Money.format(suggested);
+                  }
+                }),
+                title: Text('${tr('Withhold')} ${s.rules.withholdingRate / 100}% '
+                    '${tr('for the tax office')}'),
+                subtitle: Text(
+                  '${tr('The supplier is paid')} '
+                  '${Money.format((Money.parse(_amount.text) ?? 0) - (Money.parse(_withheld.text) ?? 0))}',
+                ),
+              ),
+              if (_withholds)
+                Row(children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _withheld,
+                      keyboardType: TextInputType.number,
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(labelText: tr('WITHHELD (ETB)')),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: TextField(
+                      controller: _receipt,
+                      decoration: InputDecoration(labelText: tr('WITHHOLDING RECEIPT NO.')),
+                    ),
+                  ),
+                ]),
+            ],
             const SizedBox(height: 6),
             CheckboxListTile(
               value: _vatInvoice,
@@ -378,6 +425,8 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
         amount: amount,
         hasVatInvoice: _vatInvoice,
         accountId: _accountId ?? s.accounts.firstOrNull?.id ?? '',
+        withheldSantim: _withholds ? (Money.parse(_withheld.text) ?? 0) : 0,
+        withholdingReceiptNo: _withholds ? _receipt.text : '',
         spentOn: DateTime.now(),
         floor: _floor,
       );

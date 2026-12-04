@@ -1,4 +1,5 @@
 import '../models/building.dart';
+import '../models/expense.dart';
 import '../models/firestore_codec.dart';
 import '../models/money.dart';
 import 'ethiopian_calendar.dart';
@@ -251,6 +252,33 @@ class TaxRules {
   /// calendar, computed exactly (it is 8 July in recent years). The
   /// month/day fields above are kept for display and older callers.
   DateTime fiscalYearStart(DateTime day) => ethiopianFiscalYearStart(day);
+}
+
+/// Tax to withhold from a supplier's bill, or zero when none applies.
+///
+/// Withholding starts once a bill passes its threshold: a higher one for
+/// goods than for services, both set in [TaxRules]. Salaries are excluded —
+/// payroll has employment income tax instead, which is a different thing
+/// entirely.
+///
+/// IMPORTANT: the law sets the threshold **per contract**, and the ledger
+/// only knows about individual bills. A single contract split across several
+/// invoices, each under the threshold, will not be caught here — the
+/// accountant has to spot that. This computes the common case and leaves the
+/// figure editable.
+Santim supplierWithholdingOn({
+  required Santim amount,
+  required SupplyKind supply,
+  required TaxRules rules,
+}) {
+  if (amount <= 0) return 0;
+  final over = switch (supply) {
+    SupplyKind.payroll => null,
+    SupplyKind.goods => rules.withholdingGoodsOver,
+    SupplyKind.services => rules.withholdingServicesOver,
+  };
+  if (over == null || amount <= over) return 0;
+  return Money.percentOf(amount, rules.withholdingRate);
 }
 
 class OwnerTax {

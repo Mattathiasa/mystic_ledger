@@ -438,6 +438,12 @@ service cloud.firestore {
           && data().inputVat is int && data().inputVat >= 0 && data().inputVat < data().amount
           && isShortString(data().title)
           && accountExists(data().accountId)
+          // Tax withheld from the supplier: part of the bill that never
+          // leaves the account, and owed to the revenue office instead. A
+          // receipt number is required when there is one, and refused when
+          // there is not, so a stray number cannot imply a credit.
+          && withholdingOk()
+          && withheld() <= data().amount
           && data().spentOn is timestamp
           && data().spentOn > closedThrough()
           && data().createdBy == request.auth.uid

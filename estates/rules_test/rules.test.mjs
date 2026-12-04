@@ -321,6 +321,32 @@ describe('expenses and approvals', () => {
   });
 });
 
+describe('withholding from a supplier', () => {
+  // 20,000 birr: over the 10,000 services withholding threshold, but under
+  // the 30,000 two-owner approval threshold, so these test withholding alone.
+  const send = (id, extra) => {
+    const db = as('fin');
+    const b = writeBatch(db);
+    b.set(doc(db, path('expenses', id)), expense('fin', 2000000, 'approved', extra));
+    b.set(doc(db, path('audit', `expense_${id}`)), audit('fin', 'expense'));
+    return b.commit();
+  };
+
+  it('accepts a withheld amount with its receipt number', async () => {
+    await assertSucceeds(send('sw1', { withheldSantim: 60000, withholdingReceiptNo: 'WH-S-001' }));
+  });
+
+  it('refuses a withheld amount with no receipt, and a receipt with none withheld', async () => {
+    await assertFails(send('sw2', { withheldSantim: 60000, withholdingReceiptNo: '' }));
+    await assertFails(send('sw3', { withheldSantim: 0, withholdingReceiptNo: 'WH-S-002' }));
+  });
+
+  it('refuses withholding more than the bill is for', async () => {
+    await assertFails(send('sw4', { withheldSantim: 2500000, withholdingReceiptNo: 'WH-S-003' }));
+    await assertFails(send('sw5', { withheldSantim: -1, withholdingReceiptNo: 'WH-S-004' }));
+  });
+});
+
 describe('invoices', () => {
   const issue = (id, data, auditId = 'issue_1') => {
     const db = as('fin');

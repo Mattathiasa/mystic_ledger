@@ -802,4 +802,119 @@ void main() {
       expect(s.pendingTransfers, hasLength(1));
     });
   });
+
+  // ── Step 7: supplier withholding on expenses ──────────────────────────────
+
+  group('withholding from a supplier', () {
+    test('the expense is the full bill; only the cash leaves the account', () async {
+      final s = await load();
+      final before = s.balanceFor('current');
+      // 42,000 of elevator service: 1,260 withheld, 40,740 paid.
+      final bill = Money.birr(42000);
+      final wht = s.suggestedSupplierWithholding(bill, ExpenseCategory.elevator);
+      expect(wht, Money.birr(1260));
+
+      await s.addExpense(
+        title: 'Elevator service · Q4',
+        category: ExpenseCategory.elevator,
+        amount: bill,
+        hasVatInvoice: false,
+        accountId: 'current',
+        spentOn: today,
+        withheldSantim: wht,
+        withholdingReceiptNo: 'WH-S-001',
+      );
+      await _settle();
+
+      final e = s.expenses.firstWhere((x) => x.title == 'Elevator service · Q4');
+      expect(e.amount, bill, reason: 'the expense is the whole bill');
+      expect(e.cashPaid, Money.birr(40740));
+      expect(s.balanceFor('current'), before - Money.birr(40740));
+    });
+
+    test('nothing is suggested below the threshold', () async {
+      final s = await load();
+      // 8,000 of cleaning is under the 10,000 services threshold.
+      expect(s.suggestedSupplierWithholding(Money.birr(8000), ExpenseCategory.cleaning), 0);
+      // And salaries never withhold this way.
+      expect(s.suggestedSupplierWithholding(Money.birr(500000), ExpenseCategory.salaries), 0);
+    });
+
+    test('withholding needs a receipt number, and the number needs an amount', () async {
+      final s = await load();
+      Future<void> add({Santim withheld = 0, String receipt = ''}) => s.addExpense(
+            title: 'Repairs',
+            category: ExpenseCategory.repairs,
+            amount: Money.birr(42000),
+            hasVatInvoice: false,
+            accountId: 'current',
+            spentOn: today,
+            withheldSantim: withheld,
+            withholdingReceiptNo: receipt,
+          );
+      await expectLater(() => add(withheld: Money.birr(1260)), throwsArgumentError);
+      await expectLater(() => add(receipt: 'WH-1'), throwsArgumentError);
+    });
+
+    test('refuses a negative amount, more than the bill, and payroll', () async {
+      final s = await load();
+      await expectLater(
+        () => s.addExpense(
+          title: 'Repairs',
+          category: ExpenseCategory.repairs,
+          amount: Money.birr(42000),
+          hasVatInvoice: false,
+          accountId: 'current',
+          spentOn: today,
+          withheldSantim: -1,
+          withholdingReceiptNo: 'WH-1',
+        ),
+        throwsArgumentError,
+      );
+      await expectLater(
+        () => s.addExpense(
+          title: 'Repairs',
+          category: ExpenseCategory.repairs,
+          amount: Money.birr(42000),
+          hasVatInvoice: false,
+          accountId: 'current',
+          spentOn: today,
+          withheldSantim: Money.birr(50000),
+          withholdingReceiptNo: 'WH-1',
+        ),
+        throwsArgumentError,
+      );
+      await expectLater(
+        () => s.addExpense(
+          title: 'December salaries',
+          category: ExpenseCategory.salaries,
+          amount: Money.birr(120000),
+          hasVatInvoice: false,
+          accountId: 'current',
+          spentOn: today,
+          withheldSantim: Money.birr(3600),
+          withholdingReceiptNo: 'WH-1',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('the movements row says what was withheld', () async {
+      final s = await load();
+      await s.addExpense(
+        title: 'Elevator service · Q4',
+        category: ExpenseCategory.elevator,
+        amount: Money.birr(42000),
+        hasVatInvoice: false,
+        accountId: 'current',
+        spentOn: today,
+        withheldSantim: Money.birr(1260),
+        withholdingReceiptNo: 'WH-S-001',
+      );
+      await _settle();
+      final row = s.movementsFor('current').firstWhere((m) => m.what.contains('Elevator service · Q4'));
+      expect(row.outAmount, Money.birr(40740), reason: 'the cash, not the bill');
+      expect(row.note, contains('withheld for the tax office'));
+    });
+  });
 }
