@@ -7,6 +7,7 @@ import '../domain/reports.dart';
 import '../l10n/l10n.dart';
 import '../models/account.dart';
 import '../models/money.dart';
+import '../models/transfer.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/account_picker.dart';
@@ -84,6 +85,12 @@ class _AccountsScreenState extends State<AccountsScreen> {
             Text(tr('in all accounts'), style: Grimoire.label(size: 10)),
           ]),
           const SizedBox(height: 26),
+          // A pending transfer moves nothing, so without this it would be
+          // invisible: not in any balance and not in the movements table.
+          if (s.pendingTransfers.isNotEmpty) ...[
+            _PendingTransfers(state: s),
+            const SizedBox(height: 26),
+          ],
           _Movements(
             state: s,
             showing: showing,
@@ -618,3 +625,102 @@ Widget _title(String text) => Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Text(tr(text), style: Grimoire.display(22)),
     );
+
+/// Transfers waiting on owners. They have moved nothing yet, so they appear
+/// here rather than in a balance or the movements table.
+class _PendingTransfers extends StatelessWidget {
+  const _PendingTransfers({required this.state});
+
+  final EstatesState state;
+
+  Future<void> _decide(BuildContext context, Transfer t, bool approve) async {
+    try {
+      await state.decideTransfer(t, approve: approve);
+      if (context.mounted) {
+        showResult(context, approve ? 'Approved' : 'Rejected');
+      }
+    } catch (e) {
+      if (context.mounted) showResult(context, e is ArgumentError ? '${e.message}' : '$e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pending = state.pendingTransfers;
+    return Slip(
+      color: Grimoire.goldWash,
+      padding: const EdgeInsets.all(22),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(
+          '${pending.length} ${tr(pending.length == 1 ? 'move waiting on owners' : 'moves waiting on owners')}',
+          style: Grimoire.label(size: 10, color: Grimoire.onGoldWash),
+        ),
+        const SizedBox(height: 4),
+        const T('Nothing has moved yet. Two different owners have to agree.'),
+        const SizedBox(height: 12),
+        for (final t in pending) ...[
+          _PendingTransferRow(
+            transfer: t,
+            state: state,
+            onDecide: (approve) => _decide(context, t, approve),
+          ),
+          const SizedBox(height: 6),
+        ],
+      ]),
+    );
+  }
+}
+
+class _PendingTransferRow extends StatelessWidget {
+  const _PendingTransferRow({
+    required this.transfer,
+    required this.state,
+    required this.onDecide,
+  });
+
+  final Transfer transfer;
+  final EstatesState state;
+  final ValueChanged<bool> onDecide;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = transfer;
+    final short = state.approvalsStillNeededForTransfer(t);
+    final mine = state.hasApprovedTransfer(t);
+    return LedgerRow(
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+              '${state.accountName(t.fromAccountId)} → ${state.accountName(t.toAccountId)}',
+              style: Grimoire.figure(13),
+            ),
+            Text(
+              [
+                t.reason,
+                if (t.approvals.isNotEmpty)
+                  '${tr('approved by')} ${t.approvals.values.map((a) => a.name).join(', ')}',
+                if (short > 0) '${tr('needs')} $short ${tr('more')}',
+              ].join(' · '),
+              style: Grimoire.label(size: 9),
+            ),
+          ]),
+        ),
+        Text(Money.format(t.amount), style: Grimoire.figure(15)),
+        if (state.role.canApprove) ...[
+          const SizedBox(width: 10),
+          if (!mine)
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: Grimoire.forest),
+              onPressed: () => onDecide(true),
+              child: const T('APPROVE'),
+            )
+          else
+            T('WAITING FOR ANOTHER OWNER', style: Grimoire.label(size: 9, color: Grimoire.onGoldWash)),
+          const SizedBox(width: 6),
+          TextButton(onPressed: () => onDecide(false), child: const T('REJECT')),
+        ],
+      ]),
+    );
+  }
+}

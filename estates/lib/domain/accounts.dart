@@ -52,7 +52,8 @@ Santim accountBalance({
     }
   }
   for (final t in transfers) {
-    if (!inWindow(t.movedOn)) continue;
+    // Only an approved transfer has moved anything — see `Transfer.counts`.
+    if (!t.counts || !inWindow(t.movedOn)) continue;
     if (t.toAccountId == account.id) total += t.amount;
     if (t.fromAccountId == account.id) total -= t.amount;
   }
@@ -159,7 +160,7 @@ List<AccountMovement> accountMovements({
     );
   }
 
-  for (final t in transfers.where((t) => after(t.movedOn))) {
+  for (final t in transfers.where((t) => t.counts && after(t.movedOn))) {
     final incoming = t.toAccountId == account.id;
     if (!incoming && t.fromAccountId != account.id) continue;
     add(
@@ -228,7 +229,9 @@ Santim monthIn({
     }
   }
   for (final t in transfers) {
-    if (t.toAccountId == account.id && t.movedOn.year == year && t.movedOn.month == month) total += t.amount;
+    if (t.counts && t.toAccountId == account.id && t.movedOn.year == year && t.movedOn.month == month) {
+      total += t.amount;
+    }
   }
   return total;
 }
@@ -255,7 +258,9 @@ Santim monthOut({
     }
   }
   for (final t in transfers) {
-    if (t.fromAccountId == account.id && t.movedOn.year == year && t.movedOn.month == month) total += t.amount;
+    if (t.counts && t.fromAccountId == account.id && t.movedOn.year == year && t.movedOn.month == month) {
+      total += t.amount;
+    }
   }
   return total;
 }

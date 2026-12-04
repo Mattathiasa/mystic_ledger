@@ -105,8 +105,12 @@ abstract class EstatesRepository {
   /// Creates or edits an account. Configuration, so owners only.
   Future<void> saveAccount(Account account, {required String summary});
 
-  /// Moves money between two of the building's accounts. Write-once.
+  /// Moves money between two of the building's accounts. The money fields are
+  /// write-once; only the decision changes afterwards.
   Future<void> recordTransfer(Transfer transfer, {required String summary});
+
+  /// Persists a transfer whose decision the state has worked out.
+  Future<void> decideTransfer(Transfer decided, {required String summary});
 
   /// Records that somebody checked an account against the real statement.
   /// Write-once, and it never moves money.

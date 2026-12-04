@@ -311,6 +311,23 @@ class FirestoreEstatesRepository implements EstatesRepository {
   }
 
   @override
+  Future<void> decideTransfer(Transfer decided, {required String summary}) async {
+    final batch = _db.batch()
+      ..update(_col('transfers').doc(decided.id), {
+        'status': decided.status.name,
+        'approvals': writeApprovals(decided.approvals),
+        'decidedBy': decided.decidedBy,
+        'decidedByName': decided.decidedByName,
+        'decidedAt': decided.decidedAt == null ? null : FieldValue.serverTimestamp(),
+      })
+      // One line per decision, per owner — a fixed id would let only the
+      // first approver through.
+      ..set(_col('audit').doc('transferdecision_${decided.id}_$currentUid'),
+          _audit(AuditKind.approval, summary, 'transfers/${decided.id}'));
+    await _commit(batch);
+  }
+
+  @override
   Future<void> recordReconciliation(Reconciliation check, {required String summary}) async {
     final batch = _db.batch()
       ..set(_col('reconciliations').doc(check.id), {

@@ -282,9 +282,43 @@ service cloud.firestore {
           && data().movedOn > closedThrough()
           && data().recordedBy == request.auth.uid
           && data().recordedAt == request.time
+          && (
+            // Under the threshold it is done as it is recorded.
+            (data().status == 'approved' && !needsTwo() && newKeys().size() == 0)
+            // At or over it, pending — carrying the writer's own approval if
+            // they are an owner, and nobody else's.
+            || (data().status == 'pending' && needsTwo() && (
+                 newKeys().size() == 0
+                 || (newKeys().size() == 1 && request.auth.uid in newKeys() && isOwner())
+               ))
+          )
           && existsAfter(auditPath('transfer_' + id));
-        // Write-once, like payments: move the money back instead of editing.
-        allow update, delete: if false;
+        // The money is write-once: only the decision may change, and only
+        // while it is pending. A mistake in an approved transfer is corrected
+        // by moving the money back, not by editing the record.
+        allow update: if isOwner()
+          && resource.data.status == 'pending'
+          && resource.data.movedOn > closedThrough()
+          && existsAfter(auditPath('transferdecision_' + id + '_' + request.auth.uid))
+          && (
+            (
+              data().status == 'rejected'
+              && data().diff(resource.data).affectedKeys()
+                   .hasOnly(['status', 'decidedBy', 'decidedByName', 'decidedAt'])
+              && data().decidedBy == request.auth.uid
+              && data().decidedAt == request.time
+            )
+            || (
+              data().diff(resource.data).affectedKeys()
+                   .hasOnly(['approvals', 'status', 'decidedBy', 'decidedByName', 'decidedAt'])
+              && addsOwnApprovalOnly()
+              && statusMatchesApprovals(resource.data.amount >= threshold() ? 2 : 1)
+              && (data().status == 'approved'
+                  ? (data().decidedBy == request.auth.uid && data().decidedAt == request.time)
+                  : data().decidedBy == null)
+            )
+          );
+        allow delete: if false;
       }
 
       // ── Bank checks: "the statement said X on day D" ─────────────────────

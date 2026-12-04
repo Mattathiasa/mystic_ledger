@@ -885,6 +885,16 @@ class EstatesState extends ChangeNotifier {
     _requireOpen(movedOn, 'a transfer');
     _requireAccount(fromAccountId);
     _requireAccount(toAccountId);
+    final threshold = building?.approvalThreshold ?? 0;
+    final needsApproval = amount >= threshold;
+    if (needsApproval && approvalsRequired(amount, threshold) > ownerCount) {
+      throw ArgumentError('Moving ${Money.format(amount)} needs '
+          '${approvalsRequired(amount, threshold)} owners and the building has $ownerCount. '
+          'Invite another owner from Members & Audit.');
+    }
+    final mine = role == MemberRole.owner
+        ? {repo.currentUid: Approval(name: repo.currentName, at: today)}
+        : const <String, Approval>{};
     final t = Transfer(
       id: repo.newId(),
       fromAccountId: fromAccountId,
@@ -894,6 +904,8 @@ class EstatesState extends ChangeNotifier {
       movedOn: movedOn,
       recordedBy: repo.currentUid,
       recordedByName: repo.currentName,
+      status: needsApproval ? TransferStatus.pending : TransferStatus.approved,
+      approvals: needsApproval ? mine : const {},
       recordedAt: today,
     );
     final problem = t.problem;
@@ -901,7 +913,8 @@ class EstatesState extends ChangeNotifier {
     return repo.recordTransfer(
       t,
       summary: 'moved ${Money.format(amount)} from ${accountName(fromAccountId)} '
-          'to ${accountName(toAccountId)} — "${t.reason}"',
+          'to ${accountName(toAccountId)} — "${t.reason}"'
+          '${needsApproval ? ', waiting for two owners' : ''}',
     );
   }
 
@@ -937,6 +950,51 @@ class EstatesState extends ChangeNotifier {
   }
 
   // ── Shareholders ────────────────────────────────────────────────────────
+
+  /// Transfers still waiting on owners, most recent first.
+  List<Transfer> get pendingTransfers =>
+      transfers.where((t) => t.status == TransferStatus.pending).toList();
+
+  int approvalsStillNeededForTransfer(Transfer t) {
+    if (t.status != TransferStatus.pending) return 0;
+    final need = approvalsRequired(t.amount, building?.approvalThreshold ?? 0);
+    final short = need - t.approvals.length;
+    return short < 0 ? 0 : short;
+  }
+
+  bool hasApprovedTransfer(Transfer t) => t.approvals.containsKey(repo.currentUid);
+
+  /// One owner's decision on a pending transfer. Same shape as
+  /// [decideExpense]: two owners to move it, one to stop it.
+  Future<void> decideTransfer(Transfer t, {required bool approve}) {
+    _require(role.canApprove);
+    _requireOpen(t.movedOn, 'a decision on this transfer');
+    if (t.status != TransferStatus.pending) {
+      throw StateError('This transfer has already been decided.');
+    }
+    final name = repo.currentName;
+    final where = '${Money.format(t.amount)} from ${accountName(t.fromAccountId)} '
+        'to ${accountName(t.toAccountId)}';
+    if (!approve) {
+      return repo.decideTransfer(
+        t.rejectedBy(uid: repo.currentUid, name: name, at: today),
+        summary: 'rejected moving $where — "${t.reason}"',
+      );
+    }
+    if (hasApprovedTransfer(t)) {
+      throw StateError('You have already approved this. It needs a different owner.');
+    }
+    final threshold = building?.approvalThreshold ?? 0;
+    final next = t.approvedBy(uid: repo.currentUid, name: name, at: today, threshold: threshold);
+    final need = approvalsRequired(t.amount, threshold);
+    return repo.decideTransfer(
+      next,
+      summary: next.status == TransferStatus.approved
+          ? 'approved moving $where — "${t.reason}"'
+          : 'approved moving $where — ${next.approvals.length} of $need owners, '
+              'waiting for another',
+    );
+  }
 
   /// Replaces the share list. Owners only, and refused unless the shares make
   /// exactly 100% — see [sharesProblem].

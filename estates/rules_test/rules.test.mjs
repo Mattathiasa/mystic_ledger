@@ -457,7 +457,15 @@ const account = (extra = {}) => ({
 });
 const transfer = (uid, extra = {}) => ({
   fromAccountId: 'current', toAccountId: 'savings', amount: 500000, reason: 'Tax reserve',
-  movedOn: ts(2026, 12, 5), recordedBy: uid, recordedByName: uid, recordedAt: serverTimestamp(), ...extra,
+  movedOn: ts(2026, 12, 5), recordedBy: uid, recordedByName: uid, recordedAt: serverTimestamp(),
+  // 5,000 birr is under the 30,000 threshold, so it is done as recorded.
+  status: 'approved', approvals: {}, decidedBy: null, decidedByName: null, decidedAt: null,
+  ...extra,
+});
+
+/// A transfer over the threshold, which must wait for two owners.
+const bigTransfer = (uid, extra = {}) => transfer(uid, {
+  amount: 5000000, status: 'pending', ...extra,
 });
 const check = (uid, extra = {}) => ({
   accountId: 'current', bankSays: 1000000, ledgerSaid: 1000000, checkedOn: ts(2026, 12, 5),
@@ -690,6 +698,74 @@ describe('transfers between accounts', () => {
       batch.set(doc(db, path('transfers', id)), transfer('fin', extra));
       batch.set(doc(db, path('audit', `transfer_${id}`)), audit('fin', 'transfer'));
       await assertFails(batch.commit());
+    }
+  });
+
+  it('a large transfer must be recorded as pending, not done', async () => {
+    const db = as('fin');
+    const send = (id, body) => {
+      const b = writeBatch(db);
+      b.set(doc(db, path('transfers', id)), body);
+      b.set(doc(db, path('audit', `transfer_${id}`)), audit('fin', 'transfer'));
+      return b.commit();
+    };
+    // Finance cannot wave a big move through by calling it approved.
+    await assertFails(send('tb1', bigTransfer('fin', { status: 'approved' })));
+    await assertSucceeds(send('tb2', bigTransfer('fin')));
+    // Nor carry an approval it has no right to.
+    await assertFails(send('tb3', bigTransfer('fin', {
+      approvals: { owner: { name: 'owner', at: serverTimestamp() } },
+    })));
+  });
+
+  it('a pending transfer takes two different owners', async () => {
+    const db = as('fin');
+    const b = writeBatch(db);
+    b.set(doc(db, path('transfers', 'tp')), bigTransfer('fin'));
+    b.set(doc(db, path('audit', 'transfer_tp')), audit('fin', 'transfer'));
+    await assertSucceeds(b.commit());
+
+    const decide = (uid, prior, done) => {
+      const d = as(uid);
+      const w = writeBatch(d);
+      w.update(doc(d, path('transfers', 'tp')), {
+        approvals: { ...prior, [uid]: { name: uid, at: serverTimestamp() } },
+        status: done ? 'approved' : 'pending',
+        decidedBy: done ? uid : null,
+        decidedByName: done ? uid : null,
+        decidedAt: done ? serverTimestamp() : null,
+      });
+      w.set(doc(d, path('audit', `transferdecision_tp_${uid}`)), audit(uid, 'approval'));
+      return w.commit();
+    };
+    const heldBy = (uid) => ({ [uid]: { name: uid, at: ts(2026, 12, 5) } });
+
+    await assertFails(decide('fin', {}, false));          // finance cannot approve
+    await assertFails(decide('owner', {}, true));          // one owner is not enough
+    await assertSucceeds(decide('owner', {}, false));
+    await assertFails(decide('owner', heldBy('owner'), true)); // not twice
+    await assertSucceeds(decide('owner2', heldBy('owner'), true));
+  });
+
+  it('the money on a transfer can never be edited', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), path('transfers', 'tm')), bigTransfer('fin')));
+    const db = as('owner');
+    for (const change of [
+      { amount: 1 },
+      { fromAccountId: 'savings' },
+      { toAccountId: 'current' },
+      { reason: 'something else' },
+      { movedOn: ts(2026, 12, 9) },
+    ]) {
+      const w = writeBatch(db);
+      w.update(doc(db, path('transfers', 'tm')), {
+        ...change,
+        approvals: { owner: { name: 'owner', at: serverTimestamp() } },
+        status: 'pending', decidedBy: null, decidedByName: null, decidedAt: null,
+      });
+      w.set(doc(db, path('audit', 'transferdecision_tm_owner')), audit('owner', 'approval'));
+      await assertFails(w.commit());
     }
   });
 

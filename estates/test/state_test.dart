@@ -3,6 +3,7 @@ import 'package:mystic_ledger_estates/data/demo_repository.dart';
 import 'package:mystic_ledger_estates/domain/ledger_math.dart';
 import 'package:mystic_ledger_estates/domain/unit_plan.dart';
 import 'package:mystic_ledger_estates/models/account.dart';
+import 'package:mystic_ledger_estates/models/transfer.dart';
 import 'package:mystic_ledger_estates/models/building.dart';
 import 'package:mystic_ledger_estates/models/expense.dart';
 import 'package:mystic_ledger_estates/models/money.dart';
@@ -356,6 +357,13 @@ void main() {
       movedOn: today,
     );
     await _settle();
+    // 500,000 is far over the approval threshold, so it waits for a second
+    // owner before anything moves — see the two-owner group below.
+    expect(s.balanceFor('current'), before.$1);
+    s.actAs('selam');
+    await s.decideTransfer(s.transfers.first, approve: true);
+    await _settle();
+
     expect(s.balanceFor('current'), before.$1 - Money.birr(500000));
     expect(s.balanceFor('savings'), before.$2 + Money.birr(500000));
     expect(s.audit.map((a) => a.summary), anyElement(contains('Tax reserve')));
@@ -680,6 +688,118 @@ void main() {
       );
       await _settle();
       expect(s.invoiceViews.firstWhere((x) => x.invoice.id == v.invoice.id).balance, 0);
+    });
+  });
+
+
+  // ── Step 7: two-owner approval on transfers ───────────────────────────────
+
+  group('moving money above the threshold', () {
+    Santim big(EstatesState s) => (s.building!.approvalThreshold) + Money.birr(1000);
+
+    test('a small move is done as it is recorded', () async {
+      final s = await load();
+      final before = s.balanceFor('savings');
+      await s.recordTransfer(
+        fromAccountId: 'current',
+        toAccountId: 'savings',
+        amount: Money.birr(1000),
+        reason: 'Petty top-up',
+        movedOn: today,
+      );
+      await _settle();
+      final t = s.transfers.first;
+      expect(t.status, TransferStatus.approved);
+      expect(s.balanceFor('savings'), before + Money.birr(1000));
+    });
+
+    test('a large move waits, and moves nothing until two owners agree', () async {
+      final s = await load();
+      final beforeFrom = s.balanceFor('current');
+      final beforeTo = s.balanceFor('savings');
+      await s.recordTransfer(
+        fromAccountId: 'current',
+        toAccountId: 'savings',
+        amount: big(s),
+        reason: 'Q2 tax advance',
+        movedOn: today,
+      );
+      await _settle();
+
+      final pending = s.transfers.first;
+      expect(pending.status, TransferStatus.pending);
+      // Recorded as owner 'yonas', so their approval is already in.
+      expect(pending.approvals.keys, ['yonas']);
+      expect(s.approvalsStillNeededForTransfer(pending), 1);
+      // Nothing has moved — this is the difference from an expense.
+      expect(s.balanceFor('current'), beforeFrom);
+      expect(s.balanceFor('savings'), beforeTo);
+
+      // The same owner cannot finish it.
+      await expectLater(() => s.decideTransfer(pending, approve: true), throwsStateError);
+
+      s.actAs('selam');
+      await s.decideTransfer(pending, approve: true);
+      await _settle();
+      final done = s.transfers.first;
+      expect(done.status, TransferStatus.approved);
+      expect(s.balanceFor('current'), beforeFrom - big(s));
+      expect(s.balanceFor('savings'), beforeTo + big(s));
+    });
+
+    test('a refused move never happens, and cannot be decided twice', () async {
+      final s = await load();
+      final before = s.balanceFor('current');
+      await s.recordTransfer(
+        fromAccountId: 'current',
+        toAccountId: 'savings',
+        amount: big(s),
+        reason: 'Not yet',
+        movedOn: today,
+      );
+      await _settle();
+
+      s.actAs('selam');
+      await s.decideTransfer(s.transfers.first, approve: false);
+      await _settle();
+      final no = s.transfers.first;
+      expect(no.status, TransferStatus.rejected);
+      expect(s.balanceFor('current'), before, reason: 'nothing moved');
+      // The first owner's approval stays on the record.
+      expect(no.approvals.keys, ['yonas']);
+      await expectLater(() => s.decideTransfer(no, approve: true), throwsStateError);
+    });
+
+    test('finance cannot decide a transfer', () async {
+      final s = await load();
+      await s.recordTransfer(
+        fromAccountId: 'current',
+        toAccountId: 'savings',
+        amount: big(s),
+        reason: 'Q2 tax advance',
+        movedOn: today,
+      );
+      await _settle();
+      s.actAs('meron');
+      await expectLater(
+        () => s.decideTransfer(s.transfers.first, approve: true),
+        throwsA(isA<StateError>()),
+      );
+    });
+
+    test('a pending transfer stays out of the movements list', () async {
+      final s = await load();
+      final rowsBefore = s.movementsFor('current').length;
+      await s.recordTransfer(
+        fromAccountId: 'current',
+        toAccountId: 'savings',
+        amount: big(s),
+        reason: 'Q2 tax advance',
+        movedOn: today,
+      );
+      await _settle();
+      expect(s.movementsFor('current'), hasLength(rowsBefore));
+      expect(s.pendingTransfers, hasLength(1));
     });
   });
 }

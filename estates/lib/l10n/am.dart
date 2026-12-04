@@ -571,4 +571,15 @@ const Map<String, String> amharic = {
   'You have already approved this. It needs a different owner.':
       'አስቀድመው አጽድቀዋል። ሌላ ባለቤት ይፈልጋል።',
   'This expense has already been decided.': 'በዚህ ወጪ ላይ አስቀድሞ ተወስኗል።',
+
+  // ── Transfers waiting on owners ───────────────────────────────────────────
+  'move waiting on owners': 'ዝውውር ባለቤቶችን በመጠበቅ ላይ',
+  'moves waiting on owners': 'ዝውውሮች ባለቤቶችን በመጠበቅ ላይ',
+  'Nothing has moved yet. Two different owners have to agree.':
+      'ገና ምንም አልተንቀሳቀሰም። ሁለት የተለያዩ ባለቤቶች መስማማት አለባቸው።',
+  'approved by': 'ያጸደቀው',
+  'needs': 'ይፈልጋል',
+  'Approved': 'ጸድቋል',
+  'Rejected': 'ውድቅ ተደርጓል',
+  'This transfer has already been decided.': 'በዚህ ዝውውር ላይ አስቀድሞ ተወስኗል።',
 };

@@ -237,6 +237,12 @@ class DemoEstatesRepository implements EstatesRepository {
   }
 
   @override
+  Future<void> decideTransfer(Transfer decided, {required String summary}) async {
+    _transfers.put([for (final t in _transfers.items) t.id == decided.id ? decided : t]);
+    _log(AuditKind.approval, summary, 'transfers/${decided.id}');
+  }
+
+  @override
   Future<void> recordReconciliation(Reconciliation check, {required String summary}) async {
     _checks.put([check, ..._checks.items]);
     _log(AuditKind.reconciliation, summary, 'reconciliations/${check.id}');
