@@ -27,7 +27,7 @@ data with the personal Mystic Ledger app (except a copied SMS parser).
 
 ```
 flutter analyze          # must be 0 errors; fix infos too
-flutter test             # 199+ tests, all must pass
+flutter test             # 227+ tests, all must pass
 cd rules_test && npm test   # after ANY change to firestore.rules (needs Java 21 + Node 22)
 ```
 
@@ -77,7 +77,7 @@ shapes. **Every name, amount and bank in them is sample data** — never seed
 it. The five shareholder names belong in tests only; in the app they are
 entered through Admin.
 
-Steps 1–6 of the 13-step build-out are done:
+Steps 1–7 of the 13-step build-out are done:
 
 1. **Building settings** — `tin`, `vatNumber`, `goLiveDate` on `Building`,
    owner-only and validated in rules (10 digits; the go-live date cannot move
@@ -124,6 +124,14 @@ Steps 1–6 of the 13-step build-out are done:
    VAT**. Only a lease with `tenantWithholds` may withhold, a receipt number
    is required when it does and refused when it doesn't.
 
+7. **Two-owner approval and withholding both ways.** A spend at or above
+   `approvalThreshold` needs **two different owners** — expenses and transfers
+   alike, `approvals` keyed by uid, enforced in rules. One owner alone may
+   *refuse*: agreement is needed to spend, not to decline. Supplier
+   withholding takes the rate and the goods/services thresholds from
+   `TaxRules`; `ExpenseCategory.supply` says which a bill is, salaries
+   excluded.
+
 Plus, outside the numbered steps: **every rate and threshold in design
 section 7 is now editable in Admin** — withholding and its goods/services
 thresholds, minimum turnover tax, the quarterly advance, last year's profit
@@ -131,7 +139,7 @@ tax, both pension rates and the lease-alert days. Steps 7–9 will consume
 them; they exist now so those steps add logic only. `TaxRules.fromMap` falls
 back to the seeded value for every key, so an older stored map still loads.
 
-Five things worth knowing before Steps 7–12:
+Seven things worth knowing before Steps 8–12:
 
 - **`Building.shares` ≠ `Building.coOwners`.** Shares split the company's
   profit (the Five Shares card). `coOwners` exists only for the `individuals`
@@ -144,6 +152,17 @@ Five things worth knowing before Steps 7–12:
   message uses. On screen the banner builds its own from translatable pieces,
   because "in 30 days" cannot be a translation key. Don't wrap `whenText` in
   `tr()`.
+- **A PENDING TRANSFER MOVES NOTHING, but a pending EXPENSE does.**
+  `Transfer.counts` is approved-only; `leftTheAccount()` counts pending
+  expenses. Not an inconsistency: an expense records money already handed to
+  a supplier, which rejecting cannot un-pay, while a transfer between the
+  building's own accounts simply does not happen if the owners say no.
+- **`Expense.amount` is the bill; `Expense.cashPaid` is what left the
+  account.** Supplier withholding is the difference. Balances and the
+  movements table use `cashPaid`; the P&L and the VAT use `amount`.
+- **Supplier withholding thresholds are per CONTRACT in law, per BILL here.**
+  A contract split across several under-threshold invoices is not caught. A
+  known limitation, documented at `supplierWithholdingOn`.
 - **`Payment.amount` is cash; `Payment.settled` is cash + withheld.** Account
   balances use `amount`, invoices are credited `settled`. Don't "simplify" the
   allocations to sum to `amount` — that is what makes withholding work.
@@ -154,13 +173,17 @@ Five things worth knowing before Steps 7–12:
   the basis that a refused expense was paid back; there is no refund entry
   yet, so that is a known gap.
 
-Still to do (Steps 7–12): two-owner approval, staff and payroll, the Tax
-Center rebuild, the Admin wizard, the seal and full backup, and the
-Overview/mobile redesign.
+Still to do (Steps 8–12): staff and payroll, the Tax Center rebuild, the
+Admin wizard, the seal and full backup, and the Overview/mobile redesign.
 
-Step 7 also covers **supplier** withholding on expenses (3% over 20,000 for
-goods, 10,000 for services) — the rates are already in `TaxRules`; only the
-expense side is missing.
+An audit entry for a decision is keyed **per approver**:
+`decision_<expenseId>_<uid>` and `transferdecision_<id>_<uid>`. A fixed id
+would let only the first of two approvers through — the rules check
+`existsAfter` on their own entry.
+
+Rules note: compare approval maps as **key lists**, not maps. An empty map
+literal is not something these rules can call `.keys()` on, and the symptom
+is an evaluation error rather than a refusal.
 
 Step 7 will **rewrite the existing single-owner approval rule** into
 two-owner, and the Move Money sheet already shows the threshold warning
