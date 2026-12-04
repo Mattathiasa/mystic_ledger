@@ -553,4 +553,12 @@ const Map<String, String> amharic = {
   'Withheld tax cannot be negative.': 'የተቀነሰ ግብር አሉታዊ መሆን አይችልም።',
   'There is a receipt number but no withheld amount.':
       'የደረሰኝ ቁጥር አለ ግን የተቀነሰ መጠን የለም።',
+
+  // ── More than one building ────────────────────────────────────────────────
+  'ESTATES': 'እስቴትስ',
+  'Which ledger?': 'የትኛው መዝገብ?',
+  'You hold a key to more than one building. Pick one — the app remembers it for next time.':
+      'ከአንድ በላይ ሕንፃ ቁልፍ ይዘዋል። አንዱን ይምረጡ — መተግበሪያው ለሚቀጥለው ጊዜ ያስታውሰዋል።',
+  'Opening…': 'በመክፈት ላይ…',
+  'SWITCH BUILDING': 'ሕንፃ ቀይር',
 };

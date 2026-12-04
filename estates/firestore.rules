@@ -194,6 +194,21 @@ service cloud.firestore {
           && (withheld() == 0 ? receiptNo() == '' : isShortString(receiptNo()));
       }
 
+      // ── Billing: written by a server, never by a client ──────────────────
+      //
+      // A subscription nobody can forge is the whole point: if a client could
+      // write here, anyone could grant themselves a paid plan. So this is
+      // read-only to every member and writable only through the Admin SDK,
+      // which bypasses these rules — a Vercel Function holding a service
+      // account key, taking the payment provider's webhook.
+      //
+      // Nothing reads this yet. It exists so that wiring billing later needs
+      // a server and a webhook, and no change here or in the app.
+      match /billing/{doc} {
+        allow read: if isMember();
+        allow write: if false;
+      }
+
       // ── Accounts: the owners' configuration ──────────────────────────────
       //
       // Where the building's money sits. Created and edited by owners only:
@@ -431,11 +446,30 @@ service cloud.firestore {
       allow delete: if signedIn() && ownerOf(resource.data.buildingId);
     }
 
-    // Which buildings a user belongs to — a pointer only. Reading a building
-    // still requires a members/{uid} document, so writing a wrong pointer
-    // here grants nothing.
+    // Which buildings a user belongs to — a pointer only, remembering the one
+    // they last opened so a returning user skips the picker. Reading a
+    // building still requires a members/{uid} document, so writing a wrong
+    // pointer here grants nothing.
     match /userBuildings/{uid} {
       allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // "Which buildings am I in?" — a collection-group query over every
+    // members collection, filtered to your own uid.
+    //
+    // Rules are a union of matching paths, so this only ADDS the permission
+    // to read your OWN membership document wherever it lives. It grants
+    // nothing about anyone else's, and nothing about a building's contents:
+    // those still go through the per-building rules above. A member who was
+    // removed has no document left to find.
+    // Matched on the document's own `uid` field, not on the {uid} wildcard:
+    // in a collection-group LIST the wildcard is not bound to one document
+    // id, so comparing against it fails with a null-value error. Checking
+    // `resource.data.uid` is evaluated per candidate document instead, which
+    // means a query only succeeds when it is already filtered to your own
+    // uid — an unfiltered sweep of everyone's memberships is refused.
+    match /{path=**}/members/{member} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
     }
   }
 }

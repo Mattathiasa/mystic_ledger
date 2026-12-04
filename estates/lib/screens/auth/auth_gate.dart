@@ -6,13 +6,20 @@ import '../../data/building_setup.dart';
 import '../../data/firestore_repository.dart';
 import '../../session/session.dart';
 import '../../theme/estates_theme.dart';
+import 'building_picker.dart';
 import 'onboarding_screen.dart';
 import 'sign_in_screen.dart';
 
 /// Decides what the app opens on:
-///   signed out            → sign-in (with a door to the sample building)
-///   signed in, no building → onboarding (create one or join with a code)
-///   signed in, building    → that building's ledger
+///   signed out                → sign-in (with a door to the sample building)
+///   no buildings              → onboarding (create one or join with a code)
+///   one building              → that building's ledger
+///   several, none remembered  → a picker
+///
+/// Somebody can be an owner of their own building and finance staff in
+/// another, so "which building" is a real question once more than one
+/// exists. `userBuildings/{uid}` remembers the last one so it is asked once,
+/// not every visit.
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
 
@@ -23,17 +30,35 @@ class AuthGate extends StatefulWidget {
 class _AuthGateState extends State<AuthGate> {
   bool _demo = false;
   String? _lookupUid;
-  Future<String?>? _lookup;
+  Future<_Opening>? _lookup;
 
-  /// Re-reads `userBuildings/{uid}`, e.g. after creating or joining a building.
-  void _reload() => setState(() => _lookupUid = null);
+  /// Chosen in the picker this session, overriding what was remembered.
+  String? _chosen;
 
-  Future<String?> _buildingFor(User user) {
+  /// Re-reads the memberships, e.g. after creating or joining a building.
+  void _reload() => setState(() {
+        _lookupUid = null;
+        _chosen = null;
+      });
+
+  Future<_Opening> _openingFor(User user) {
     if (_lookupUid != user.uid || _lookup == null) {
       _lookupUid = user.uid;
-      _lookup = FirestoreEstatesRepository.buildingFor(user.uid);
+      _lookup = _resolve(user);
     }
     return _lookup!;
+  }
+
+  Future<_Opening> _resolve(User user) async {
+    final memberships = await BuildingSetup.membershipsFor(user);
+    final remembered = await FirestoreEstatesRepository.buildingFor(user.uid);
+    return _Opening(memberships, remembered);
+  }
+
+  /// Opens [buildingId] and remembers it for next time.
+  Future<void> _open(User user, String buildingId) async {
+    await BuildingSetup.remember(user, buildingId);
+    if (mounted) setState(() => _chosen = buildingId);
   }
 
   @override
@@ -50,8 +75,8 @@ class _AuthGateState extends State<AuthGate> {
           _lookupUid = null;
           return SignInScreen(onExploreDemo: () => setState(() => _demo = true));
         }
-        return FutureBuilder<String?>(
-          future: _buildingFor(user),
+        return FutureBuilder<_Opening>(
+          future: _openingFor(user),
           builder: (context, pointer) {
             if (pointer.connectionState != ConnectionState.done) return const _Loading();
             if (pointer.hasError) {
@@ -60,8 +85,21 @@ class _AuthGateState extends State<AuthGate> {
                 onRetry: _reload,
               );
             }
-            final buildingId = pointer.data;
-            if (buildingId == null) return OnboardingScreen(user: user, onReady: _reload);
+            final opening = pointer.data!;
+            final buildingId = _chosen ?? opening.openDirectly;
+            if (buildingId == null) {
+              // Nothing to open: either no memberships at all, or several and
+              // none remembered.
+              return opening.memberships.isEmpty
+                  ? OnboardingScreen(user: user, onReady: _reload)
+                  : BuildingPicker(
+                      memberships: opening.memberships,
+                      onPick: (id) => _open(user, id),
+                      onJoinAnother: () => setState(() => _chosen = null),
+                      user: user,
+                      onReady: _reload,
+                    );
+            }
             return BuildingSession(
               key: ValueKey('$buildingId/${user.uid}'),
               repository: FirestoreEstatesRepository(
@@ -75,6 +113,13 @@ class _AuthGateState extends State<AuthGate> {
                   await BuildingSetup().forgetBuilding(user);
                   _reload();
                 },
+                switchBuilding: opening.memberships.length < 2
+                    ? null
+                    : () async {
+                        // Forget the remembered one so the picker shows.
+                        await BuildingSetup().forgetBuilding(user);
+                        _reload();
+                      },
               ),
             );
           },
@@ -112,4 +157,17 @@ class _Problem extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// What the gate needs to decide: every building this user is in, and which
+/// one they last opened.
+class _Opening {
+  const _Opening(this.memberships, this.remembered);
+
+  final List<Membership> memberships;
+  final String? remembered;
+
+  /// See `buildingToOpen` in `data/building_setup.dart`, which is where the
+  /// decision lives so it can be tested without Firebase.
+  String? get openDirectly => buildingToOpen(memberships, remembered);
 }

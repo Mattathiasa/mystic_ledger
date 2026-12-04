@@ -9,7 +9,7 @@ import '../state/estates_state.dart';
 /// What the shell may do about the session itself (not the building):
 /// sign out of Firebase, or leave the sample building.
 class SessionControls {
-  const SessionControls({this.signOut, this.exitDemo, this.forgetBuilding});
+  const SessionControls({this.signOut, this.exitDemo, this.forgetBuilding, this.switchBuilding});
 
   final Future<void> Function()? signOut;
   final VoidCallback? exitDemo;
@@ -17,6 +17,10 @@ class SessionControls {
   /// Drops the pointer to this building (used after being removed from it),
   /// returning the user to onboarding.
   final Future<void> Function()? forgetBuilding;
+
+  /// Goes back to the picker. Null when this user belongs to only one
+  /// building, so the control is hidden rather than shown doing nothing.
+  final VoidCallback? switchBuilding;
 
   static const none = SessionControls();
 }

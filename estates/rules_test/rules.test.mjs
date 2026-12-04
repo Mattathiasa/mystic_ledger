@@ -16,8 +16,10 @@ import {
   assertSucceeds,
 } from '@firebase/rules-unit-testing';
 import {
-  doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, Timestamp,
+  doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, Timestamp,
+  collectionGroup, query, where,
 } from 'firebase/firestore';
+import assert from 'node:assert/strict';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const B = 'tower';
@@ -84,6 +86,59 @@ const expense = (uid, amount, status, extra = {}) => ({
   title: 'Diesel', category: 'fuel', amount, inputVat: 0, floor: null, accountId: 'current',
   spentOn: ts(2026, 12, 5), status, createdBy: uid, createdByName: uid, createdAt: serverTimestamp(),
   decidedBy: null, decidedByName: null, decidedAt: null, ...extra,
+});
+
+describe('finding which buildings you are in', () => {
+  // A second building the test users are NOT members of, so the
+  // collection-group rule can be shown to grant nothing extra.
+  const OTHER = 'other-tower';
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'buildings', OTHER), {
+        name: 'Other Tower', city: 'Addis Ababa', floorCount: 4, ownership: 'unset',
+        coOwners: [], vatRegistered: false, approvalThreshold: 0, createdBy: 'stranger',
+        closedThrough: null,
+      });
+      // 'owner' is a member of both; 'stranger' only of the other one.
+      await setDoc(doc(db, 'buildings', OTHER, 'members', 'owner'), {
+        uid: 'owner', name: 'owner', email: 'owner@x.et', role: 'finance', note: '',
+      });
+      await setDoc(doc(db, 'buildings', OTHER, 'members', 'stranger'), {
+        uid: 'stranger', name: 'stranger', email: 's@x.et', role: 'owner', note: '',
+      });
+    });
+  });
+
+  it('a collection-group query returns only your own memberships', async () => {
+    const db = as('owner');
+    const mine = await assertSucceeds(
+      getDocs(query(collectionGroup(db, 'members'), where('uid', '==', 'owner'))),
+    );
+    // Both buildings 'owner' belongs to, and nothing else.
+    assert.deepEqual(mine.docs.map((d) => d.ref.parent.parent.id).sort(), [B, OTHER].sort());
+  });
+
+  it('refuses a query for somebody else\'s memberships', async () => {
+    const db = as('owner');
+    await assertFails(
+      getDocs(query(collectionGroup(db, 'members'), where('uid', '==', 'stranger'))),
+    );
+    // And an unfiltered sweep of every membership in the system.
+    await assertFails(getDocs(query(collectionGroup(db, 'members'))));
+  });
+
+  it('grants nothing about a building you are not in', async () => {
+    const db = as('fin'); // a member of B only
+    await assertFails(getDoc(doc(db, 'buildings', OTHER)));
+    await assertFails(getDoc(doc(db, 'buildings', OTHER, 'members', 'stranger')));
+    // Not even your own name is there to find.
+    const none = await assertSucceeds(
+      getDocs(query(collectionGroup(db, 'members'), where('uid', '==', 'fin'))),
+    );
+    assert.deepEqual(none.docs.map((d) => d.ref.parent.parent.id), [B]);
+  });
 });
 
 describe('reading', () => {
@@ -457,6 +512,36 @@ describe('tax rates and thresholds', () => {
   it('only an owner changes the rates', async () => {
     await assertFails(updateDoc(doc(as('fin'), 'buildings', B), { taxRules: rules() }));
     await assertFails(updateDoc(doc(as('stake'), 'buildings', B), { taxRules: rules() }));
+  });
+});
+
+describe('billing', () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), path('billing', 'subscription')), {
+        plan: 'trial', status: 'active', provider: 'chapa',
+      }));
+  });
+
+  it('every member can read the subscription', async () => {
+    for (const uid of ['owner', 'fin', 'stake']) {
+      await assertSucceeds(getDoc(doc(as(uid), path('billing', 'subscription'))));
+    }
+  });
+
+  it('nobody can write it — not even an owner', async () => {
+    for (const uid of ['owner', 'fin', 'stake']) {
+      const db = as(uid);
+      await assertFails(setDoc(doc(db, path('billing', 'subscription')), { plan: 'pro' }));
+      await assertFails(updateDoc(doc(db, path('billing', 'subscription')), { status: 'active' }));
+      await assertFails(deleteDoc(doc(db, path('billing', 'subscription'))));
+      // Nor a brand new document alongside it.
+      await assertFails(setDoc(doc(db, path('billing', 'invented')), { plan: 'pro' }));
+    }
+  });
+
+  it('a stranger cannot read it', async () => {
+    await assertFails(getDoc(doc(as('nobody'), path('billing', 'subscription'))));
   });
 });
 

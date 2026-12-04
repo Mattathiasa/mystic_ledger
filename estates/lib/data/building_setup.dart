@@ -116,6 +116,39 @@ class BuildingSetup {
     return invite.buildingId;
   }
 
+  /// Every building this user is a member of, with their role in each.
+  ///
+  /// Asks the authoritative question — a collection-group query over the
+  /// `members` collections filtered to this uid — rather than trusting a list
+  /// kept somewhere, which would go stale the moment an owner removed
+  /// somebody. The rules only return documents whose own `uid` matches, so
+  /// this cannot see anyone else's memberships.
+  static Future<List<Membership>> membershipsFor(User user, {FirebaseFirestore? db}) async {
+    final snap = await (db ?? FirebaseFirestore.instance)
+        .collectionGroup('members')
+        .where('uid', isEqualTo: user.uid)
+        .get();
+    final out = <Membership>[];
+    for (final d in snap.docs) {
+      final buildingId = d.reference.parent.parent?.id;
+      if (buildingId == null) continue;
+      out.add(Membership(
+        buildingId: buildingId,
+        role: Member.fromMap(d.id, d.data()).role,
+      ));
+    }
+    out.sort((a, b) => a.buildingId.compareTo(b.buildingId));
+    return out;
+  }
+
+  /// Remembers which building to open next time, so somebody in two
+  /// buildings is not asked every visit.
+  static Future<void> remember(User user, String buildingId, {FirebaseFirestore? db}) =>
+      (db ?? FirebaseFirestore.instance)
+          .collection('userBuildings')
+          .doc(user.uid)
+          .set({'buildingId': buildingId});
+
   /// Clears the user's pointer, e.g. after they were removed from a building.
   Future<void> forgetBuilding(User user) => _db.collection('userBuildings').doc(user.uid).delete();
 }
@@ -125,4 +158,29 @@ class InviteProblem implements Exception {
   final String message;
   @override
   String toString() => message;
+}
+
+/// One building a user belongs to, and what they are in it. The name is not
+/// here: it lives on the building document, which only a member may read.
+class Membership {
+  const Membership({required this.buildingId, required this.role});
+
+  final String buildingId;
+  final MemberRole role;
+}
+
+/// Which building to open without asking, or null to show the picker.
+///
+/// A pure function so the four cases can be tested without Firebase. Getting
+/// it wrong either strands somebody on a picker they do not need, or — worse
+/// — opens the wrong building's money because a stale pointer was trusted.
+String? buildingToOpen(List<Membership> memberships, String? remembered) {
+  // The only one you are in wins, even over a stale pointer elsewhere.
+  if (memberships.length == 1) return memberships.single.buildingId;
+  // Otherwise the remembered one, but only if you are still a member.
+  if (remembered != null && memberships.any((m) => m.buildingId == remembered)) {
+    return remembered;
+  }
+  // None, or several with nothing valid remembered: ask rather than guess.
+  return null;
 }

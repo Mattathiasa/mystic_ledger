@@ -235,14 +235,24 @@ class _SessionButton extends StatelessWidget {
     final controls = context.read<SessionControls>();
     final signOut = controls.signOut;
     final exitDemo = controls.exitDemo;
+    final switchBuilding = controls.switchBuilding;
     if (signOut == null && exitDemo == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 12),
-      child: TextButton.icon(
-        onPressed: signOut != null ? () => signOut() : exitDemo,
-        icon: const Icon(Icons.logout, size: 18),
-        label: Text(tr(signOut != null ? 'SIGN OUT' : 'LEAVE SAMPLE'), style: Grimoire.label(size: 11, color: Grimoire.gold)),
-      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        // Only shown to somebody who actually holds more than one key.
+        if (switchBuilding != null)
+          TextButton.icon(
+            onPressed: switchBuilding,
+            icon: const Icon(Icons.swap_horiz, size: 18),
+            label: Text(tr('SWITCH BUILDING'), style: Grimoire.label(size: 11, color: Grimoire.gold)),
+          ),
+        TextButton.icon(
+          onPressed: signOut != null ? () => signOut() : exitDemo,
+          icon: const Icon(Icons.logout, size: 18),
+          label: Text(tr(signOut != null ? 'SIGN OUT' : 'LEAVE SAMPLE'), style: Grimoire.label(size: 11, color: Grimoire.gold)),
+        ),
+      ]),
     );
   }
 }
