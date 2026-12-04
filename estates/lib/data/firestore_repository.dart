@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../domain/tax_rules.dart';
 import '../models/account.dart';
+import '../models/approval.dart';
 import '../models/audit_entry.dart';
 import '../models/building.dart';
 import '../models/deadline.dart';
@@ -259,21 +260,20 @@ class FirestoreEstatesRepository implements EstatesRepository {
   }
 
   @override
-  Future<void> decideExpense(Expense expense, {required bool approve}) async {
+  Future<void> decideExpense(Expense decided, {required String summary}) async {
     final batch = _db.batch();
-    batch.update(_col('expenses').doc(expense.id), {
-      'status': approve ? ExpenseStatus.approved.name : ExpenseStatus.rejected.name,
-      'decidedBy': currentUid,
-      'decidedByName': currentName,
-      'decidedAt': FieldValue.serverTimestamp(),
+    batch.update(_col('expenses').doc(decided.id), {
+      'status': decided.status.name,
+      'approvals': writeApprovals(decided.approvals),
+      'decidedBy': decided.decidedBy,
+      'decidedByName': decided.decidedByName,
+      // The rules require this to be the server's clock, not the client's.
+      'decidedAt': decided.decidedAt == null ? null : FieldValue.serverTimestamp(),
     });
     batch.set(
-      _col('audit').doc('decision_${expense.id}'),
-      _audit(
-        AuditKind.approval,
-        '${approve ? 'approved' : 'rejected'} "${expense.title}" −${Money.format(expense.amount)}',
-        'expenses/${expense.id}',
-      ),
+      // One line per decision, per owner — see the rule for why.
+      _col('audit').doc('decision_${decided.id}_$currentUid'),
+      _audit(AuditKind.approval, summary, 'expenses/${decided.id}'),
     );
     await _commit(batch);
   }

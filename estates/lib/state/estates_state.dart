@@ -13,6 +13,7 @@ import '../domain/tax_rules.dart';
 import '../domain/tenant_import.dart';
 import '../domain/unit_plan.dart';
 import '../models/account.dart';
+import '../models/approval.dart';
 import '../models/audit_entry.dart';
 import '../models/building.dart';
 import '../models/deadline.dart';
@@ -351,7 +352,13 @@ class EstatesState extends ChangeNotifier {
     _requireOpen(spentOn, 'an expense');
     _requireAccount(accountId);
     final b = building!;
-    final needsApproval = role != MemberRole.owner && amount >= b.approvalThreshold;
+    // Above the threshold a spend needs two different owners — so an owner
+    // entering one no longer waves it through on their own. Their own
+    // approval is recorded up front, leaving one more to find.
+    final needsApproval = amount >= b.approvalThreshold;
+    final mine = role == MemberRole.owner
+        ? {repo.currentUid: Approval(name: repo.currentName, at: today)}
+        : const <String, Approval>{};
     return repo.addExpense(Expense(
       id: repo.newId(),
       title: title.trim(),
@@ -362,16 +369,63 @@ class EstatesState extends ChangeNotifier {
       accountId: accountId,
       spentOn: spentOn,
       status: needsApproval ? ExpenseStatus.pending : ExpenseStatus.approved,
+      approvals: needsApproval ? mine : const {},
       createdBy: repo.currentUid,
       createdByName: repo.currentName,
       createdAt: today,
     ));
   }
 
+  /// How many more owners have to approve [e] before it counts.
+  int approvalsStillNeeded(Expense e) {
+    if (e.status != ExpenseStatus.pending) return 0;
+    final need = approvalsRequired(e.amount, building?.approvalThreshold ?? 0);
+    final short = need - e.approvals.length;
+    return short < 0 ? 0 : short;
+  }
+
+  /// True when this owner has already approved [e], so the button can say so
+  /// instead of failing.
+  bool hasApproved(Expense e) => e.approvals.containsKey(repo.currentUid);
+
+  /// How many owners this building has — what caps how many approvals are
+  /// reachable.
+  int get ownerCount => members.where((m) => m.role == MemberRole.owner).length;
+
   Future<void> decideExpense(Expense e, {required bool approve}) {
     _require(role.canApprove);
     _requireOpen(e.spentOn, 'a decision on this expense');
-    return repo.decideExpense(e, approve: approve);
+    if (e.status != ExpenseStatus.pending) {
+      throw StateError('This expense has already been decided.');
+    }
+    final name = repo.currentName;
+    if (!approve) {
+      final rejected = e.rejectedBy(uid: repo.currentUid, name: name, at: today);
+      return repo.decideExpense(
+        rejected,
+        summary: 'rejected "${e.title}" −${Money.format(e.amount)}',
+      );
+    }
+    if (hasApproved(e)) {
+      throw StateError('You have already approved this. It needs a different owner.');
+    }
+    final threshold = building?.approvalThreshold ?? 0;
+    // A building with one owner cannot reach two approvals. Say so plainly
+    // rather than letting the write fail at the rules with nothing useful.
+    if (approvalsRequired(e.amount, threshold) > ownerCount) {
+      throw ArgumentError('This needs ${approvalsRequired(e.amount, threshold)} owners and the '
+          'building has $ownerCount. Invite another owner from Members & Audit.');
+    }
+    final next = e.approvedBy(uid: repo.currentUid, name: name, at: today, threshold: threshold);
+    final need = approvalsRequired(e.amount, threshold);
+    return repo.decideExpense(
+      next,
+      summary: next.status == ExpenseStatus.approved
+          ? 'approved "${e.title}" −${Money.format(e.amount)}'
+              '${need > 1 ? ' — ${next.approvals.length} of $need owners' : ''}'
+          : 'approved "${e.title}" −${Money.format(e.amount)} — '
+              '${next.approvals.length} of $need owners, waiting for another',
+    );
   }
 
   Future<void> setOwnership(OwnershipType type, List<CoOwner> owners) {

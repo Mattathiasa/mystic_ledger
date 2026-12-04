@@ -121,7 +121,9 @@ class _PendingRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = context.read<EstatesState>();
+    final s = context.watch<EstatesState>();
+    final stillNeeded = s.approvalsStillNeeded(expense);
+    final alreadyMine = s.hasApproved(expense);
     Future<void> decide(bool approve) async {
       try {
         await s.decideExpense(expense, approve: approve);
@@ -142,16 +144,29 @@ class _PendingRow extends StatelessWidget {
             Text(expense.title, style: const TextStyle(fontWeight: FontWeight.w700)),
             Text('${expense.category.label} · by ${expense.createdByName} · ${shortDate(expense.spentOn)}',
                 style: const TextStyle(fontSize: 12, color: Grimoire.inkSoft)),
+            // Who has already said yes, so the second owner knows what they
+            // are joining rather than guessing.
+            if (expense.approvals.isNotEmpty)
+              Text(
+                '${tr('APPROVED BY')} ${expense.approvals.values.map((a) => a.name).join(', ').toUpperCase()}'
+                '${stillNeeded > 0 ? ' · ${tr('NEEDS')} $stillNeeded ${tr('MORE')}' : ''}',
+                style: Grimoire.label(size: 9, color: Grimoire.gold),
+              ),
           ]),
           Row(mainAxisSize: MainAxisSize.min, children: [
             Text(Money.format(expense.amount), style: Grimoire.figure(18)),
-            if (canDecide) ...[
+            if (canDecide && !alreadyMine) ...[
               const SizedBox(width: 10),
               FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: Grimoire.forest),
                 onPressed: () => decide(true),
-                child: const T('APPROVE'),
+                child: Text(tr(stillNeeded > 1 ? 'APPROVE · 1 OF 2' : 'APPROVE')),
               ),
+              const SizedBox(width: 6),
+              TextButton(onPressed: () => decide(false), child: const T('REJECT')),
+            ] else if (canDecide && alreadyMine) ...[
+              const SizedBox(width: 10),
+              T('WAITING FOR ANOTHER OWNER', style: Grimoire.label(color: Grimoire.onGoldWash)),
               const SizedBox(width: 6),
               TextButton(onPressed: () => decide(false), child: const T('REJECT')),
             ] else ...[

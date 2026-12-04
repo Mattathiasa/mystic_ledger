@@ -103,10 +103,26 @@ void main() {
     expect(e.inputVat, Money.vatInsideGross(Money.birr(50000), 1500));
     expect(() => s.decideExpense(e, approve: true), throwsStateError); // finance can't approve
 
+    // 50,000 is over the 30,000 threshold, so it takes TWO different owners.
+    expect(s.approvalsStillNeeded(e), 2);
+
     s.actAs('yonas');
     await s.decideExpense(e, approve: true);
     await _settle();
-    expect(s.expenses.firstWhere((x) => x.id == e.id).status, ExpenseStatus.approved);
+    final once = s.expenses.firstWhere((x) => x.id == e.id);
+    expect(once.status, ExpenseStatus.pending, reason: 'one owner is not enough');
+    expect(once.approvals.keys, ['yonas']);
+    expect(s.approvalsStillNeeded(once), 1);
+    // The same owner cannot make up the difference by approving twice.
+    expect(() => s.decideExpense(once, approve: true), throwsStateError);
+
+    s.actAs('selam');
+    await s.decideExpense(once, approve: true);
+    await _settle();
+    final twice = s.expenses.firstWhere((x) => x.id == e.id);
+    expect(twice.status, ExpenseStatus.approved);
+    expect(twice.approvals.keys.toSet(), {'yonas', 'selam'});
+    expect(twice.decidedBy, 'selam', reason: 'whoever completed it');
   });
 
   test('reversal restores the balance and cannot be repeated', () async {

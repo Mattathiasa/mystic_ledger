@@ -155,14 +155,9 @@ class DemoEstatesRepository implements EstatesRepository {
   }
 
   @override
-  Future<void> decideExpense(Expense expense, {required bool approve}) async {
-    final decided = expense.decided(approve: approve, uid: currentUid, name: currentName, at: DateTime.now());
-    _expenses.put([for (final e in _expenses.items) e.id == expense.id ? decided : e]);
-    _log(
-      AuditKind.approval,
-      '${approve ? 'approved' : 'rejected'} "${expense.title}" −${Money.format(expense.amount)}',
-      'expenses/${expense.id}',
-    );
+  Future<void> decideExpense(Expense decided, {required String summary}) async {
+    _expenses.put([for (final e in _expenses.items) e.id == decided.id ? decided : e]);
+    _log(AuditKind.approval, summary, 'expenses/${decided.id}');
   }
 
   @override
@@ -343,6 +338,9 @@ class DemoEstatesRepository implements EstatesRepository {
 
     _members.put(const [
       Member(uid: 'yonas', name: 'Yonas A.', email: 'yonas@example.com', role: MemberRole.owner, note: '50% share'),
+      // A second owner, so the sample building can actually demonstrate
+      // two-owner approval. One owner alone cannot approve a large spend.
+      Member(uid: 'selam', name: 'Selam G.', email: 'selam@example.com', role: MemberRole.owner, note: '20% share'),
       Member(uid: 'meron', name: 'Meron T.', email: 'meron@example.com', role: MemberRole.finance, note: 'Front office'),
       Member(uid: 'biruk', name: 'Biruk H.', email: 'biruk@example.com', role: MemberRole.finance, note: 'External accountant'),
       Member(uid: 'tigist', name: 'Tigist A.', email: 'tigist@example.com', role: MemberRole.stakeholder, note: '30% share'),

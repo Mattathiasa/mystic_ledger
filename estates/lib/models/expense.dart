@@ -1,3 +1,4 @@
+import 'approval.dart';
 import 'firestore_codec.dart';
 import 'money.dart';
 
@@ -55,6 +56,13 @@ class Expense {
   final String? decidedByName;
   final DateTime? decidedAt;
 
+  /// Owners who have approved, keyed by uid so one person cannot count twice.
+  ///
+  /// A spend above the building's threshold stays `pending` until two
+  /// different owners are in here. Below it, the expense is approved on
+  /// creation and this stays empty.
+  final Map<String, Approval> approvals;
+
   const Expense({
     required this.id,
     required this.title,
@@ -71,6 +79,7 @@ class Expense {
     this.decidedBy,
     this.decidedByName,
     this.decidedAt,
+    this.approvals = const {},
   });
 
   /// Cost to the building excluding recoverable VAT.
@@ -78,7 +87,47 @@ class Expense {
 
   bool get counts => status == ExpenseStatus.approved;
 
-  Expense decided({required bool approve, required String uid, required String name, required DateTime at}) =>
+  /// Records one owner's approval. The status only flips once enough
+  /// different owners are in [approvals] — see [approvalsRequired].
+  Expense approvedBy({
+    required String uid,
+    required String name,
+    required DateTime at,
+    required Santim threshold,
+  }) {
+    final next = {...approvals, uid: Approval(name: name, at: at)};
+    final enough = next.length >= approvalsRequired(amount, threshold);
+    return _copy(
+      status: enough ? ExpenseStatus.approved : ExpenseStatus.pending,
+      approvals: next,
+      // Who completed it, for the row that says "approved by".
+      decidedBy: enough ? uid : null,
+      decidedByName: enough ? name : null,
+      decidedAt: enough ? at : null,
+    );
+  }
+
+  /// One owner refusing is enough to stop a spend.
+  ///
+  /// Deliberately not symmetrical with approval: spending the building's money
+  /// needs agreement, declining to spend it does not. Requiring two to refuse
+  /// would let a single owner push a payment through by simply never being
+  /// outvoted.
+  Expense rejectedBy({required String uid, required String name, required DateTime at}) => _copy(
+        status: ExpenseStatus.rejected,
+        approvals: approvals,
+        decidedBy: uid,
+        decidedByName: name,
+        decidedAt: at,
+      );
+
+  Expense _copy({
+    required ExpenseStatus status,
+    required Map<String, Approval> approvals,
+    String? decidedBy,
+    String? decidedByName,
+    DateTime? decidedAt,
+  }) =>
       Expense(
         id: id,
         title: title,
@@ -88,13 +137,14 @@ class Expense {
         floor: floor,
         accountId: accountId,
         spentOn: spentOn,
-        status: approve ? ExpenseStatus.approved : ExpenseStatus.rejected,
+        status: status,
         createdBy: createdBy,
         createdByName: createdByName,
         createdAt: createdAt,
-        decidedBy: uid,
-        decidedByName: name,
-        decidedAt: at,
+        approvals: approvals,
+        decidedBy: decidedBy,
+        decidedByName: decidedByName,
+        decidedAt: decidedAt,
       );
 
   Map<String, Object?> toMap() => {
@@ -109,6 +159,7 @@ class Expense {
         'createdBy': createdBy,
         'createdByName': createdByName,
         'createdAt': createdAt,
+        'approvals': writeApprovals(approvals),
         'decidedBy': decidedBy,
         'decidedByName': decidedByName,
         'decidedAt': decidedAt,
@@ -127,6 +178,7 @@ class Expense {
         createdBy: readString(m['createdBy']),
         createdByName: readString(m['createdByName']),
         createdAt: readDate(m['createdAt']),
+        approvals: readApprovals(m['approvals']),
         decidedBy: m['decidedBy'] as String?,
         decidedByName: m['decidedByName'] as String?,
         decidedAt: readDateOrNull(m['decidedAt']),

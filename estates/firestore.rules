@@ -42,6 +42,44 @@ service cloud.firestore {
         return ('closedThrough' in bd && bd.closedThrough != null) ? bd.closedThrough : timestamp.date(2000, 1, 1);
       }
       function threshold() { return get(/databases/$(database)/documents/buildings/$(b)).data.approvalThreshold; }
+      // ── Two-owner approval ───────────────────────────────────────────────
+      //
+      // A spend at or above the threshold needs TWO DIFFERENT owners. That is
+      // the promise to stakeholders: no single person moves a large sum, not
+      // even their own request. Enforced here and not merely in the app,
+      // because the app is a convenience and this is the boundary.
+      function needsTwo() { return data().amount >= threshold(); }
+      // Compared as key LISTS, never as maps with an empty-map fallback: an
+      // empty map literal is not something these rules can call .keys() on,
+      // whereas an empty list literal is unambiguous.
+      function priorKeys() {
+        return ('approvals' in resource.data) && resource.data.approvals != null
+          ? resource.data.approvals.keys() : [];
+      }
+      function newKeys() {
+        return ('approvals' in data()) && data().approvals != null
+          ? data().approvals.keys() : [];
+      }
+      // This write adds exactly one approval, the writer's own, and removes
+      // none — so one owner cannot stand in for two, or strike another's off.
+      //
+      // Compared by key only. The timestamp inside each entry is not checked:
+      // the audit entry committed in the same batch already carries
+      // request.time, and indexing into the map here risks an evaluation
+      // error on a shape the client controls.
+      function addsOwnApprovalOnly() {
+        return !(request.auth.uid in priorKeys())
+          && request.auth.uid in newKeys()
+          && newKeys().hasAll(priorKeys())
+          && newKeys().size() == priorKeys().size() + 1;
+      }
+      // Approved only once enough owners are in; otherwise it stays pending.
+      function statusMatchesApprovals(required) {
+        return newKeys().size() >= required
+          ? data().status == 'approved'
+          : data().status == 'pending';
+      }
+
       // A TIN and a VAT registration number are both exactly 10 digits in
       // Ethiopia. Absent or empty is fine — the owner may not have them yet.
       function isTaxNumber(key) {
@@ -371,21 +409,45 @@ service cloud.firestore {
           && data().createdBy == request.auth.uid
           && data().createdAt == request.time
           && (
-            data().status == 'pending'
-            // Small expenses, or ones an owner enters, count immediately.
-            || (data().status == 'approved' && (isOwner() || data().amount < threshold()))
+            // Under the threshold it counts at once, whoever entered it.
+            (data().status == 'approved' && !needsTwo() && newKeys().size() == 0)
+            // At or over it, pending — carrying the writer's own approval if
+            // they are an owner, and nobody else's.
+            || (data().status == 'pending' && needsTwo() && (
+                 newKeys().size() == 0
+                 || (newKeys().size() == 1 && request.auth.uid in newKeys() && isOwner())
+               ))
           )
           && existsAfter(auditPath('expense_' + id));
-        // Only the decision fields change, only once, only by an owner.
+        // Only the decision changes, only by an owner, only while pending.
         allow update: if isOwner()
           && resource.data.status == 'pending'
           && resource.data.spentOn > closedThrough()
-          && data().status in ['approved', 'rejected']
-          && data().diff(resource.data).affectedKeys()
-               .hasOnly(['status', 'decidedBy', 'decidedByName', 'decidedAt'])
-          && data().decidedBy == request.auth.uid
-          && data().decidedAt == request.time
-          && existsAfter(auditPath('decision_' + id));
+          // One audit line per decision, keyed by WHO made it: two owners
+          // approving the same expense write two entries, and a fixed
+          // 'decision_<id>' would let only the first of them through.
+          && existsAfter(auditPath('decision_' + id + '_' + request.auth.uid))
+          && (
+            // Refusing: one owner is enough to stop a spend. Deliberately not
+            // symmetrical — agreement is needed to spend, not to decline.
+            (
+              data().status == 'rejected'
+              && data().diff(resource.data).affectedKeys()
+                   .hasOnly(['status', 'decidedBy', 'decidedByName', 'decidedAt'])
+              && data().decidedBy == request.auth.uid
+              && data().decidedAt == request.time
+            )
+            // Approving: add your own approval; the status follows the count.
+            || (
+              data().diff(resource.data).affectedKeys()
+                   .hasOnly(['approvals', 'status', 'decidedBy', 'decidedByName', 'decidedAt'])
+              && addsOwnApprovalOnly()
+              && statusMatchesApprovals(resource.data.amount >= threshold() ? 2 : 1)
+              && (data().status == 'approved'
+                  ? (data().decidedBy == request.auth.uid && data().decidedAt == request.time)
+                  : data().decidedBy == null)
+            )
+          );
         allow delete: if false;
       }
 

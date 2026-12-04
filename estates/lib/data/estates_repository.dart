@@ -58,7 +58,11 @@ abstract class EstatesRepository {
 
   Future<void> addExpense(Expense expense);
 
-  Future<void> decideExpense(Expense expense, {required bool approve});
+  /// Persists an expense whose decision the state has already worked out —
+  /// the approvals map, the resulting status and who completed it. The
+  /// threshold lives on the building, so the decision is not the repository's
+  /// to make.
+  Future<void> decideExpense(Expense decided, {required String summary});
 
   Future<void> updateOwnership(OwnershipType type, List<CoOwner> coOwners);
 

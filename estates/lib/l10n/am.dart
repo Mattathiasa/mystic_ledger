@@ -561,4 +561,14 @@ const Map<String, String> amharic = {
       'ከአንድ በላይ ሕንፃ ቁልፍ ይዘዋል። አንዱን ይምረጡ — መተግበሪያው ለሚቀጥለው ጊዜ ያስታውሰዋል።',
   'Opening…': 'በመክፈት ላይ…',
   'SWITCH BUILDING': 'ሕንፃ ቀይር',
+
+  // ── Two-owner approval ────────────────────────────────────────────────────
+  'APPROVED BY': 'ያጸደቀው',
+  'NEEDS': 'ይፈልጋል',
+  'MORE': 'ተጨማሪ',
+  'APPROVE · 1 OF 2': 'አጽድቅ · 1 ከ 2',
+  'WAITING FOR ANOTHER OWNER': 'ሌላ ባለቤት በመጠበቅ ላይ',
+  'You have already approved this. It needs a different owner.':
+      'አስቀድመው አጽድቀዋል። ሌላ ባለቤት ይፈልጋል።',
+  'This expense has already been decided.': 'በዚህ ወጪ ላይ አስቀድሞ ተወስኗል።',
 };

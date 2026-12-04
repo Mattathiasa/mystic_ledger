@@ -45,7 +45,7 @@ beforeEach(async () => {
       name: 'Test Tower', city: 'Addis Ababa', floorCount: 10, ownership: 'unset', coOwners: [],
       vatRegistered: true, approvalThreshold: 3000000, createdBy: 'owner', closedThrough: null,
     });
-    for (const [uid, role] of [['owner', 'owner'], ['fin', 'finance'], ['stake', 'stakeholder']]) {
+    for (const [uid, role] of [['owner', 'owner'], ['owner2', 'owner'], ['fin', 'finance'], ['stake', 'stakeholder']]) {
       await setDoc(doc(db, path('members', uid)), { uid, name: uid, email: `${uid}@x.et`, role, note: '' });
     }
     await setDoc(doc(db, path('invoices', 'L1_202612')), {
@@ -219,20 +219,105 @@ describe('expenses and approvals', () => {
     await assertSucceeds(add('fin', 'e3', 4600000, 'pending'));
   });
 
-  it('only an owner decides a pending expense, once, with an audit entry', async () => {
+  // Adds `uid`'s approval to an expense. `done` says whether this write is
+  // the one that completes it, which decides the status and decidedBy.
+  const approve = (uid, id, priorApprovals, done) => {
+    const db = as(uid);
+    const b = writeBatch(db);
+    b.update(doc(db, path('expenses', id)), {
+      approvals: { ...priorApprovals, [uid]: { name: uid, at: serverTimestamp() } },
+      status: done ? 'approved' : 'pending',
+      decidedBy: done ? uid : null,
+      decidedByName: done ? uid : null,
+      decidedAt: done ? serverTimestamp() : null,
+    });
+    b.set(doc(db, path('audit', `decision_${id}_${uid}`)), audit(uid, 'approval'));
+    return b.commit();
+  };
+  const held = (uid) => ({ [uid]: { name: uid, at: ts(2026, 12, 5) } });
+
+  it('a large spend takes two DIFFERENT owners', async () => {
     await assertSucceeds(add('fin', 'e4', 4600000, 'pending'));
-    const decide = (uid, auditId = 'decision_e4') => {
+
+    // Finance cannot approve at all.
+    await assertFails(approve('fin', 'e4', {}, false));
+
+    // One owner is not enough: it may only stay pending.
+    await assertFails(approve('owner', 'e4', {}, true));
+    await assertSucceeds(approve('owner', 'e4', {}, false));
+
+    // The same owner cannot make up the difference.
+    await assertFails(approve('owner', 'e4', held('owner'), true));
+
+    // A different owner completes it.
+    await assertSucceeds(approve('owner2', 'e4', held('owner'), true));
+  });
+
+  it('an approval cannot strike another owner\'s off, or forge a second', async () => {
+    await assertSucceeds(add('fin', 'e5', 4600000, 'pending'));
+    await assertSucceeds(approve('owner', 'e5', {}, false));
+
+    const db = as('owner2');
+    // Dropping the first owner's approval while adding your own.
+    let b = writeBatch(db);
+    b.update(doc(db, path('expenses', 'e5')), {
+      approvals: { owner2: { name: 'owner2', at: serverTimestamp() } },
+      status: 'pending', decidedBy: null, decidedByName: null, decidedAt: null,
+    });
+    b.set(doc(db, path('audit', 'decision_e5_owner2')), audit('owner2', 'approval'));
+    await assertFails(b.commit());
+
+    // Writing somebody else's approval alongside your own.
+    b = writeBatch(db);
+    b.update(doc(db, path('expenses', 'e5')), {
+      approvals: {
+        ...held('owner'),
+        owner2: { name: 'owner2', at: serverTimestamp() },
+        stake: { name: 'stake', at: serverTimestamp() },
+      },
+      status: 'approved', decidedBy: 'owner2', decidedByName: 'owner2', decidedAt: serverTimestamp(),
+    });
+    b.set(doc(db, path('audit', 'decision_e5_owner2')), audit('owner2', 'approval'));
+    await assertFails(b.commit());
+  });
+
+  it('one owner alone can refuse, and a decided expense is final', async () => {
+    await assertSucceeds(add('fin', 'e6', 4600000, 'pending'));
+    const reject = (uid) => {
       const db = as(uid);
       const b = writeBatch(db);
-      b.update(doc(db, path('expenses', 'e4')), {
-        status: 'approved', decidedBy: uid, decidedByName: uid, decidedAt: serverTimestamp(),
+      b.update(doc(db, path('expenses', 'e6')), {
+        status: 'rejected', decidedBy: uid, decidedByName: uid, decidedAt: serverTimestamp(),
       });
-      b.set(doc(db, path('audit', auditId)), audit(uid, 'approval'));
+      b.set(doc(db, path('audit', `decision_e6_${uid}`)), audit(uid, 'approval'));
       return b.commit();
     };
-    await assertFails(decide('fin'));
-    await assertSucceeds(decide('owner'));
-    await assertFails(decide('owner', 'decision_e4_again')); // no longer pending
+    await assertFails(reject('fin'));
+    await assertSucceeds(reject('owner'));
+    // No longer pending, so nothing more can be decided.
+    await assertFails(reject('owner2'));
+    await assertFails(approve('owner2', 'e6', {}, true));
+  });
+
+  it('an owner entering a large spend may carry only their own approval', async () => {
+    const db = as('owner');
+    const withApprovals = (approvals, extra = {}) => {
+      const b = writeBatch(db);
+      b.set(doc(db, path('expenses', extra.id ?? 'e7')), {
+        ...expense('owner', 4600000, 'pending'),
+        approvals,
+        ...extra,
+      });
+      b.set(doc(db, path('audit', `expense_${extra.id ?? 'e7'}`)), audit('owner', 'expense'));
+      return b.commit();
+    };
+    await assertSucceeds(withApprovals({ owner: { name: 'owner', at: serverTimestamp() } }));
+    // Not somebody else's, and not two at once.
+    await assertFails(withApprovals({ owner2: { name: 'owner2', at: serverTimestamp() } }, { id: 'e8' }));
+    await assertFails(withApprovals({
+      owner: { name: 'owner', at: serverTimestamp() },
+      owner2: { name: 'owner2', at: serverTimestamp() },
+    }, { id: 'e9' }));
   });
 });
 
