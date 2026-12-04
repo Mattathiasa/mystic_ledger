@@ -27,7 +27,7 @@ data with the personal Mystic Ledger app (except a copied SMS parser).
 
 ```
 flutter analyze          # must be 0 errors; fix infos too
-flutter test             # 193+ tests, all must pass
+flutter test             # 199+ tests, all must pass
 cd rules_test && npm test   # after ANY change to firestore.rules (needs Java 21 + Node 22)
 ```
 
@@ -185,6 +185,39 @@ an empty root it would publish the *landing page* over Estates — so git
 deploys are cancelled and CLI deploys are the only way this ships).
 `--archive=tgz` matters: without it the upload stalls on the thousands of
 files in `canvaskit/` and `assets/`. See README → "Put it on the web".
+
+## It is a platform, not one building
+
+Estates is meant to become a subscription product other buildings use, with
+TAMSS as the first tenant. Most of that already exists and must not be
+rebuilt: every building is `buildings/{id}`, and `firestore.rules` isolates
+tenants by requiring a `members/{uid}` document. Any signed-in user can create
+their own building. A uid can be a member of many buildings, listed by a
+collection-group query (`BuildingSetup.membershipsFor`), with
+`userBuildings/{uid}` remembering the last one opened.
+
+Decisions already made — don't re-litigate:
+
+- **Sequencing.** TAMSS first: finish steps 7–12 and get the real building in
+  daily use before building billing. Pricing and limits are guesses until
+  somebody has used it.
+- **Payments: Chapa, in ETB.** Stripe is not an option — no Ethiopian payouts,
+  and buyers in Addis pay in birr via telebirr/CBE/cards.
+- **The webhook is a Vercel Function, not a Cloud Function**, so Firebase
+  stays on **Spark**. It writes `buildings/{b}/billing/*` with the Admin SDK,
+  which bypasses the rules; clients may read that and never write it.
+- **No plan model or limits yet.** The billing path exists and nothing reads
+  it. Adding dead configuration once (the `TaxRules` rate table) was enough.
+
+Two things to settle when billing is built:
+
+- **A lapsed subscription must not lock an owner out of their own financial
+  records.** Read-only is the defensible behaviour; barring people from rent
+  and tax records they are required to keep invites a dispute.
+- **The rules' document-read budget is nearly spent.** Several rules already
+  call `role()`, `closedThrough()` and `threshold()`, and a request may read
+  only about ten documents. Gate on a subscription in the screens and the
+  state, not with another `get()` in every money rule.
 
 ## Next (needs Matty / the building)
 
