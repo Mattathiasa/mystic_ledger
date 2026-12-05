@@ -9,8 +9,10 @@ import '../models/invoice.dart';
 import '../models/lease.dart';
 import '../models/member.dart';
 import '../models/money.dart';
+import '../models/pay_run.dart';
 import '../models/payment.dart';
 import '../models/reconciliation.dart';
+import '../models/staff.dart';
 import '../models/transfer.dart';
 import '../models/unit.dart';
 
@@ -115,6 +117,28 @@ abstract class EstatesRepository {
   /// Records that somebody checked an account against the real statement.
   /// Write-once, and it never moves money.
   Future<void> recordReconciliation(Reconciliation check, {required String summary});
+
+  // ── Staff and payroll ───────────────────────────────────────────────────
+
+  Stream<List<Staff>> watchStaff();
+
+  Stream<List<PayRun>> watchPayRuns();
+
+  /// Adds or edits somebody on the payroll. Owners only: a salary is a
+  /// standing commitment, not a day-to-day entry.
+  Future<void> saveStaff(Staff person, {required String summary});
+
+  /// Seals one month's payroll. Write-once: the id is the month, so a month
+  /// cannot be run twice.
+  Future<void> sealPayRun(PayRun run, {required String summary});
+
+  /// Records that the staff, the tax office or the pension agency have
+  /// actually been paid, with the receipt number.
+  ///
+  /// [kind] says which of the three [run] carries newly filled in, so the
+  /// write touches that one field alone — which is what lets the rules refuse
+  /// a second attempt to re-date or re-reference a payment already recorded.
+  Future<void> recordPayOver(PayRun run, PayOverKind kind, {required String summary});
 
   Future<void> saveUnit(Unit unit, {required String summary});
 

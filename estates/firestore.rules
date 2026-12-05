@@ -498,6 +498,63 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      // ── Staff on the payroll ─────────────────────────────────────────────
+      //
+      // Owners only: a salary is a standing commitment, not a day-to-day
+      // entry, and it is what every pay run is computed from. Never deleted —
+      // a sealed pay run refers to these people.
+      match /staff/{id} {
+        allow read: if isMember();
+        allow create, update: if isOwner()
+          && isShortString(data().name) && isShortString(data().role)
+          && isAmount(data().monthlyGross)
+          && data().startedOn is timestamp
+          && (!('endedOn' in data()) || data().endedOn == null
+              || (data().endedOn is timestamp && data().endedOn >= data().startedOn))
+          && optString('phone', 40);
+        allow delete: if false;
+      }
+
+      // ── Pay runs: one per month, write-once once sealed ──────────────────
+      //
+      // The id IS the month, which is what stops a month being paid twice: a
+      // second attempt is a create on a document that already exists. The
+      // lines and totals never change afterwards, because they are what was
+      // actually paid — only the three "paid over" records are added as the
+      // money goes out.
+      match /payruns/{id} {
+        // A record of money going out may be filled in once and never
+        // changed: it was either paid or it was not.
+        function fillOk(key) {
+          return !data().diff(resource.data).affectedKeys().hasAny([key])
+            || (resource.data[key].at == null
+                && data()[key].at is timestamp
+                && isShortString(data()[key].receiptNo));
+        }
+
+        allow read: if isMember();
+        allow create: if isOwner()
+          && data().year is int && data().month is int
+          && data().month >= 1 && data().month <= 12
+          && id == string(data().year) + (data().month < 10 ? '0' : '') + string(data().month)
+          && data().lines is list && data().lines.size() > 0 && data().lines.size() <= 200
+          && data().sealedBy == request.auth.uid
+          && data().sealedAt == request.time
+          // Sealed is sealed: nothing has been handed over yet, and these
+          // three keys must exist for the update rule above to read them.
+          && data().salariesPaid.at == null
+          && data().taxPaid.at == null
+          && data().pensionPaid.at == null
+          && existsAfter(auditPath('payrun_' + id));
+        // Only the handing-over records may be added afterwards, and each of
+        // them only once.
+        allow update: if isOwner()
+          && data().diff(resource.data).affectedKeys()
+               .hasOnly(['salariesPaid', 'taxPaid', 'pensionPaid'])
+          && fillOk('salariesPaid') && fillOk('taxPaid') && fillOk('pensionPaid');
+        allow delete: if false;
+      }
+
       // ── Deadlines the accountant gives the building ───────────────────────
       match /deadlines/{id} {
         allow read: if isMember();
@@ -522,7 +579,8 @@ service cloud.firestore {
           && data().actorUid == request.auth.uid
           && data().at == request.time
           && data().kind in ['payment', 'reversal', 'expense', 'approval', 'invoice',
-                             'member', 'setting', 'lease', 'transfer', 'reconciliation']
+                             'member', 'setting', 'lease', 'transfer', 'reconciliation',
+                             'payroll']
           && isShortString(data().summary);
         allow update, delete: if false;
       }

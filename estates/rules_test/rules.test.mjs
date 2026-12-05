@@ -978,3 +978,125 @@ describe('invites', () => {
     await assertSucceeds(setDoc(doc(as('owner'), 'invites', 'YYYYYYYYYY'), { ...inv, createdBy: 'owner' }));
   });
 });
+
+describe('staff on the payroll', () => {
+  const person = (extra = {}) => ({
+    name: 'Guard One', role: 'Guard · night', monthlyGross: 600000, phone: '+251911000000',
+    startedOn: ts(2025, 7, 1), endedOn: null, ...extra,
+  });
+
+  it('an owner adds and edits somebody', async () => {
+    const db = as('owner');
+    await assertSucceeds(setDoc(doc(db, path('staff', 's1')), person()));
+    await assertSucceeds(setDoc(doc(db, path('staff', 's1')), person({ monthlyGross: 700000 })));
+  });
+
+  it('finance and stakeholders may read but not write', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), path('staff', 'sx')), person()));
+    await assertSucceeds(getDoc(doc(as('fin'), path('staff', 'sx'))));
+    await assertSucceeds(getDoc(doc(as('stake'), path('staff', 'sx'))));
+    await assertFails(setDoc(doc(as('fin'), path('staff', 's2')), person()));
+    await assertFails(setDoc(doc(as('stake'), path('staff', 's3')), person()));
+  });
+
+  it('refuses no name, no role, a zero salary and leaving before starting', async () => {
+    const db = as('owner');
+    for (const [id, extra] of [
+      ['b1', { name: '' }],
+      ['b2', { role: '' }],
+      ['b3', { monthlyGross: 0 }],
+      ['b4', { monthlyGross: -100 }],
+      ['b5', { endedOn: ts(2025, 6, 1) }],
+    ]) {
+      await assertFails(setDoc(doc(db, path('staff', id)), person(extra)));
+    }
+  });
+
+  it('a last day on or after the start day is fine', async () => {
+    const db = as('owner');
+    await assertSucceeds(setDoc(doc(db, path('staff', 'g1')), person({ endedOn: ts(2025, 7, 1) })));
+    await assertSucceeds(setDoc(doc(db, path('staff', 'g2')), person({ endedOn: ts(2026, 12, 31) })));
+  });
+
+  it('nobody is ever deleted — a sealed pay run names them', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), path('staff', 'sd')), person()));
+    await assertFails(deleteDoc(doc(as('owner'), path('staff', 'sd'))));
+  });
+});
+
+describe('pay runs', () => {
+  const line = (extra = {}) => ({
+    staffId: 's1', name: 'Guard One', role: 'Guard · night',
+    gross: 600000, incomeTax: 70000, employeePension: 42000, employerPension: 66000, ...extra,
+  });
+  const empty = { at: null, receiptNo: '' };
+  const run = (uid, extra = {}) => ({
+    year: 2026, month: 11, lines: [line()],
+    sealedBy: uid, sealedByName: uid, sealedAt: serverTimestamp(),
+    salariesPaid: empty, taxPaid: empty, pensionPaid: empty, ...extra,
+  });
+  const seal = (uid, id, body) => {
+    const db = as(uid);
+    const b = writeBatch(db);
+    b.set(doc(db, path('payruns', id)), body ?? run(uid));
+    b.set(doc(db, path('audit', `payrun_${id}`)), audit(uid, 'payroll'));
+    return b.commit();
+  };
+
+  it('an owner seals a month, with its audit entry', async () => {
+    await assertSucceeds(seal('owner', '202611'));
+  });
+
+  it('a pay run without its audit entry is refused', async () => {
+    const db = as('owner');
+    await assertFails(setDoc(doc(db, path('payruns', '202611')), run('owner')));
+  });
+
+  it('finance cannot seal a pay run', async () => {
+    await assertFails(seal('fin', '202611', run('fin')));
+  });
+
+  it('the id has to be the month it says it is', async () => {
+    await assertFails(seal('owner', '202612'));
+    await assertFails(seal('owner', 'november'));
+    await assertSucceeds(seal('owner', '202601', run('owner', { month: 1 })));
+  });
+
+  it('refuses an impossible month, no lines and a run sealed in another name', async () => {
+    await assertFails(seal('owner', '202613', run('owner', { month: 13 })));
+    await assertFails(seal('owner', '202600', run('owner', { month: 0 })));
+    await assertFails(seal('owner', '202611', run('owner', { lines: [] })));
+    await assertFails(seal('owner', '202611', run('owner', { sealedBy: 'owner2' })));
+  });
+
+  it('a month cannot be run twice, and a sealed run cannot be changed or deleted', async () => {
+    await assertSucceeds(seal('owner', '202611'));
+    await assertFails(seal('owner', '202611'));
+    await assertFails(updateDoc(doc(as('owner'), path('payruns', '202611')), { lines: [line({ gross: 1 })] }));
+    await assertFails(deleteDoc(doc(as('owner'), path('payruns', '202611'))));
+  });
+
+  it('every member reads the pay run', async () => {
+    await assertSucceeds(seal('owner', '202611'));
+    for (const uid of ['fin', 'stake', 'owner2']) {
+      await assertSucceeds(getDoc(doc(as(uid), path('payruns', '202611'))));
+    }
+  });
+
+  it('each payment is recorded once, with a receipt number', async () => {
+    await assertSucceeds(seal('owner', '202611'));
+    const ref = (uid) => doc(as(uid), path('payruns', '202611'));
+    const paid = { at: serverTimestamp(), receiptNo: 'RCT-1' };
+
+    await assertFails(updateDoc(ref('owner'), { taxPaid: { at: serverTimestamp(), receiptNo: '' } }));
+    await assertSucceeds(updateDoc(ref('owner'), { taxPaid: paid }));
+    // Already recorded: it cannot be re-dated, re-referenced or cleared.
+    await assertFails(updateDoc(ref('owner'), { taxPaid: { at: serverTimestamp(), receiptNo: 'RCT-2' } }));
+    await assertFails(updateDoc(ref('owner'), { taxPaid: empty }));
+    // The other two are still open.
+    await assertSucceeds(updateDoc(ref('owner2'), { salariesPaid: { ...paid, receiptNo: 'RCT-3' } }));
+    await assertFails(updateDoc(ref('fin'), { pensionPaid: { ...paid, receiptNo: 'RCT-4' } }));
+  });
+});

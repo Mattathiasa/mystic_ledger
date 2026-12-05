@@ -14,8 +14,10 @@ import '../models/invoice.dart';
 import '../models/lease.dart';
 import '../models/member.dart';
 import '../models/money.dart';
+import '../models/pay_run.dart';
 import '../models/payment.dart';
 import '../models/reconciliation.dart';
+import '../models/staff.dart';
 import '../models/transfer.dart';
 import '../models/unit.dart';
 import 'estates_repository.dart';
@@ -32,6 +34,8 @@ import 'estates_repository.dart';
 ///     accounts/{id}      bank accounts and cash boxes (owners configure)
 ///     transfers/{id}     money moved between accounts; write-once
 ///     reconciliations/{id}  "the bank said X on day D"; write-once
+///     staff/{id}         people on the payroll (owners configure)
+///     payruns/{yyyymm}   one month's payroll; write-once once sealed
 ///     audit/{id}         write-once
 ///
 /// Each money write goes in ONE batch with its audit entry. The security
@@ -163,6 +167,13 @@ class FirestoreEstatesRepository implements EstatesRepository {
   @override
   Stream<List<Reconciliation>> watchReconciliations() =>
       _list(_col('reconciliations').orderBy('checkedOn', descending: true), Reconciliation.fromMap);
+
+  @override
+  Stream<List<Staff>> watchStaff() => _list(_col('staff'), Staff.fromMap);
+
+  @override
+  Stream<List<PayRun>> watchPayRuns() =>
+      _list(_col('payruns').orderBy('year', descending: true), PayRun.fromMap);
 
   @override
   Stream<List<Deadline>> watchDeadlines() =>
@@ -338,6 +349,52 @@ class FirestoreEstatesRepository implements EstatesRepository {
       })
       ..set(_col('audit').doc('check_${check.id}'),
           _audit(AuditKind.reconciliation, summary, 'reconciliations/${check.id}'));
+    await _commit(batch);
+  }
+
+  @override
+  Future<void> saveStaff(Staff person, {required String summary}) async {
+    final batch = _db.batch()
+      ..set(_col('staff').doc(person.id), person.toMap())
+      ..set(_col('audit').doc('staff_${person.id}_${DateTime.now().millisecondsSinceEpoch}'),
+          _audit(AuditKind.setting, summary, 'staff/${person.id}'));
+    await _commit(batch);
+  }
+
+  @override
+  Future<void> sealPayRun(PayRun run, {required String summary}) async {
+    final batch = _db.batch()
+      // create(): the id is the month, so this fails rather than overwriting
+      // if the month has already been run.
+      ..set(_col('payruns').doc(run.id), {
+        ...run.toMap(),
+        'sealedBy': currentUid,
+        'sealedByName': currentName,
+        'sealedAt': FieldValue.serverTimestamp(),
+      })
+      ..set(_col('audit').doc('payrun_${run.id}'),
+          _audit(AuditKind.payroll, summary, 'payruns/${run.id}'));
+    await _commit(batch);
+  }
+
+  @override
+  Future<void> recordPayOver(PayRun run, PayOverKind kind, {required String summary}) async {
+    final field = switch (kind) {
+      PayOverKind.salaries => 'salariesPaid',
+      PayOverKind.tax => 'taxPaid',
+      PayOverKind.pension => 'pensionPaid',
+    };
+    final over = switch (kind) {
+      PayOverKind.salaries => run.salariesPaid,
+      PayOverKind.tax => run.taxPaid,
+      PayOverKind.pension => run.pensionPaid,
+    };
+    final batch = _db.batch()
+      // One field only: the rules let an empty record be filled in and never
+      // let a filled one change.
+      ..update(_col('payruns').doc(run.id), {field: over.toMap()})
+      ..set(_col('audit').doc('payover_${run.id}_${DateTime.now().millisecondsSinceEpoch}'),
+          _audit(AuditKind.payroll, summary, 'payruns/${run.id}'));
     await _commit(batch);
   }
 

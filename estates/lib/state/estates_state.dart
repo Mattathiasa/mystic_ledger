@@ -8,6 +8,7 @@ import '../domain/accounts.dart';
 import '../domain/invoice_generator.dart';
 import '../domain/lease_alerts.dart';
 import '../domain/ledger_math.dart';
+import '../domain/payroll.dart';
 import '../domain/shares.dart';
 import '../domain/tax_rules.dart';
 import '../domain/tenant_import.dart';
@@ -26,8 +27,10 @@ import '../models/member.dart';
 // Screens use role.canWrite / canManage; re-export so they get the extension.
 export '../models/member.dart' show Member, MemberRole, MemberRolePermissions;
 import '../models/money.dart';
+import '../models/pay_run.dart';
 import '../models/payment.dart';
 import '../models/reconciliation.dart';
+import '../models/staff.dart';
 import '../models/transfer.dart';
 import '../models/unit.dart';
 
@@ -54,6 +57,9 @@ class EstatesState extends ChangeNotifier {
       repo.watchAccounts().listen((v) => _set(() => accounts = [...v]..sort(_byAccount)), onError: _fail),
       repo.watchTransfers().listen((v) => _set(() => transfers = v), onError: _fail),
       repo.watchReconciliations().listen((v) => _set(() => checks = v), onError: _fail),
+      repo.watchStaff().listen((v) => _set(() => staff = [...v]..sort(_byPay)), onError: _fail),
+      repo.watchPayRuns().listen((v) => _set(() => payRuns = [...v]..sort((a, b) => b.id.compareTo(a.id))),
+          onError: _fail),
     ]);
   }
 
@@ -84,11 +90,18 @@ class EstatesState extends ChangeNotifier {
   List<Account> accounts = const [];
   List<Transfer> transfers = const [];
   List<Reconciliation> checks = const [];
+  List<Staff> staff = const [];
+  List<PayRun> payRuns = const [];
 
   List<InvoiceView>? _views;
 
   static int _byLabel(Unit a, Unit b) =>
       a.floor != b.floor ? a.floor.compareTo(b.floor) : compareUnitLabels(a.label, b.label);
+
+  /// Highest paid first, as the payroll table reads.
+  static int _byPay(Staff a, Staff b) => a.monthlyGross != b.monthlyGross
+      ? b.monthlyGross.compareTo(a.monthlyGross)
+      : a.name.compareTo(b.name);
 
   /// Current, then savings, then cash boxes — the order the design shows.
   static int _byAccount(Account a, Account b) => a.type.index != b.type.index
@@ -970,6 +983,104 @@ class EstatesState extends ChangeNotifier {
           '${Money.format(bankSays)}, ledger ${Money.format(ledgerSaid)}, '
           '${check.matches ? 'no gap' : 'gap ${Money.signed(check.gap)}'}'
           '${check.note.isEmpty ? '' : ' — "${check.note}"'}',
+    );
+  }
+
+  // ── Staff and payroll ───────────────────────────────────────────────────
+
+  /// Who is on the payroll today.
+  List<Staff> get activeStaff => staff.where((p) => p.isActiveOn(today)).toList();
+
+  /// Adds or edits somebody on the payroll. Owners only.
+  Future<void> saveStaff(Staff person, {required bool isNew}) {
+    _require(role.canManage);
+    final problem = person.problem;
+    if (problem != null) throw ArgumentError(problem);
+    return repo.saveStaff(
+      person,
+      summary: isNew
+          ? 'added ${person.name} to the payroll as ${person.role}, '
+              '${Money.format(person.monthlyGross)} a month'
+          : 'changed ${person.name}: ${person.role}, '
+              '${Money.format(person.monthlyGross)} a month'
+              '${person.endedOn == null ? '' : ', left'}',
+    );
+  }
+
+  PayRun? payRunFor(int year, int month) {
+    final id = PayRun.idFor(year, month);
+    for (final r in payRuns) {
+      if (r.id == id) return r;
+    }
+    return null;
+  }
+
+  /// What the month's payroll would come to, at today's salaries and rates.
+  /// Nothing is stored until it is sealed.
+  List<PayLine> draftPayRun(int year, int month) =>
+      payLinesFor(staff: staff, year: year, month: month, rules: rules);
+
+  /// Why this month cannot be run, or null when it can.
+  String? payRunProblemFor(int year, int month) => payRunProblem(
+        lines: draftPayRun(year, month),
+        alreadyRun: payRunFor(year, month) != null,
+        // Payday is usually the month's last day, so that day counts as over.
+        monthIsOver: !DateTime(year, month + 1, 0).isAfter(dateOnly(today)),
+      );
+
+  /// Freezes the month's payroll. Owners only, and only once — the document
+  /// id is the month.
+  Future<void> sealPayRun(int year, int month) {
+    _require(role.canManage);
+    final problem = payRunProblemFor(year, month);
+    if (problem != null) throw ArgumentError(problem);
+    final lines = draftPayRun(year, month);
+    final run = PayRun(
+      id: PayRun.idFor(year, month),
+      year: year,
+      month: month,
+      lines: lines,
+      sealedBy: repo.currentUid,
+      sealedByName: repo.currentName,
+      sealedAt: today,
+    );
+    return repo.sealPayRun(
+      run,
+      summary: 'sealed the ${monthName3(month)} $year pay run: ${lines.length} staff, '
+          '${Money.format(run.gross)} gross, ${Money.format(run.incomeTax)} income tax, '
+          '${Money.format(run.pensionTotal)} pension, ${Money.format(run.takeHome)} paid out',
+    );
+  }
+
+  /// Which of the three payments a "paid over" record is about.
+  Future<void> recordPayOver(
+    PayRun run,
+    PayOverKind kind, {
+    required String receiptNo,
+  }) {
+    _require(role.canManage);
+    final receipt = receiptNo.trim();
+    if (receipt.isEmpty) {
+      throw ArgumentError('Enter the receipt number — it is what proves this was paid.');
+    }
+    final over = PayOver(at: today, receiptNo: receipt);
+    final next = PayRun(
+      id: run.id,
+      year: run.year,
+      month: run.month,
+      lines: run.lines,
+      sealedBy: run.sealedBy,
+      sealedByName: run.sealedByName,
+      sealedAt: run.sealedAt,
+      salariesPaid: kind == PayOverKind.salaries ? over : run.salariesPaid,
+      taxPaid: kind == PayOverKind.tax ? over : run.taxPaid,
+      pensionPaid: kind == PayOverKind.pension ? over : run.pensionPaid,
+    );
+    return repo.recordPayOver(
+      next,
+      kind,
+      summary: '${kind.label} for ${monthName3(run.month)} ${run.year} paid, '
+          'receipt $receipt',
     );
   }
 

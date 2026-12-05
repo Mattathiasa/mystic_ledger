@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../domain/invoice_generator.dart';
+import '../domain/payroll.dart';
 import '../domain/tax_rules.dart';
 import '../domain/unit_plan.dart';
 import '../models/account.dart';
@@ -8,13 +9,16 @@ import '../models/audit_entry.dart';
 import '../models/building.dart';
 import '../models/deadline.dart';
 import '../models/expense.dart';
+import '../models/firestore_codec.dart';
 import '../models/invite.dart';
 import '../models/invoice.dart';
 import '../models/lease.dart';
 import '../models/member.dart';
 import '../models/money.dart';
+import '../models/pay_run.dart';
 import '../models/payment.dart';
 import '../models/reconciliation.dart';
+import '../models/staff.dart';
 import '../models/transfer.dart';
 import '../models/unit.dart';
 import 'estates_repository.dart';
@@ -52,6 +56,8 @@ class DemoEstatesRepository implements EstatesRepository {
   final _accounts = _Table<Account>([]);
   final _transfers = _Table<Transfer>([]);
   final _checks = _Table<Reconciliation>([]);
+  final _staff = _Table<Staff>([]);
+  final _payRuns = _Table<PayRun>([]);
   int _seq = 0;
 
   @override
@@ -103,6 +109,10 @@ class DemoEstatesRepository implements EstatesRepository {
   Stream<List<Transfer>> watchTransfers() => _transfers.watch();
   @override
   Stream<List<Reconciliation>> watchReconciliations() => _checks.watch();
+  @override
+  Stream<List<Staff>> watchStaff() => _staff.watch();
+  @override
+  Stream<List<PayRun>> watchPayRuns() => _payRuns.watch();
 
   // ── Writes ──────────────────────────────────────────────────────────────
 
@@ -246,6 +256,27 @@ class DemoEstatesRepository implements EstatesRepository {
   Future<void> recordReconciliation(Reconciliation check, {required String summary}) async {
     _checks.put([check, ..._checks.items]);
     _log(AuditKind.reconciliation, summary, 'reconciliations/${check.id}');
+  }
+
+  @override
+  Future<void> saveStaff(Staff person, {required String summary}) async {
+    final exists = _staff.items.any((p) => p.id == person.id);
+    _staff.put(exists
+        ? [for (final p in _staff.items) p.id == person.id ? person : p]
+        : [..._staff.items, person]);
+    _log(AuditKind.setting, summary, 'staff/${person.id}');
+  }
+
+  @override
+  Future<void> sealPayRun(PayRun run, {required String summary}) async {
+    _payRuns.put([run, ..._payRuns.items]);
+    _log(AuditKind.payroll, summary, 'payruns/${run.id}');
+  }
+
+  @override
+  Future<void> recordPayOver(PayRun run, PayOverKind kind, {required String summary}) async {
+    _payRuns.put([for (final r in _payRuns.items) r.id == run.id ? run : r]);
+    _log(AuditKind.payroll, summary, 'payruns/${run.id}');
   }
 
   @override
@@ -526,6 +557,39 @@ class DemoEstatesRepository implements EstatesRepository {
       exp('e10', 'Salaries · 6 staff', ExpenseCategory.salaries, 120000, 5),
     ]);
 
+    // SAMPLE staff. The roles are the ones a building really has; the names
+    // and salaries are invented, like the tenants above — real staff are
+    // entered in Admin.
+    final hired = DateTime(today.year - 2, 7, 1);
+    final staff = <Staff>[
+      Staff(id: 's1', name: 'Fasil T.', role: 'Building manager', monthlyGross: Money.birr(24000), startedOn: hired),
+      Staff(id: 's2', name: 'Getachew B.', role: 'Guard · day', monthlyGross: Money.birr(5800), startedOn: hired),
+      Staff(id: 's3', name: 'Mulugeta A.', role: 'Guard · night', monthlyGross: Money.birr(5800), startedOn: hired),
+      Staff(id: 's4', name: 'Endale K.', role: 'Guard · parking', monthlyGross: Money.birr(5800), startedOn: hired),
+      Staff(id: 's5', name: 'Zewditu H.', role: 'Cleaner', monthlyGross: Money.birr(4200), startedOn: hired),
+      Staff(id: 's6', name: 'Birtukan D.', role: 'Cleaner', monthlyGross: Money.birr(4200), startedOn: hired),
+    ];
+    _staff.put(staff);
+
+    // Last month is sealed and the staff have been paid, but the tax and the
+    // pension have not been handed over yet — which is what the "Paid over?"
+    // card is for.
+    final sealedLines =
+        payLinesFor(staff: staff, year: prev.year, month: prev.month, rules: building.effectiveTaxRules);
+    final payday = DateTime(prev.year, prev.month, daysInMonth(prev.year, prev.month));
+    _payRuns.put([
+      PayRun(
+        id: PayRun.idFor(prev.year, prev.month),
+        year: prev.year,
+        month: prev.month,
+        lines: sealedLines,
+        sealedBy: 'yonas',
+        sealedByName: 'Yonas A.',
+        sealedAt: payday,
+        salariesPaid: PayOver(at: payday, receiptNo: 'PAY-${prev.year}${prev.month.toString().padLeft(2, '0')}'),
+      ),
+    ]);
+
     _log(AuditKind.member, 'invited Biruk H. as Finance', 'members/biruk', at: prev, uid: 'yonas');
     _log(AuditKind.invoice, 'issued ${invoices.length} rent invoices', 'invoices',
         at: DateTime(today.year, today.month, 1), uid: 'meron');
@@ -534,6 +598,9 @@ class DemoEstatesRepository implements EstatesRepository {
           'payments/${p.id}', at: p.receivedOn, uid: 'meron');
     }
     _log(AuditKind.approval, 'approved "Elevator quarterly service" −42,000', 'expenses/e4', at: on(26), uid: 'yonas');
+    _log(AuditKind.payroll, 'sealed the pay run for month ${prev.month} of ${prev.year}: '
+        '${sealedLines.length} staff', 'payruns/${PayRun.idFor(prev.year, prev.month)}',
+        at: payday, uid: 'yonas');
   }
 }
 
