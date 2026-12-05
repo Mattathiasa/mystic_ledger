@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../l10n/l10n.dart';
 import '../domain/ethiopian_calendar.dart';
+import '../domain/payroll.dart';
 import '../domain/shares.dart';
 import '../domain/tax_rules.dart';
 import '../domain/unit_plan.dart';
@@ -10,6 +11,7 @@ import '../models/account.dart';
 import '../models/building.dart';
 import '../models/lease.dart';
 import '../models/money.dart';
+import '../models/staff.dart';
 import '../models/unit.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
@@ -17,6 +19,7 @@ import '../widgets/grimoire_widgets.dart';
 import 'deadlines.dart';
 import 'import_screen.dart';
 import 'lease_form.dart';
+import 'payroll_screen.dart';
 import 'shell.dart';
 import 'tax_screen.dart';
 
@@ -53,6 +56,8 @@ class AdminScreen extends StatelessWidget {
         _FloorsSection(state: s),
         const SizedBox(height: 20),
         _LeasesSection(state: s),
+        const SizedBox(height: 20),
+        _StaffSection(state: s, canEdit: canEdit),
         const SizedBox(height: 20),
         _TaxRatesSection(key: ValueKey(b.taxRules?.toMap().toString() ?? 'default'), state: s, canEdit: canEdit),
         const SizedBox(height: 20),
@@ -617,6 +622,106 @@ Future<Earmark?> _askEarmark(BuildContext context) async {
   amount.dispose();
   if (ok != true || labelText.isEmpty || value == null) return null;
   return Earmark(label: labelText, amount: value);
+}
+
+// ── Staff ───────────────────────────────────────────────────────────────────
+
+/// Admin section 6: who is on the payroll and what they earn. Every pay run
+/// is computed from this, which is why only owners may change it.
+class _StaffSection extends StatelessWidget {
+  const _StaffSection({required this.state, required this.canEdit});
+
+  final EstatesState state;
+  final bool canEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final staff = state.staff;
+    final active = state.activeStaff;
+    final monthly = active.fold<int>(0, (t, p) => t + p.monthlyGross);
+    return Slip(
+      color: Grimoire.slip,
+      padding: const EdgeInsets.all(24),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _sectionTitle(
+          'Staff',
+          staff.isEmpty
+              ? 'Nobody yet'
+              : '${active.length} on the payroll · ${Money.format(monthly)} a month',
+        ),
+        if (staff.isEmpty)
+          const T('Add the guards, the cleaners and the manager with their monthly '
+              'salary. Payroll then works out each person\'s income tax and both '
+              'pension shares every month.'),
+        for (final p in staff) ...[
+          _StaffAdminRow(person: p, state: state, canEdit: canEdit),
+          const SizedBox(height: 6),
+        ],
+        const SizedBox(height: 4),
+        const T('Nobody is ever deleted — a sealed pay run names them. Give a last '
+            'day instead, and they drop out of later months.'),
+        if (canEdit) ...[
+          const SizedBox(height: 10),
+          Row(children: [
+            TextButton(
+              onPressed: () => showStaffForm(context, state),
+              child: const T('+ ADD STAFF'),
+            ),
+            const Spacer(),
+            TextButton(
+              onPressed: () => EstatesShell.goTo(context, 'Payroll'),
+              child: const T('RUN THE PAYROLL →'),
+            ),
+          ]),
+        ],
+      ]),
+    );
+  }
+}
+
+class _StaffAdminRow extends StatelessWidget {
+  const _StaffAdminRow({required this.person, required this.state, required this.canEdit});
+
+  final Staff person;
+  final EstatesState state;
+  final bool canEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final line = payLineFor(person, state.rules);
+    final gone = person.endedOn != null && !person.isActiveOn(state.today);
+    return LedgerRow(
+      onTap: canEdit ? () => showStaffForm(context, state, existing: person) : null,
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(person.name, style: Grimoire.figure(13)),
+            Text(person.role, style: Grimoire.label(size: 9)),
+          ]),
+        ),
+        SizedBox(
+          width: 110,
+          child: Text(
+            Money.format(person.monthlyGross),
+            textAlign: TextAlign.right,
+            style: Grimoire.figure(13),
+          ),
+        ),
+        SizedBox(
+          width: 120,
+          child: Text(
+            '${tr('takes home')} ${Money.format(line.takeHome)}',
+            textAlign: TextAlign.right,
+            style: Grimoire.label(size: 9),
+          ),
+        ),
+        if (gone) ...[
+          const SizedBox(width: 8),
+          Stamp(tr('LEFT'), background: Grimoire.slipHighest, foreground: Grimoire.inkSoft),
+        ],
+      ]),
+    );
+  }
 }
 
 // ── Shareholders ────────────────────────────────────────────────────────────

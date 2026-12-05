@@ -14,6 +14,7 @@ import 'expenses_screen.dart';
 import 'invoices_screen.dart';
 import 'members_screen.dart';
 import 'overview_screen.dart';
+import 'payroll_screen.dart';
 import 'reports_screen.dart';
 import 'tax_screen.dart';
 import 'units_screen.dart';
@@ -31,6 +32,7 @@ final _destinations = <_Dest>[
   _Dest('Rent & Invoices', Icons.receipt_long_outlined, () => const InvoicesScreen()),
   _Dest('Bank Accounts', Icons.account_balance_wallet_outlined, () => const AccountsScreen()),
   _Dest('Expenses', Icons.payments_outlined, () => const ExpensesScreen()),
+  _Dest('Payroll', Icons.badge_outlined, () => const PayrollScreen()),
   _Dest('Tax Center', Icons.account_balance_outlined, () => const TaxScreen()),
   _Dest('Reports', Icons.summarize_outlined, () => const ReportsScreen()),
   _Dest('Members & Audit', Icons.group_outlined, () => const MembersScreen()),
