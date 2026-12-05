@@ -593,6 +593,29 @@ describe('tax rates and thresholds', () => {
     await assertSucceeds(updateDoc(doc(as('owner'), 'buildings', B), { taxRules: rules() }));
   });
 
+  it('accepts an employment schedule, and refuses an empty or huge one', async () => {
+    const db = as('owner');
+    await assertSucceeds(updateDoc(doc(db, 'buildings', B), {
+      taxRules: rules({
+        employmentBrackets: [
+          { upTo: 200000, rate: 0 },
+          { upTo: null, rate: 3500 },
+        ],
+      }),
+    }));
+    await assertFails(updateDoc(doc(db, 'buildings', B), {
+      taxRules: rules({ employmentBrackets: [] }),
+    }));
+    await assertFails(updateDoc(doc(db, 'buildings', B), {
+      taxRules: rules({
+        employmentBrackets: Array.from({ length: 21 }, () => ({ upTo: null, rate: 0 })),
+      }),
+    }));
+    await assertFails(updateDoc(doc(db, 'buildings', B), {
+      taxRules: rules({ employmentBrackets: 'all of it' }),
+    }));
+  });
+
   it('an older stored map without the new keys still saves', async () => {
     await assertSucceeds(updateDoc(doc(as('owner'), 'buildings', B), {
       taxRules: {

@@ -1122,6 +1122,7 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
   late final _pensionFirm = TextEditingController(text: _pct(_start.pensionEmployerRate));
   late final _leaseAlert = TextEditingController(text: '${_start.leaseAlertDays}');
   late final List<_BracketRow> _rows = [for (final b in _start.individualRentalBrackets) _BracketRow(b)];
+  late final List<_BracketRow> _payRows = [for (final b in _start.employmentBrackets) _BracketRow(b)];
   String? _error;
   bool _busy = false;
 
@@ -1136,7 +1137,7 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
     ]) {
       c.dispose();
     }
-    for (final r in _rows) {
+    for (final r in [..._rows, ..._payRows]) {
       r.dispose();
     }
     super.dispose();
@@ -1181,8 +1182,21 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
       setState(() => _error = 'Lease alerts must be a number of days.');
       return null;
     }
+    final payBrackets = <Bracket>[];
+    for (var i = 0; i < _payRows.length; i++) {
+      final r = _payRows[i];
+      final rate = _bps(r.rate.text);
+      final last = i == _payRows.length - 1;
+      final up = last ? null : Money.parse(r.upTo.text);
+      if (rate == null || (!last && up == null)) {
+        setState(() => _error = 'Employment bracket ${i + 1}: fill in the amount and the rate.');
+        return null;
+      }
+      payBrackets.add(Bracket(up, rate));
+    }
     return _start.copyWith(
       label: _label.text,
+      employmentBrackets: payBrackets,
       companyRentalRate: company,
       vatRate: vat,
       individualRentalBrackets: brackets,
@@ -1334,6 +1348,63 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
           TextButton(
             onPressed: () => setState(() => _rows.insert(_rows.length - 1, _BracketRow(const Bracket(0, 0)))),
             child: const T('+ ADD BRACKET'),
+          ),
+        const SizedBox(height: 18),
+        T('EMPLOYMENT BRACKETS (MONTHLY, PER PERSON)', style: Grimoire.label()),
+        const SizedBox(height: 4),
+        // The design says this in as many words on the Payroll screen, and it
+        // belongs here too: these are the bands the app will tax real
+        // salaries with.
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Grimoire.goldWash,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: const T('Confirm the brackets above 7,000 with your accountant before '
+              'the first pay run. The lower bands are settled; the upper ones are '
+              "the app's reading of the law, not advice."),
+        ),
+        const SizedBox(height: 10),
+        for (var i = 0; i < _payRows.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(children: [
+              SizedBox(
+                width: 110,
+                child: Text(
+                  i == 0
+                      ? 'From 0'
+                      : 'Above ${_payRows[i - 1].upTo.text.isEmpty ? '…' : _payRows[i - 1].upTo.text}',
+                  style: Grimoire.figure(13, weight: FontWeight.w500),
+                ),
+              ),
+              Expanded(
+                child: i == _payRows.length - 1
+                    ? T('and above', style: Grimoire.label(size: 10))
+                    : TextField(
+                        controller: _payRows[i].upTo,
+                        enabled: on,
+                        keyboardType: TextInputType.number,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(labelText: tr('UP TO (ETB / MONTH)')),
+                      ),
+              ),
+              const SizedBox(width: 10),
+              pctField(_payRows[i].rate, 'RATE'),
+              if (on && _payRows.length > 1)
+                IconButton(
+                  tooltip: tr('Remove bracket'),
+                  icon: const Icon(Icons.close),
+                  onPressed: () => setState(() => _payRows.removeAt(i).dispose()),
+                ),
+            ]),
+          ),
+        if (on)
+          TextButton(
+            onPressed: () =>
+                setState(() => _payRows.insert(_payRows.length - 1, _BracketRow(const Bracket(0, 0)))),
+            child: const T('+ ADD EMPLOYMENT BRACKET'),
           ),
         if (_error != null) ...[
           const SizedBox(height: 8),

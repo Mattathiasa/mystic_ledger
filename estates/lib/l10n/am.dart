@@ -592,4 +592,12 @@ const Map<String, String> amharic = {
       'ለአቅራቢው የሰጡትን የቅናሽ ደረሰኝ ቁጥር ያስገቡ።',
   'Salaries are not supplier withholding — payroll has its own tax.':
       'ደመወዝ የአቅራቢ ቅናሽ አይደለም — ደመወዝ የራሱ ግብር አለው።',
+
+  // ── Employment tax brackets ───────────────────────────────────────────────
+  'EMPLOYMENT BRACKETS (MONTHLY, PER PERSON)': 'የሥራ ግብር ደረጃዎች (በወር፣ ለእያንዳንዱ ሰው)',
+  'UP TO (ETB / MONTH)': 'እስከ (ብር / ወር)',
+  '+ ADD EMPLOYMENT BRACKET': '+ የሥራ ግብር ደረጃ ጨምር',
+  "Confirm the brackets above 7,000 with your accountant before the first pay run. The lower bands are settled; the upper ones are the app's reading of the law, not advice.":
+      'ከ7,000 በላይ ያሉትን ደረጃዎች ከመጀመሪያው ደመወዝ ክፍያ በፊት ከሂሳብ ባለሙያዎ ጋር ያረጋግጡ። የታችኞቹ ደረጃዎች የተረጋገጡ ናቸው፤ የላይኞቹ የመተግበሪያው የሕግ ንባብ ናቸው፣ ምክር አይደሉም።',
+  'Add at least one employment bracket.': 'ቢያንስ አንድ የሥራ ግብር ደረጃ ይጨምሩ።',
 };

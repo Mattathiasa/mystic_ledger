@@ -22,6 +22,11 @@ class TaxRules {
   final String label;
   final List<Bracket> individualRentalBrackets;
 
+  /// Monthly employment income tax, for staff on the payroll. A different
+  /// schedule from [individualRentalBrackets], which is annual rental income
+  /// for a co-owner — do not mix them up.
+  final List<Bracket> employmentBrackets;
+
   /// Profit tax on a company's taxable rental income. The design's section 7
   /// calls this "Profit tax"; it is the same number.
   final BasisPoints companyRentalRate;
@@ -65,6 +70,7 @@ class TaxRules {
   const TaxRules({
     required this.label,
     required this.individualRentalBrackets,
+    this.employmentBrackets = defaultEmploymentBrackets,
     required this.companyRentalRate,
     required this.vatRate,
     required this.fiscalYearStartMonth,
@@ -98,6 +104,21 @@ class TaxRules {
     fiscalYearStartDay: 8,
   );
 
+  /// Monthly employment income tax, as the app reads it.
+  ///
+  /// The accountant must confirm these — especially the bands above 7,000,
+  /// which the Payroll screen says in as many words. Verified against the
+  /// design's worked figures: 6,000 gross pays 700, 4,500 pays 400 and
+  /// 25,000 pays 6,700.
+  static const defaultEmploymentBrackets = [
+    Bracket(200000, 0), //         0 – 2,000 birr
+    Bracket(400000, 1500), //  2,001 – 4,000
+    Bracket(700000, 2000), //  4,001 – 7,000
+    Bracket(1000000, 2500), // 7,001 – 10,000
+    Bracket(1400000, 3000), // 10,001 – 14,000
+    Bracket(null, 3500), //       over 14,000
+  ];
+
   // ── Stored per building, so the owner can update rates when the law
   //    changes (Admin → Tax rates) without a new app release. ─────────────
 
@@ -107,6 +128,9 @@ class TaxRules {
         'vatRate': vatRate,
         'brackets': [
           for (final b in individualRentalBrackets) {'upTo': b.upTo, 'rate': b.rate},
+        ],
+        'employmentBrackets': [
+          for (final b in employmentBrackets) {'upTo': b.upTo, 'rate': b.rate},
         ],
         'withholdingRate': withholdingRate,
         'withholdingGoodsOver': withholdingGoodsOver,
@@ -130,6 +154,17 @@ class TaxRules {
               readInt(b['rate']),
             ),
         ],
+        // Absent on a map written before payroll existed: fall back to the
+        // seeded schedule rather than to no tax at all.
+        employmentBrackets: m['employmentBrackets'] == null
+            ? defaultEmploymentBrackets
+            : [
+                for (final b in (m['employmentBrackets'] as List?) ?? const [])
+                  Bracket(
+                    (b as Map)['upTo'] == null ? null : readInt(b['upTo']),
+                    readInt(b['rate']),
+                  ),
+              ],
         fiscalYearStartMonth: 7,
         fiscalYearStartDay: 8,
         withholdingRate: readInt(m['withholdingRate'], ethiopia2025.withholdingRate),
@@ -148,6 +183,7 @@ class TaxRules {
     BasisPoints? companyRentalRate,
     BasisPoints? vatRate,
     List<Bracket>? individualRentalBrackets,
+    List<Bracket>? employmentBrackets,
     BasisPoints? withholdingRate,
     Santim? withholdingGoodsOver,
     Santim? withholdingServicesOver,
@@ -163,6 +199,7 @@ class TaxRules {
         companyRentalRate: companyRentalRate ?? this.companyRentalRate,
         vatRate: vatRate ?? this.vatRate,
         individualRentalBrackets: individualRentalBrackets ?? this.individualRentalBrackets,
+        employmentBrackets: employmentBrackets ?? this.employmentBrackets,
         fiscalYearStartMonth: fiscalYearStartMonth,
         fiscalYearStartDay: fiscalYearStartDay,
         withholdingRate: withholdingRate ?? this.withholdingRate,
@@ -191,6 +228,25 @@ class TaxRules {
     if (lastYearProfitTax < 0) return "Last year's profit tax cannot be negative.";
     if (leaseAlertDays < 1 || leaseAlertDays > 365) {
       return 'Lease alerts must start between 1 and 365 days before the end.';
+    }
+    final eb = employmentBrackets;
+    if (eb.isEmpty) return 'Add at least one employment bracket.';
+    if (eb.last.upTo != null) {
+      return 'The last employment bracket must be open-ended ("and above").';
+    }
+    var ePrev = 0;
+    for (var i = 0; i < eb.length; i++) {
+      if (!rateOk(eb[i].rate)) {
+        return 'Employment bracket ${i + 1}: the rate must be between 0% and 100%.';
+      }
+      final up = eb[i].upTo;
+      if (i < eb.length - 1) {
+        if (up == null) return 'Only the last employment bracket can be open-ended.';
+        if (up <= ePrev) {
+          return 'Employment bracket ${i + 1} must end above ${Money.format(ePrev)}.';
+        }
+        ePrev = up;
+      }
     }
     final b = individualRentalBrackets;
     if (b.isEmpty) return 'Add at least one bracket.';
@@ -230,20 +286,27 @@ class TaxRules {
     return true;
   }
 
-  /// Progressive tax on one person's annual taxable rental income.
-  Santim individualRentalTax(Santim annualTaxable) {
-    if (annualTaxable <= 0) return 0;
+  /// Walks a progressive schedule: each band taxed at its own rate.
+  static Santim progressive(List<Bracket> brackets, Santim amount) {
+    if (amount <= 0) return 0;
     var tax = 0;
     var lower = 0;
-    for (final b in individualRentalBrackets) {
+    for (final b in brackets) {
       final upper = b.upTo;
-      final top = (upper == null || annualTaxable < upper) ? annualTaxable : upper;
+      final top = (upper == null || amount < upper) ? amount : upper;
       if (top > lower) tax += Money.percentOf(top - lower, b.rate);
-      if (upper == null || annualTaxable <= upper) break;
+      if (upper == null || amount <= upper) break;
       lower = upper;
     }
     return tax;
   }
+
+  /// Progressive tax on one person's annual taxable rental income.
+  Santim individualRentalTax(Santim annualTaxable) =>
+      progressive(individualRentalBrackets, annualTaxable);
+
+  /// Monthly employment income tax on one person's gross pay.
+  Santim employmentTax(Santim monthlyGross) => progressive(employmentBrackets, monthlyGross);
 
   Santim companyRentalTax(Santim annualTaxable) =>
       annualTaxable <= 0 ? 0 : Money.percentOf(annualTaxable, companyRentalRate);

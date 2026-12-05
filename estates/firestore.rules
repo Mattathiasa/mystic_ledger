@@ -109,6 +109,13 @@ service cloud.firestore {
           && data().taxRules.vatRate is int && data().taxRules.vatRate >= 0 && data().taxRules.vatRate <= 10000
           && data().taxRules.brackets is list && data().taxRules.brackets.size() > 0
           && data().taxRules.brackets.size() <= 20
+          // Monthly employment income tax, for the payroll. Absent on a map
+          // written before payroll existed, which falls back to the seeded
+          // schedule in TaxRules.fromMap rather than to no tax at all.
+          && (!('employmentBrackets' in data().taxRules)
+              || (data().taxRules.employmentBrackets is list
+                  && data().taxRules.employmentBrackets.size() > 0
+                  && data().taxRules.employmentBrackets.size() <= 20))
           && tRate('withholdingRate') && tRate('minTurnoverTaxRate') && tRate('quarterlyAdvanceRate')
           && tRate('pensionEmployeeRate') && tRate('pensionEmployerRate')
           && tAmount('withholdingGoodsOver') && tAmount('withholdingServicesOver')
