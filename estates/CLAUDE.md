@@ -27,7 +27,7 @@ data with the personal Mystic Ledger app (except a copied SMS parser).
 
 ```
 flutter analyze          # must be 0 errors; fix infos too
-flutter test             # 227+ tests, all must pass
+flutter test             # 255+ tests, all must pass
 cd rules_test && npm test   # after ANY change to firestore.rules (needs Java 21 + Node 22)
 ```
 
@@ -77,7 +77,7 @@ shapes. **Every name, amount and bank in them is sample data** — never seed
 it. The five shareholder names belong in tests only; in the app they are
 entered through Admin.
 
-Steps 1–7 of the 13-step build-out are done:
+Steps 1–8 of the 13-step build-out are done:
 
 1. **Building settings** — `tin`, `vatNumber`, `goLiveDate` on `Building`,
    owner-only and validated in rules (10 digits; the go-live date cannot move
@@ -132,14 +132,28 @@ Steps 1–7 of the 13-step build-out are done:
    `TaxRules`; `ExpenseCategory.supply` says which a bill is, salaries
    excluded.
 
+8. **Staff and payroll.** `staff/{id}` (owner-only, never deleted — a sealed
+   pay run names them; give a last day instead) and `payruns/{yyyymm}`, where
+   **the id is the month**: that is what stops a month being paid twice,
+   because a second attempt is a create on a document that already exists.
+   `domain/payroll.dart` works out each line from the salaries and the
+   brackets; the figures are **stored on the run**, not recalculated, so a
+   sealed month keeps saying what was paid after a salary or a bracket
+   changes. Employment tax is progressive over `TaxRules.employmentBrackets`;
+   pension is a flat 7% from the employee and 11% from the building, both on
+   the basic salary. Only the three "paid over" records may be added
+   afterwards, each once and each with a receipt number — the repository
+   writes **one field** per call so the rules can refuse a second attempt.
+   New Payroll screen per `Payroll.dc.html`; Admin section 6 is Staff.
+
 Plus, outside the numbered steps: **every rate and threshold in design
 section 7 is now editable in Admin** — withholding and its goods/services
 thresholds, minimum turnover tax, the quarterly advance, last year's profit
-tax, both pension rates and the lease-alert days. Steps 7–9 will consume
-them; they exist now so those steps add logic only. `TaxRules.fromMap` falls
+tax, both pension rates and the lease-alert days. Steps 7 and 8 consumed the
+withholding and pension rates; Step 9 consumes the rest. `TaxRules.fromMap` falls
 back to the seeded value for every key, so an older stored map still loads.
 
-Seven things worth knowing before Steps 8–12:
+Things worth knowing before Steps 9–12:
 
 - **`Building.shares` ≠ `Building.coOwners`.** Shares split the company's
   profit (the Five Shares card). `coOwners` exists only for the `individuals`
@@ -172,9 +186,19 @@ Seven things worth knowing before Steps 8–12:
   every tax figure — don't merge the two. Rejected expenses are excluded on
   the basis that a refused expense was paid back; there is no refund entry
   yet, so that is a known gap.
+- **A pay run does not post to the accounts.** It is the calculation; the
+  three payments it implies are still entered as expenses from the account
+  they left. A deliberate seam — the screen says so — but it means payroll
+  figures and account balances are only reconciled by a person.
+- **Payday counts as the month being over.** `payRunProblem` takes
+  `monthIsOver`, and the state passes "the last day has arrived", not "the
+  month has passed", because a building pays its staff on the last day.
+- **A pay run is sealed by an owner, including on the demo.** The sample
+  building seals last month with the salaries paid and the tax and pension
+  still outstanding, so the "Paid over?" card has something to show.
 
-Still to do (Steps 8–12): staff and payroll, the Tax Center rebuild, the
-Admin wizard, the seal and full backup, and the Overview/mobile redesign.
+Still to do (Steps 9–12): the Tax Center rebuild, the Admin wizard, the seal
+and full backup, and the Overview/mobile redesign.
 
 An audit entry for a decision is keyed **per approver**:
 `decision_<expenseId>_<uid>` and `transferdecision_<id>_<uid>`. A fixed id
@@ -185,15 +209,12 @@ Rules note: compare approval maps as **key lists**, not maps. An empty map
 literal is not something these rules can call `.keys()` on, and the symptom
 is an evaluation error rather than a refusal.
 
-Step 7 will **rewrite the existing single-owner approval rule** into
-two-owner, and the Move Money sheet already shows the threshold warning
-without enforcing it. That is a tightening, but several `rules_test` cases
-assert the current one-owner behaviour and will need rewriting with it.
-
 The audit `kind` whitelist in `firestore.rules` is a closed list
 (`payment, reversal, expense, approval, invoice, member, setting, lease,
-transfer, reconciliation`). Steps 7, 8 and 11 add new audited actions and
-must each extend it; Steps 1, 3 and account configuration reuse `setting`.
+transfer, reconciliation, payroll`). Step 11 adds another audited action and
+must extend it; Steps 1, 3, account configuration and staff reuse `setting`.
+Adding a value to `AuditKind` also means adding a case to the colour switch
+in `members_screen.dart`, which the analyzer will insist on.
 
 Web: **live at https://mysticledger-estates.vercel.app**. Deploy with
 `flutter build web --release` then, from `estates/`,

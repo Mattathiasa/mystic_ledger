@@ -102,6 +102,7 @@ Run it after every change to `firestore.rules`, before deploying.
 | Expenses ≥ the approval threshold wait for an owner | `EstatesState.addExpense`, `firestore.rules` |
 | Tax rules are data (`TaxRules.ethiopia2025`), not code scattered across screens | `lib/domain/tax_rules.dart` |
 | No tax figure is shown while ownership is unset | `estimateRentalTax` |
+| A pay run is sealed once per month — the id **is** the month — and only the three "paid over" records may be added afterwards | `lib/models/pay_run.dart`, `firestore.rules` |
 
 ## Tax: what the app assumes, and what it doesn't
 
@@ -113,6 +114,11 @@ Run it after every change to `firestore.rules`, before deploying.
 * VAT is counted **by invoice month**. Input VAT comes from expenses marked
   "VAT invoice received".
 * Fiscal year assumed to start **8 July** (Hamle 1).
+
+* Employment income tax uses monthly brackets, **0% up to 2,000 rising to 35%
+  over 14,000**, with pension at **7% from the employee and 11% from the
+  building**. Both are editable in Admin, and the bands above 7,000 need the
+  accountant's confirmation before the first pay run.
 
 **Not decided by the app:** which expenses are deductible, filing deadlines,
 withholding, penalties. The building's accountant must confirm all of the
@@ -362,7 +368,10 @@ nothing.
    with end dates, who withholds tax at source, and what each tenant owed on
    the start date. Every row is shown with its problems marked before
    anything is saved.
-9. **Rent & Invoices** — issue the current month's invoices.
+9. **Admin → Staff** — the guards, the cleaners and the manager with their
+   monthly salary. Payroll then works out each person's income tax and both
+   pension shares every month; nobody does it by hand.
+10. **Rent & Invoices** — issue the current month's invoices.
 
 Sealing the opening position (so the opening balances can only be corrected
 with a visible adjustment) is not built yet — see Roadmap.
@@ -420,6 +429,8 @@ see it read-only, so stakeholders know which rules the numbers follow.
   the rules) or reopen the latest one
 * **Deadlines:** the accountant's filing and payment dates. The app ships
   with none.
+* **Staff:** who is on the payroll and what they earn. Nobody is deleted — a
+  sealed pay run names them; give a last day instead
 * **Members:** shortcut to invites and roles
 
 ## Staying on the free plan
