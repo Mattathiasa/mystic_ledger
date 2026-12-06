@@ -16,6 +16,7 @@ import '../models/lease.dart';
 import '../models/member.dart';
 import '../models/money.dart';
 import '../models/pay_run.dart';
+import '../models/opening_seal.dart';
 import '../models/payment.dart';
 import '../models/reconciliation.dart';
 import '../models/staff.dart';
@@ -58,6 +59,7 @@ class DemoEstatesRepository implements EstatesRepository {
   final _checks = _Table<Reconciliation>([]);
   final _staff = _Table<Staff>([]);
   final _payRuns = _Table<PayRun>([]);
+  final _seal = _Table<OpeningSeal>([]);
   int _seq = 0;
 
   @override
@@ -111,6 +113,8 @@ class DemoEstatesRepository implements EstatesRepository {
   Stream<List<Reconciliation>> watchReconciliations() => _checks.watch();
   @override
   Stream<List<Staff>> watchStaff() => _staff.watch();
+  @override
+  Stream<OpeningSeal?> watchSeal() => _seal.watch().map((l) => l.isEmpty ? null : l.first);
   @override
   Stream<List<PayRun>> watchPayRuns() => _payRuns.watch();
 
@@ -210,6 +214,12 @@ class DemoEstatesRepository implements EstatesRepository {
   Future<void> deleteDeadline(Deadline deadline) async {
     _deadlines.put([for (final d in _deadlines.items) if (d.id != deadline.id) d]);
     _log(AuditKind.setting, 'removed the deadline "${deadline.title}"', 'deadlines/${deadline.id}');
+  }
+
+  @override
+  Future<void> sealOpening(OpeningSeal seal, {required String summary}) async {
+    _seal.put([seal]);
+    _log(AuditKind.seal, summary, 'seal/opening');
   }
 
   @override

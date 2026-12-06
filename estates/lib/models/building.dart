@@ -91,6 +91,7 @@ class Building {
   /// [TaxRules.ethiopia2025].
   final TaxRules? taxRules;
 
+
   TaxRules get effectiveTaxRules => taxRules ?? TaxRules.ethiopia2025;
 
   bool isClosed(DateTime day) {

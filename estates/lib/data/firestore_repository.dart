@@ -15,6 +15,7 @@ import '../models/lease.dart';
 import '../models/member.dart';
 import '../models/money.dart';
 import '../models/pay_run.dart';
+import '../models/opening_seal.dart';
 import '../models/payment.dart';
 import '../models/reconciliation.dart';
 import '../models/staff.dart';
@@ -170,6 +171,12 @@ class FirestoreEstatesRepository implements EstatesRepository {
 
   @override
   Stream<List<Staff>> watchStaff() => _list(_col('staff'), Staff.fromMap);
+
+  @override
+  Stream<OpeningSeal?> watchSeal() => _col('seal')
+      .doc('opening')
+      .snapshots()
+      .map((d) => d.exists ? OpeningSeal.fromMap(d.data()!) : null);
 
   @override
   Stream<List<PayRun>> watchPayRuns() =>
@@ -531,6 +538,20 @@ class FirestoreEstatesRepository implements EstatesRepository {
       ..delete(_col('deadlines').doc(deadline.id))
       ..set(_col('audit').doc('deadline_${deadline.id}_${DateTime.now().millisecondsSinceEpoch}'),
           _audit(AuditKind.setting, 'removed the deadline "${deadline.title}"', 'deadlines/${deadline.id}'));
+    await _commit(batch);
+  }
+
+  @override
+  Future<void> sealOpening(OpeningSeal seal, {required String summary}) async {
+    final batch = _db.batch()
+      ..set(_col('seal').doc('opening'), {
+        'approvals': writeApprovals(seal.approvals),
+        // The server stamps the seal, and only the second confirmation may
+        // carry one at all.
+        'sealedAt': seal.sealed ? FieldValue.serverTimestamp() : null,
+      })
+      ..set(_col('audit').doc('seal_$currentUid'),
+          _audit(AuditKind.seal, summary, 'seal/opening'));
     await _commit(batch);
   }
 

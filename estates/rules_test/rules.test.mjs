@@ -1100,3 +1100,118 @@ describe('pay runs', () => {
     await assertFails(updateDoc(ref('fin'), { pensionPaid: { ...paid, receiptNo: 'RCT-4' } }));
   });
 });
+
+describe('sealing the opening position', () => {
+  const sealRef = (uid) => doc(as(uid), path('seal', 'opening'));
+  const confirm = (uid, body) => {
+    const db = as(uid);
+    const b = writeBatch(db);
+    b.set(doc(db, path('seal', 'opening')), body);
+    b.set(doc(db, path('audit', `seal_${uid}`)), audit(uid, 'seal'));
+    return b.commit();
+  };
+  const mine = (uid) => ({ [uid]: { name: uid, at: serverTimestamp() } });
+  const theirs = (uid) => ({ [uid]: { name: uid, at: Timestamp.now() } });
+
+  it('one owner confirms, the second seals it', async () => {
+    await assertSucceeds(confirm('owner', { approvals: mine('owner'), sealedAt: null }));
+    await assertSucceeds(confirm('owner2', {
+      approvals: { ...theirs('owner'), ...mine('owner2') },
+      sealedAt: serverTimestamp(),
+    }));
+    const seal = await getDoc(sealRef('stake'));
+    assert.equal(Object.keys(seal.data().approvals).length, 2);
+  });
+
+  it('one owner alone cannot seal it', async () => {
+    await assertFails(confirm('owner', { approvals: mine('owner'), sealedAt: serverTimestamp() }));
+  });
+
+  it('the same owner cannot count twice', async () => {
+    await assertSucceeds(confirm('owner', { approvals: mine('owner'), sealedAt: null }));
+    await assertFails(confirm('owner', { approvals: mine('owner'), sealedAt: null }));
+    await assertFails(confirm('owner', {
+      approvals: { ...theirs('owner'), ...mine('owner') },
+      sealedAt: serverTimestamp(),
+    }));
+  });
+
+  it('finance cannot confirm, and nobody can confirm in another name', async () => {
+    await assertFails(confirm('fin', { approvals: mine('fin'), sealedAt: null }));
+    await assertFails(confirm('stake', { approvals: mine('stake'), sealedAt: null }));
+    await assertFails(confirm('owner', { approvals: theirs('owner2'), sealedAt: null }));
+  });
+
+  it('a confirmation needs its own audit entry', async () => {
+    await assertFails(setDoc(sealRef('owner'), { approvals: mine('owner'), sealedAt: null }));
+    const db = as('owner');
+    const wrongId = writeBatch(db);
+    wrongId.set(doc(db, path('seal', 'opening')), { approvals: mine('owner'), sealedAt: null });
+    wrongId.set(doc(db, path('audit', 'seal_owner2')), audit('owner', 'seal'));
+    await assertFails(wrongId.commit());
+  });
+
+  it('every member can read it; nobody can delete it', async () => {
+    await assertSucceeds(confirm('owner', { approvals: mine('owner'), sealedAt: null }));
+    for (const uid of ['fin', 'stake', 'owner2']) {
+      await assertSucceeds(getDoc(sealRef(uid)));
+    }
+    await assertFails(deleteDoc(sealRef('owner')));
+  });
+
+  describe('once it is sealed', () => {
+    beforeEach(async () => {
+      await env.withSecurityRulesDisabled(async (ctx) => {
+        const db = ctx.firestore();
+        await updateDoc(doc(db, 'buildings', B), { goLiveDate: ts(2026, 7, 8) });
+        await setDoc(doc(db, path('seal', 'opening')), {
+          approvals: { owner: { name: 'owner', at: Timestamp.now() }, owner2: { name: 'owner2', at: Timestamp.now() } },
+          sealedAt: Timestamp.now(),
+        });
+      });
+    });
+
+    it('cannot be confirmed or sealed again', async () => {
+      await assertFails(confirm('fin', { approvals: mine('fin'), sealedAt: null }));
+      await assertFails(confirm('owner', {
+        approvals: { ...theirs('owner'), ...theirs('owner2'), ...mine('owner') },
+        sealedAt: serverTimestamp(),
+      }));
+    });
+
+    it('the start date is frozen, but other settings still change', async () => {
+      await assertFails(updateDoc(doc(as('owner'), 'buildings', B), { goLiveDate: ts(2026, 8, 1) }));
+      await assertSucceeds(updateDoc(doc(as('owner'), 'buildings', B), { name: 'Still Editable' }));
+    });
+
+    it('an opening balance cannot be edited, and no account may claim one', async () => {
+      await assertFails(updateDoc(doc(as('owner'), path('accounts', 'current')), { openingBalance: 500000 }));
+      const account = {
+        type: 'cash', bankName: '', last4: '', purpose: 'Petty cash', earmarks: [],
+      };
+      await assertFails(setDoc(doc(as('owner'), path('accounts', 'extra')), { ...account, openingBalance: 100000 }));
+      await assertSucceeds(setDoc(doc(as('owner'), path('accounts', 'extra')), { ...account, openingBalance: 0 }));
+    });
+
+    it('no new opening-balance invoice can be raised, but rent carries on', async () => {
+      const db = as('fin');
+      const opening = {
+        number: 'OPEN-1', leaseId: 'L9', unitId: 'u', unitLabel: '4-01', tenantName: 'T',
+        year: 2026, month: 7, rent: 5000000, vat: 0, dueDate: ts(2026, 7, 8), issuedAt: serverTimestamp(),
+        voided: false, kind: 'opening', issueAuditId: 'open_1',
+      };
+      const b = writeBatch(db);
+      b.set(doc(db, path('invoices', 'L9_opening')), opening);
+      b.set(doc(db, path('audit', 'open_1')), audit('fin', 'invoice'));
+      await assertFails(b.commit());
+
+      const rent = writeBatch(db);
+      rent.set(doc(db, path('invoices', 'L9_202701')), {
+        ...opening, kind: 'rent', year: 2027, month: 1, number: 'INV-1',
+        dueDate: ts(2027, 1, 1), issueAuditId: 'rent_1',
+      });
+      rent.set(doc(db, path('audit', 'rent_1')), audit('fin', 'invoice'));
+      await assertSucceeds(rent.commit());
+    });
+  });
+});

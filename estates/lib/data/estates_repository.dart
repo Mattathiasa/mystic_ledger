@@ -10,6 +10,7 @@ import '../models/lease.dart';
 import '../models/member.dart';
 import '../models/money.dart';
 import '../models/pay_run.dart';
+import '../models/opening_seal.dart';
 import '../models/payment.dart';
 import '../models/reconciliation.dart';
 import '../models/staff.dart';
@@ -120,6 +121,9 @@ abstract class EstatesRepository {
 
   // ── Staff and payroll ───────────────────────────────────────────────────
 
+  /// The seal on the opening position. Absent until an owner confirms it.
+  Stream<OpeningSeal?> watchSeal();
+
   Stream<List<Staff>> watchStaff();
 
   Stream<List<PayRun>> watchPayRuns();
@@ -127,6 +131,11 @@ abstract class EstatesRepository {
   /// Adds or edits somebody on the payroll. Owners only: a salary is a
   /// standing commitment, not a day-to-day entry.
   Future<void> saveStaff(Staff person, {required String summary});
+
+  /// Records one owner's confirmation of the opening position, and seals it
+  /// when theirs is the second. Once [seal] is sealed the rules refuse any
+  /// change to the figures it locked.
+  Future<void> sealOpening(OpeningSeal seal, {required String summary});
 
   /// Seals one month's payroll. Write-once: the id is the month, so a month
   /// cannot be run twice.

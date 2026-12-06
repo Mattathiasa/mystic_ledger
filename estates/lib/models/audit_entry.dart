@@ -16,6 +16,7 @@ enum AuditKind {
   transfer,
   reconciliation,
   payroll,
+  seal,
 }
 
 /// One line of the write-once audit scroll.

@@ -265,6 +265,7 @@ class _AuditRow extends StatelessWidget {
       AuditKind.transfer => (Grimoire.goldWash, Grimoire.onGoldWash),
       AuditKind.reconciliation => (Grimoire.forestWash, Grimoire.onForestWash),
       AuditKind.payroll => (Grimoire.goldWash, Grimoire.onGoldWash),
+      AuditKind.seal => (Grimoire.ink, Grimoire.parchment),
       AuditKind.invoice || AuditKind.member || AuditKind.setting || AuditKind.lease => (Grimoire.slipHighest, Grimoire.inkSoft),
     };
     final t = entry.at;

@@ -162,6 +162,26 @@ service cloud.firestore {
         );
       }
 
+      // ── Sealing the opening position ─────────────────────────────────────
+      //
+      // Two different owners confirm, and then the figures the seal locks —
+      // the bank balances on the start date, the day itself, and what each
+      // tenant owed on it — can only be corrected with a visible adjustment,
+      // never edited. "Two" is the point: one owner cannot make the opening
+      // position unchallengeable on their own.
+      //
+      // It lives in its own document rather than on the building, because the
+      // building's update rule is within a few expressions of the thousand
+      // Firestore will evaluate before it gives up: the unrolled shares sum
+      // and the tax-rate table have spent that budget. Even one more
+      // unconditional term there stopped it evaluating at all.
+      function sealPath() {
+        return /databases/$(database)/documents/buildings/$(b)/seal/opening;
+      }
+      function sealedNow() {
+        return exists(sealPath()) && get(sealPath()).data.sealedAt != null;
+      }
+
       // ── The building itself ──────────────────────────────────────────────
       allow read: if isMember();
       // Creating a building: the creator becomes its first owner in the same
@@ -187,12 +207,15 @@ service cloud.firestore {
         // Shareholder shares must make exactly 100% once any is set.
         && sharesOk()
         // The day the ledger starts counting; it anchors every opening
-        // balance, so it may not move once a month has been closed.
+        // balance, so it may not move once a month has been closed or the
+        // opening position has been sealed.
         && (!('goLiveDate' in data()) || data().goLiveDate == null
             || (data().goLiveDate is timestamp
                 && (!('goLiveDate' in resource.data) || resource.data.goLiveDate == null
                     || data().goLiveDate == resource.data.goLiveDate
-                    || !('closedThrough' in resource.data) || resource.data.closedThrough == null)))
+                    || ((!('closedThrough' in resource.data)
+                         || resource.data.closedThrough == null)
+                        && !sealedNow()))))
         && taxRulesOk();
       allow delete: if false;
 
@@ -266,6 +289,11 @@ service cloud.firestore {
       match /accounts/{id} {
         allow read: if isMember();
         allow create, update: if isOwner()
+          // The balance on the start date is part of the opening position: a
+          // sealed one may not be edited, and no new account may claim one.
+          && (!sealedNow()
+              || (resource == null && data().openingBalance == 0)
+              || (resource != null && data().openingBalance == resource.data.openingBalance))
           && data().type in ['current', 'savings', 'cash']
           // The LAST FOUR DIGITS ONLY, or empty for a cash box. A shared
           // ledger is no place to keep a full account number.
@@ -397,8 +425,11 @@ service cloud.firestore {
             ((!('kind' in data()) || data().kind == 'rent')
               && id == data().leaseId + '_' + string(data().year)
                       + (data().month < 10 ? '0' : '') + string(data().month))
-            // Opening balance: one per lease.
-            || (data().kind == 'opening' && id == data().leaseId + '_opening' && data().vat == 0)
+            // Opening balance: one per lease, and none once the opening
+            // position is sealed — what a tenant owed on the start date is
+            // settled then, and a correction becomes an ordinary entry.
+            || (data().kind == 'opening' && id == data().leaseId + '_opening' && data().vat == 0
+                && !sealedNow())
           )
           && getAfter(auditPath(data().issueAuditId)).data.kind == 'invoice'
           && getAfter(auditPath(data().issueAuditId)).data.at == request.time;
@@ -498,6 +529,41 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      // ── The seal on the opening position ─────────────────────────────────
+      //
+      // One document, `seal/opening`: a map of confirmations keyed by uid and
+      // the moment the second one landed. Never deleted, and once sealed it
+      // cannot be unsealed or re-confirmed.
+      match /seal/{id} {
+        function keysBefore() {
+          return resource == null || !('approvals' in resource.data) || resource.data.approvals == null
+            ? [] : resource.data.approvals.keys();
+        }
+        function keysAfter() {
+          return ('approvals' in data()) && data().approvals != null ? data().approvals.keys() : [];
+        }
+        // One confirmation added, the writer's own, with none removed.
+        function addsOwnOnly() {
+          return !(request.auth.uid in keysBefore())
+            && request.auth.uid in keysAfter()
+            && keysAfter().hasAll(keysBefore())
+            && keysAfter().size() == keysBefore().size() + 1;
+        }
+
+        allow read: if isMember();
+        allow create, update: if isOwner()
+          && id == 'opening'
+          && (resource == null || !('sealedAt' in resource.data) || resource.data.sealedAt == null)
+          && addsOwnOnly()
+          && keysAfter().size() <= 10
+          // Sealed exactly when the second owner confirms, never before.
+          && (keysAfter().size() >= 2
+              ? data().sealedAt == request.time
+              : (!('sealedAt' in data()) || data().sealedAt == null))
+          && existsAfter(auditPath('seal_' + request.auth.uid));
+        allow delete: if false;
+      }
+
       // ── Staff on the payroll ─────────────────────────────────────────────
       //
       // Owners only: a salary is a standing commitment, not a day-to-day
@@ -580,7 +646,7 @@ service cloud.firestore {
           && data().at == request.time
           && data().kind in ['payment', 'reversal', 'expense', 'approval', 'invoice',
                              'member', 'setting', 'lease', 'transfer', 'reconciliation',
-                             'payroll']
+                             'payroll', 'seal']
           && isShortString(data().summary);
         allow update, delete: if false;
       }
