@@ -27,7 +27,7 @@ data with the personal Mystic Ledger app (except a copied SMS parser).
 
 ```
 flutter analyze          # must be 0 errors; fix infos too
-flutter test             # 297+ tests, all must pass
+flutter test             # 298+ tests, all must pass
 cd rules_test && npm test   # after ANY change to firestore.rules (needs Java 21 + Node 22)
 ```
 
@@ -81,7 +81,7 @@ shapes. **Every name, amount and bank in them is sample data** — never seed
 it. The five shareholder names belong in tests only; in the app they are
 entered through Admin.
 
-Steps 1–11 of the 13-step build-out are done:
+All twelve steps of the build-out are done:
 
 1. **Building settings** — `tin`, `vatNumber`, `goLiveDate` on `Building`,
    owner-only and validated in rules (10 digits; the go-live date cannot move
@@ -178,6 +178,16 @@ Steps 1–11 of the 13-step build-out are done:
     it back, deliberately — a restore that rewrote write-once entries would
     undo the point of them.
 
+12. **Overview and the phone's Today.** One screen, laid out for the width it
+    has, in the design's order: what is in the bank today (a card per account,
+    plus the total and the last bank check that agreed), then anything needing
+    a decision, then the month's rent, the four figures, and the slower
+    questions. On a phone it is titled "Today", shows two accounts, the two
+    big actions somebody standing in the building needs, and "Who Owes" before
+    anything else. "Taxes This Month" is built from `tax_center`, so it and the
+    Tax Center cannot disagree. Occupancy bars are coloured by what each floor
+    is mostly for, with a key naming only the kinds this building has.
+
 Plus, outside the numbered steps: **every rate and threshold in design
 section 7 is now editable in Admin** — withholding and its goods/services
 thresholds, minimum turnover tax, the quarterly advance, last year's profit
@@ -185,7 +195,7 @@ tax, both pension rates and the lease-alert days. Steps 7 and 8 consumed the
 withholding and pension rates, Step 9 the rest. `TaxRules.fromMap` falls
 back to the seeded value for every key, so an older stored map still loads.
 
-Things worth knowing before Step 12:
+Things worth knowing:
 
 - **`Building.shares` ≠ `Building.coOwners`.** Shares split the company's
   profit (the Five Shares card). `coOwners` exists only for the `individuals`
@@ -263,7 +273,12 @@ Things worth knowing before Step 12:
   the screen says so.
 - **A backup is a copy, not an archive format.** Nothing imports it.
 
-Still to do (Step 12): the Overview/mobile redesign.
+- **"Matched the bank" is a claim only a person can make.** The Overview shows
+  it from the most recent reconciliation that agreed, and says "no bank check
+  recorded yet" otherwise. Don't infer it from the figures agreeing today.
+- **The demo seeds one matched bank check** so that line has something to say;
+  its figure is whatever the ledger itself showed on the day, because a sample
+  gap would put an unexplained discrepancy on screen.
 
 An audit entry for a decision is keyed **per approver**:
 `decision_<expenseId>_<uid>` and `transferdecision_<id>_<uid>`. A fixed id

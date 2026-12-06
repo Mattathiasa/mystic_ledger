@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../domain/accounts.dart';
 import '../domain/invoice_generator.dart';
 import '../domain/payroll.dart';
 import '../domain/tax_rules.dart';
@@ -565,6 +566,32 @@ class DemoEstatesRepository implements EstatesRepository {
       exp('e8', 'Floor 8 corridor lights', ExpenseCategory.repairs, 28500, 9, floor: 8, from: 'cashbox', vat: 3717),
       exp('e9', 'Cleaning supplies', ExpenseCategory.cleaning, 20000, 6),
       exp('e10', 'Salaries · 6 staff', ExpenseCategory.salaries, 120000, 5),
+    ]);
+
+    // Somebody checked the current account against the bank a couple of days
+    // ago and it agreed, so the Overview can say so. The figure is whatever
+    // the ledger itself showed — a sample check that disagreed would put a
+    // gap on screen that nothing explains.
+    final checkedOn = dateOnly(today).subtract(const Duration(days: 2));
+    final ledgerSaid = accountBalance(
+      account: _accounts.items.first,
+      payments: _payments.items,
+      expenses: _expenses.items,
+      transfers: _transfers.items,
+      asOf: checkedOn,
+    );
+    _checks.put([
+      Reconciliation(
+        id: 'check1',
+        accountId: 'current',
+        bankSays: ledgerSaid,
+        ledgerSaid: ledgerSaid,
+        checkedOn: checkedOn,
+        note: 'Statement from the bank',
+        checkedBy: 'biruk',
+        checkedByName: 'Biruk H.',
+        checkedAt: checkedOn,
+      ),
     ]);
 
     // SAMPLE staff. The roles are the ones a building really has; the names

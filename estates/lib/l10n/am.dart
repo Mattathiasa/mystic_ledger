@@ -782,4 +782,20 @@ const Map<String, String> amharic = {
       'ይህ የእርስዎን ማረጋገጫ ይመዘግባል። ምንም ከመቆለፉ በፊት ሁለተኛ ባለቤት ማረጋገጥ አለበት።',
   'Yours is the second confirmation, so this locks it. These three figures can then only be corrected with a visible adjustment.':
       'የእርስዎ ሁለተኛው ማረጋገጫ ነው፤ ስለዚህ ይቆልፈዋል። ከዚያ በኋላ እነዚህ ሦስት አኃዞች በሚታይ ማስተካከያ ብቻ ይስተካከላሉ።',
+
+  // ── Overview and the phone's Today ────────────────────────────────────────
+  'EXPORT REPORT': 'ሪፖርት አውጣ',
+  'AS OF TODAY': 'እንደ ዛሬ',
+  'in both': 'በሁለቱም',
+  'Matched the bank on': 'ከባንኩ ጋር ተመሳክሯል በ',
+  'rent in this month': 'በዚህ ወር የገባ ኪራይ',
+  'No bank check recorded yet': 'እስካሁን የባንክ ማመሳከሪያ አልተመዘገበም',
+  'ADD EXPENSE': 'ወጪ ጨምር',
+  'Who Owes': 'ማን ዕዳ አለበት',
+  'SEE ALL': 'ሁሉንም ተመልከት',
+  'Taxes This Month': 'የዚህ ወር ግብሮች',
+  'Profit tax advance': 'የትርፍ ግብር ቅድሚያ ክፍያ',
+  'All invoices': 'ሁሉም የክፍያ ጥያቄዎች',
+  'Floor map': 'የወለል ካርታ',
+  'View archives': 'መዛግብትን ተመልከት',
 };

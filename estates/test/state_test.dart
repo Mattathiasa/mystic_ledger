@@ -917,4 +917,32 @@ void main() {
       expect(row.note, contains('withheld for the tax office'));
     });
   });
+
+  test('the Overview has what it needs: balances, a bank check and the month', () async {
+    final s = await load();
+
+    // One card per account, and the total is the sum of them.
+    expect(s.accounts, isNotEmpty);
+    expect(
+      s.totalInAccounts,
+      s.accounts.fold<int>(0, (t, a) => t + s.balanceFor(a.id)),
+    );
+
+    // The sample building has been checked against the bank, so the Overview
+    // can say "matched the bank on …" rather than guessing.
+    final matched = s.checks.where((c) => c.matches).toList();
+    expect(matched, isNotEmpty);
+    expect(matched.first.checkedOn.isBefore(today), isTrue);
+    expect(matched.first.gap, 0);
+
+    // The month's figures the cards show.
+    final m = s.thisMonth;
+    expect(m.expected, greaterThan(0));
+    expect(m.net, m.collected - m.expenses);
+    expect(m.collectedPercent, inInclusiveRange(0, 100));
+
+    // Last month's tax returns, which is what the Taxes card lists.
+    final returns = s.returnsFor(today.year, today.month - 1);
+    expect(returns, hasLength(4));
+  });
 }

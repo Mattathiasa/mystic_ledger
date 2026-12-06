@@ -5,19 +5,26 @@ import '../l10n/l10n.dart';
 import '../domain/ethiopian_calendar.dart';
 import '../domain/ledger_math.dart';
 import '../domain/shares.dart';
+import '../domain/tax_center.dart';
+import '../models/account.dart';
 import '../models/audit_entry.dart';
-import '../models/building.dart';
 import '../models/invoice.dart';
 import '../models/money.dart';
+import '../models/reconciliation.dart';
 import '../models/unit.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/grimoire_widgets.dart';
 import '../widgets/lease_alert_banner.dart';
-import 'deadlines.dart';
 import 'invoices_screen.dart';
 import 'shell.dart';
 
+/// The Overview, and on a phone the "Today" tab — the same screen, laid out
+/// for the width it has.
+///
+/// The order follows the design: what is in the bank today, then anything
+/// that needs a decision, then the month's rent, then the figures, then the
+/// slower questions (taxes, occupancy, shares, who did what).
 class OverviewScreen extends StatelessWidget {
   const OverviewScreen({super.key});
 
@@ -27,93 +34,412 @@ class OverviewScreen extends StatelessWidget {
     if (!s.ready) return const Center(child: CircularProgressIndicator());
     final m = s.thisMonth;
     final today = s.today;
-    final vat = s.vatMonths(1).first;
+    final wide = MediaQuery.sizeOf(context).width >= 700;
+    // Last month is the one with returns to file; this month's are not worked
+    // out until it ends.
+    final prev = DateTime(today.year, today.month - 1);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 28, 24, 40),
+      padding: EdgeInsets.fromLTRB(wide ? 24 : 16, 28, wide ? 24 : 16, 40),
       children: [
         PageHeader(
-          eyebrow: 'Current observations · ${monthName(today.month)} ${today.year} · '
-              '${EthiopianDate.fromGregorian(today)} · ETB',
-          title: 'The Building Ledger',
+          eyebrow: wide
+              ? 'Current observations · ${monthName(today.month)} ${today.year} · '
+                  '${EthiopianDate.fromGregorian(today)} · ETB'
+              : '${shortDate(today)} · ${EthiopianDate.fromGregorian(today)} · ETB',
+          title: wide ? 'The Building Ledger' : 'Today',
           actions: [
-            if (s.role.canWrite)
+            if (wide)
+              OutlinedButton(
+                onPressed: () => EstatesShell.goTo(context, 'Reports'),
+                child: const T('EXPORT REPORT'),
+              ),
+            if (wide && s.role.canWrite)
               FilledButton(
                 onPressed: () => showRecordPaymentSheet(context),
                 child: const T('+ RECORD PAYMENT'),
               ),
           ],
         ),
+        const SizedBox(height: 16),
+        _BankCards(state: s, wide: wide),
         if (s.role.canWrite) _IssueBanner(state: s),
         // Also the mobile "Today" tab: this screen is what the phone's first
         // destination shows.
-        LeaseAlertBanner(compact: MediaQuery.of(context).size.width < 600),
+        LeaseAlertBanner(compact: !wide),
+        if (!wide && s.role.canWrite) ...[
+          const SizedBox(height: 14),
+          const _PhoneActions(),
+        ],
         const SizedBox(height: 24),
-        Wrap(
-          spacing: 28,
-          runSpacing: 16,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            GoldFigure(amount: m.collected, size: 36),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: Observation(
-                m.invoiceCount == 0
-                    ? 'No rent invoices issued for ${monthName(today.month)} yet.'
-                    : 'Rent collected so far this month: ${m.collectedPercent}% of the '
-                        '${Money.format(m.expected)} owed by ${m.invoiceCount} tenants. '
-                        '${m.owingCount == 0 ? 'Every door has paid.' : '${m.owingCount} still owe.'}',
+        if (wide)
+          Wrap(
+            spacing: 28,
+            runSpacing: 16,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              GoldFigure(amount: m.collected, size: 36),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: Observation(_rentSentence(s, m, today)),
               ),
-            ),
-          ],
-        ),
+            ],
+          )
+        else
+          Observation(_rentSentence(s, m, today)),
         const SizedBox(height: 28),
-        ResponsiveGrid(
-          columns: 4,
-          minItemWidth: 180,
-          gap: 18,
-          children: [
-            FigureSlip(
-              label: 'Rent expected',
-              amount: m.expected,
-              footnote: '${m.invoiceCount} invoices',
-              tiltDegrees: -0.5,
-            ),
-            FigureSlip(
-              label: 'Outstanding',
-              amount: m.outstanding,
-              footnote: '${m.owingCount} units · ${m.overdueCount} overdue',
-              color: Grimoire.oxblood,
-              tiltDegrees: 0.5,
-              background: Grimoire.slip,
-            ),
-            FigureSlip(
-              label: 'Expenses',
-              amount: m.expenses,
-              footnote: '${m.pendingExpenseCount} awaiting approval',
-              color: Grimoire.oxblood,
-              tiltDegrees: -0.5,
-            ),
-            FigureSlip(
-              label: 'Net cash, before tax',
-              amount: m.net,
-              footnote: 'Collected − expenses',
-              color: m.net >= 0 ? Grimoire.forest : Grimoire.oxblood,
-              tiltDegrees: 0.5,
-              background: Grimoire.slip,
-            ),
-          ],
-        ),
+        if (wide)
+          ResponsiveGrid(
+            columns: 4,
+            minItemWidth: 180,
+            gap: 18,
+            children: _figures(s, m),
+          )
+        else
+          ResponsiveGrid(columns: 2, minItemWidth: 140, gap: 12, children: _figures(s, m)),
         const SizedBox(height: 28),
-        ResponsiveGrid(children: [
+        if (wide)
+          ResponsiveGrid(children: [
+            _TaxesThisMonth(state: s, month: prev),
+            _Occupancy(state: s),
+            _DuesApproaching(state: s),
+            _Shares(state: s),
+            _RecentEntries(entries: s.audit.take(5).toList()),
+          ])
+        else ...[
+          // On a phone, who owes comes first: it is what somebody standing in
+          // the lobby needs.
+          _WhoOwes(state: s),
+          const SizedBox(height: 20),
+          _TaxesThisMonth(state: s, month: prev),
+          const SizedBox(height: 20),
           _Occupancy(state: s),
-          _DuesApproaching(state: s),
-          _TaxObligations(state: s, vat: vat),
+          const SizedBox(height: 20),
           _Shares(state: s),
+          const SizedBox(height: 20),
           _RecentEntries(entries: s.audit.take(5).toList()),
-        ]),
+        ],
       ],
     );
+  }
+
+  String _rentSentence(EstatesState s, MonthSummary m, DateTime today) => m.invoiceCount == 0
+      ? 'No rent invoices issued for ${monthName(today.month)} yet.'
+      : 'Rent collected so far this month: ${m.collectedPercent}% of the '
+          '${Money.format(m.expected)} owed by ${m.invoiceCount} tenants. '
+          '${m.owingCount == 0 ? 'Every door has paid.' : '${m.owingCount} still owe.'}';
+
+  List<Widget> _figures(EstatesState s, MonthSummary m) => [
+        FigureSlip(
+          label: 'Rent expected',
+          amount: m.expected,
+          footnote: '${m.invoiceCount} invoices · ${s.occupiedCount} of ${s.units.length} units let',
+          tiltDegrees: -0.5,
+        ),
+        FigureSlip(
+          label: 'Outstanding',
+          amount: m.outstanding,
+          footnote: '${m.owingCount} units · ${m.overdueCount} overdue',
+          color: Grimoire.oxblood,
+          tiltDegrees: 0.5,
+          background: Grimoire.slip,
+        ),
+        FigureSlip(
+          label: 'Expenses',
+          amount: m.expenses,
+          footnote: m.pendingExpenseCount == 0
+              ? 'All approved'
+              : '${m.pendingExpenseCount} awaiting approval',
+          color: Grimoire.oxblood,
+          tiltDegrees: -0.5,
+        ),
+        FigureSlip(
+          label: 'Net cash, before tax',
+          amount: m.net,
+          footnote: 'Collected − expenses',
+          color: m.net >= 0 ? Grimoire.forest : Grimoire.oxblood,
+          tiltDegrees: 0.5,
+          background: Grimoire.slip,
+        ),
+      ];
+}
+
+/// What is in the bank today, as the design opens: one card per account, and
+/// on a wide screen a third card totalling them with the last bank check.
+class _BankCards extends StatelessWidget {
+  const _BankCards({required this.state, required this.wide});
+  final EstatesState state;
+  final bool wide;
+
+  /// Current first, then savings, then the cash boxes — the order the
+  /// Accounts screen uses.
+  static const _tones = {
+    AccountType.current: (Grimoire.goldWash, Grimoire.onGoldWash),
+    AccountType.savings: (Grimoire.forestWash, Grimoire.onForestWash),
+    AccountType.cash: (Grimoire.slipHigh, Grimoire.inkSoft),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final s = state;
+    if (s.accounts.isEmpty) return const SizedBox.shrink();
+    // Two on a phone: a third card of figures would push everything else off
+    // the screen.
+    final shown = wide ? s.accounts : s.accounts.take(2).toList();
+    final matched = _lastMatch(s);
+
+    final cards = <Widget>[
+      for (var i = 0; i < shown.length; i++)
+        _BankCard(
+          account: shown[i],
+          balance: s.balanceFor(shown[i].id),
+          tones: _tones[shown[i].type]!,
+          tilt: i.isEven ? -0.6 : 0.5,
+          wide: wide,
+        ),
+      if (wide && s.accounts.length > 1)
+        Slip(
+          color: Grimoire.slip,
+          padding: const EdgeInsets.all(22),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+              '${tr('AS OF TODAY')} · ${shortDate(s.today).toUpperCase()}',
+              style: Grimoire.label(size: 10),
+            ),
+            const SizedBox(height: 10),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                Text(Money.format(s.totalInAccounts), style: Grimoire.figure(26)),
+                const SizedBox(width: 8),
+                Text(
+                  s.accounts.length == 2 ? tr('in both') : tr('in all accounts'),
+                  style: Grimoire.figure(13, color: Grimoire.inkSoft, weight: FontWeight.w600),
+                ),
+              ]),
+            ),
+            const SizedBox(height: 10),
+            _MatchLine(matched: matched, state: s),
+          ]),
+        ),
+    ];
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      ResponsiveGrid(
+        columns: wide ? 3 : 2,
+        minItemWidth: wide ? 260 : 130,
+        gap: wide ? 18 : 10,
+        children: cards,
+      ),
+      if (!wide) ...[
+        const SizedBox(height: 10),
+        _MatchLine(matched: matched, state: s),
+      ],
+    ]);
+  }
+
+  /// The most recent bank check that agreed with the ledger. Nothing is shown
+  /// when none has ever been done — "matches the bank" is a claim, and only a
+  /// person doing the check can make it.
+  static Reconciliation? _lastMatch(EstatesState s) {
+    Reconciliation? best;
+    for (final r in s.checks) {
+      if (!r.matches) continue;
+      if (best == null || r.checkedOn.isAfter(best.checkedOn)) best = r;
+    }
+    return best;
+  }
+}
+
+class _MatchLine extends StatelessWidget {
+  const _MatchLine({required this.matched, required this.state});
+  final Reconciliation? matched;
+  final EstatesState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = matched;
+    final collected = state.thisMonth.collected;
+    if (m == null) {
+      return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Icon(Icons.help_outline, size: 15, color: Grimoire.inkSoft),
+        const SizedBox(width: 6),
+        Expanded(
+          child: T(
+            'No bank check recorded yet',
+            style: Grimoire.figure(12, color: Grimoire.inkSoft, weight: FontWeight.w600),
+          ),
+        ),
+      ]);
+    }
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Icon(Icons.check, size: 15, color: Grimoire.forest),
+      const SizedBox(width: 6),
+      Expanded(
+        child: Text(
+          '${tr('Matched the bank on')} ${shortDate(m.checkedOn)} · '
+          '${Money.format(collected)} ${tr('rent in this month')}',
+          style: Grimoire.figure(12, color: Grimoire.onForestWash, weight: FontWeight.w600),
+        ),
+      ),
+    ]);
+  }
+}
+
+class _BankCard extends StatelessWidget {
+  const _BankCard({
+    required this.account,
+    required this.balance,
+    required this.tones,
+    required this.tilt,
+    required this.wide,
+  });
+
+  final Account account;
+  final Santim balance;
+  final (Color, Color) tones;
+  final double tilt;
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) {
+    final (back, fore) = tones;
+    final a = account;
+    return Slip(
+      color: back,
+      tiltDegrees: tilt,
+      raised: true,
+      padding: EdgeInsets.all(wide ? 22 : 14),
+      child: InkWell(
+        onTap: () => EstatesShell.goTo(context, 'Bank Accounts'),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(
+            [tr(a.type.label).toUpperCase(), if (wide && a.bankName.trim().isNotEmpty) a.bankName.trim()]
+                .join(' · '),
+            style: Grimoire.label(size: wide ? 10 : 9, color: fore),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          SizedBox(height: wide ? 8 : 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(Money.format(balance), style: Grimoire.figure(wide ? 32 : 20)),
+          ),
+          if (wide && a.purpose.trim().isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              a.purpose,
+              style: Grimoire.figure(12, color: fore, weight: FontWeight.w500),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+}
+
+/// The phone's two big buttons: the two things somebody standing in the
+/// building actually does.
+class _PhoneActions extends StatelessWidget {
+  const _PhoneActions();
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        Expanded(
+          child: _ActionTile(
+            sign: '+',
+            label: 'RECORD PAYMENT',
+            background: Grimoire.gold,
+            foreground: Colors.white,
+            signColor: Colors.white,
+            onTap: () => showRecordPaymentSheet(context),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _ActionTile(
+            sign: '−',
+            label: 'ADD EXPENSE',
+            background: Grimoire.slipHigh,
+            foreground: Grimoire.ink,
+            signColor: Grimoire.oxblood,
+            onTap: () => EstatesShell.goTo(context, 'Expenses'),
+          ),
+        ),
+      ]);
+}
+
+class _ActionTile extends StatelessWidget {
+  const _ActionTile({
+    required this.sign,
+    required this.label,
+    required this.background,
+    required this.foreground,
+    required this.signColor,
+    required this.onTap,
+  });
+
+  final String sign;
+  final String label;
+  final Color background;
+  final Color foreground;
+  final Color signColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: background,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Container(
+            height: 68,
+            padding: const EdgeInsets.all(12),
+            alignment: Alignment.topLeft,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(sign, style: Grimoire.figure(18, color: signColor)),
+                Text(tr(label), style: Grimoire.label(size: 10, color: foreground)),
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
+/// The phone's "Who Owes": the three worst, and a way to the rest.
+class _WhoOwes extends StatelessWidget {
+  const _WhoOwes({required this.state});
+  final EstatesState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final owing = state.owing;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Expanded(child: Text(tr('Who Owes'), style: Grimoire.display(22))),
+        if (owing.length > 3)
+          TextButton(
+            onPressed: () => EstatesShell.goTo(context, 'Rent & Invoices'),
+            child: T('${tr('SEE ALL')} ${owing.length}'),
+          ),
+      ]),
+      const SizedBox(height: 8),
+      if (owing.isEmpty)
+        const T('Nothing owed. A rare and pleasant page.')
+      else
+        for (final v in owing.take(3)) ...[
+          DueRow(view: v, today: state.today),
+          const SizedBox(height: 8),
+        ],
+    ]);
   }
 }
 
@@ -205,9 +531,37 @@ class _Occupancy extends StatelessWidget {
   const _Occupancy({required this.state});
   final EstatesState state;
 
+  /// What a floor is mostly for, which is what its bar is coloured by.
+  static UnitType _mainType(List<Unit> units) {
+    final counts = <UnitType, int>{};
+    for (final u in units) {
+      counts[u.type] = (counts[u.type] ?? 0) + 1;
+    }
+    final best = counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    return best.isEmpty ? UnitType.apartment : best.first.key;
+  }
+
+  static Color _tone(UnitType type) => switch (type) {
+        UnitType.office || UnitType.terrace => Grimoire.gold,
+        UnitType.parking || UnitType.storage => Grimoire.outline,
+        UnitType.apartment || UnitType.penthouse => Grimoire.forest,
+      };
+
+  /// "Basement", "Ground", "Floor 7" — the same names the unit ids use.
+  static String _floorName(int floor) => switch (floor) {
+        -1 => 'Basement',
+        0 => 'Ground',
+        _ => 'Floor $floor',
+      };
+
   @override
   Widget build(BuildContext context) {
-    final floors = state.unitsByFloor.keys.toList()..sort((a, b) => b.compareTo(a));
+    final byFloor = state.unitsByFloor;
+    final floors = byFloor.keys.toList()..sort((a, b) => b.compareTo(a));
+    // Only the kinds this building actually has, so the key explains the
+    // bars in front of it and nothing else.
+    final kinds = {for (final f in floors) _mainType(byFloor[f]!)};
+
     return Slip(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -219,7 +573,20 @@ class _Occupancy extends StatelessWidget {
           Text('${state.occupiedCount} of ${state.units.length} units let',
               style: const TextStyle(fontSize: 13, color: Grimoire.inkSoft)),
           const SizedBox(height: 16),
-          for (final f in floors) _floorBar(f, state.unitsByFloor[f]!),
+          for (final f in floors) _floorBar(f, byFloor[f]!),
+          const SizedBox(height: 6),
+          Wrap(spacing: 16, runSpacing: 8, children: [
+            for (final k in kinds)
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(color: _tone(k), borderRadius: BorderRadius.circular(3)),
+                ),
+                const SizedBox(width: 6),
+                Text(tr(k.label).toUpperCase(), style: Grimoire.label(size: 9)),
+              ]),
+          ]),
         ],
       ),
     );
@@ -227,11 +594,14 @@ class _Occupancy extends StatelessWidget {
 
   Widget _floorBar(int floor, List<Unit> units) {
     final let = units.where((u) => state.activeLeaseFor(u.id) != null).length;
-    final commercial = units.isNotEmpty && units.first.use == UnitUse.commercial;
     return Padding(
       padding: const EdgeInsets.only(bottom: 9),
       child: Row(children: [
-        SizedBox(width: 64, child: Text('Floor $floor', style: const TextStyle(fontSize: 13, color: Grimoire.inkSoft, fontWeight: FontWeight.w600))),
+        SizedBox(
+          width: 70,
+          child: Text(tr(_floorName(floor)),
+              style: const TextStyle(fontSize: 13, color: Grimoire.inkSoft, fontWeight: FontWeight.w600)),
+        ),
         Expanded(
           child: ClipRRect(
             borderRadius: BorderRadius.circular(5),
@@ -239,11 +609,11 @@ class _Occupancy extends StatelessWidget {
               value: units.isEmpty ? 0 : let / units.length,
               minHeight: 10,
               backgroundColor: Grimoire.slipHighest,
-              color: commercial ? Grimoire.gold : Grimoire.forest,
+              color: _tone(_mainType(units)),
             ),
           ),
         ),
-        SizedBox(width: 44, child: Text('$let/${units.length}', textAlign: TextAlign.right, style: Grimoire.figure(13))),
+        SizedBox(width: 48, child: Text('$let/${units.length}', textAlign: TextAlign.right, style: Grimoire.figure(13))),
       ]),
     );
   }
@@ -309,60 +679,109 @@ class DueRow extends StatelessWidget {
   }
 }
 
-class _TaxObligations extends StatelessWidget {
-  const _TaxObligations({required this.state, required this.vat});
+/// "Taxes This Month": the four monthly returns for the month just gone, and
+/// the quarter the building is in. Every figure and state comes from
+/// `domain/tax_center.dart`, so this card and the Tax Center cannot disagree.
+class _TaxesThisMonth extends StatelessWidget {
+  const _TaxesThisMonth({required this.state, required this.month});
   final EstatesState state;
-  final VatMonth vat;
+  final DateTime month;
 
   @override
   Widget build(BuildContext context) {
-    final est = state.rentalTaxSoFar;
-    final ownershipSet = state.building?.ownership != OwnershipType.unset;
+    final s = state;
+    final returns = [
+      for (final r in s.returnsFor(month.year, month.month))
+        if (r.state != FilingState.nothing) r,
+    ];
+    final quarter = s.quarters.where((q) => q.current).firstOrNull;
+
     return Slip(
       color: Grimoire.slip,
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SectionTitle('Tax Obligations', action: 'Tax Center', onAction: () => EstatesShell.goTo(context, 'Tax Center')),
+          SectionTitle('Taxes This Month',
+              action: 'Tax Center', onAction: () => EstatesShell.goTo(context, 'Tax Center')),
           const SizedBox(height: 12),
-          LedgerRow(
-            child: Row(children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('VAT · ${monthName(vat.month)}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  const T('15% on commercial invoices, less input VAT',
-                      style: TextStyle(fontSize: 12, color: Grimoire.inkSoft)),
-                ]),
+          if (returns.isEmpty)
+            T('Nothing to file for ${monthName(month.month)}.',
+                style: Grimoire.figure(13, color: Grimoire.inkSoft, weight: FontWeight.w500))
+          else
+            for (final r in returns) ...[
+              _TaxRow(
+                name: '${tr(r.name)} · ${monthName(month.month)}',
+                how: r.how,
+                amount: r.amount,
+                when: _when(r),
+                tone: switch (r.state) {
+                  FilingState.paid => Grimoire.forest,
+                  FilingState.notPaid => Grimoire.oxblood,
+                  _ => Grimoire.gold,
+                },
               ),
-              Text(Money.format(vat.net), style: Grimoire.figure(15)),
-            ]),
-          ),
-          for (final d in state.deadlinesWithin(14)) ...[
-            const SizedBox(height: 8),
-            DeadlineRow(deadline: d, compact: true),
-          ],
-          const SizedBox(height: 8),
-          LedgerRow(
-            onTap: () => EstatesShell.goTo(context, 'Tax Center'),
-            child: Row(children: [
-              const Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  T('Rental income tax · year to date', style: TextStyle(fontWeight: FontWeight.w700)),
-                  T('Estimate — confirm with your accountant', style: TextStyle(fontSize: 12, color: Grimoire.inkSoft)),
-                ]),
-              ),
-              if (est != null)
-                Text(Money.format(est.total), style: Grimoire.figure(15))
-              else
-                Text(tr(ownershipSet ? 'Fix shares →' : 'Choose owner type →'),
-                    style: const TextStyle(fontWeight: FontWeight.w700, color: Grimoire.gold)),
-            ]),
-          ),
+              const SizedBox(height: 8),
+            ],
+          if (quarter != null && quarter.amount > 0)
+            _TaxRow(
+              name: '${tr('Profit tax advance')} · ${quarter.label}',
+              how: '${formatBps(s.rules.quarterlyAdvanceRate)} '
+                  '${tr('of last year\'s profit tax')} · ${quarter.months}',
+              amount: quarter.amount,
+              when: quarter.deadline == null
+                  ? tr('DATE FROM YOUR ACCOUNTANT')
+                  : '${tr('DUE')} ${shortDate(quarter.deadline!.dueDate).toUpperCase()}',
+              tone: Grimoire.gold,
+            ),
         ],
       ),
     );
   }
+
+  String _when(MonthlyReturn r) => switch (r.state) {
+        FilingState.paid => '${tr('PAID')} · ${r.receiptNo}',
+        _ => r.deadline == null
+            ? tr('DATE FROM YOUR ACCOUNTANT')
+            : '${tr('DUE')} ${shortDate(r.deadline!.dueDate).toUpperCase()}',
+      };
+}
+
+class _TaxRow extends StatelessWidget {
+  const _TaxRow({
+    required this.name,
+    required this.how,
+    required this.amount,
+    required this.when,
+    required this.tone,
+  });
+
+  final String name;
+  final String how;
+  final Santim amount;
+  final String when;
+  final Color tone;
+
+  @override
+  Widget build(BuildContext context) => LedgerRow(
+        onTap: () => EstatesShell.goTo(context, 'Tax Center'),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text(how,
+                  style: const TextStyle(fontSize: 12, color: Grimoire.inkSoft),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis),
+            ]),
+          ),
+          const SizedBox(width: 10),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text(Money.format(amount), style: Grimoire.figure(15)),
+            Text(when, style: Grimoire.label(size: 10, color: tone)),
+          ]),
+        ]),
+      );
 }
 
 class _RecentEntries extends StatelessWidget {
