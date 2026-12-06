@@ -104,6 +104,7 @@ Run it after every change to `firestore.rules`, before deploying.
 | No tax figure is shown while ownership is unset | `estimateRentalTax` |
 | A pay run is sealed once per month — the id **is** the month — and only the three "paid over" records may be added afterwards | `lib/models/pay_run.dart`, `firestore.rules` |
 | The app never chooses a filing date, and never claims a return was filed — only what it worked out and what was handed over with a receipt | `lib/domain/tax_center.dart` |
+| Once two owners seal the opening position, the start date, every account's balance on it and every tenant's opening balance are frozen — corrections are visible entries | `lib/models/opening_seal.dart`, `firestore.rules` |
 
 ## Tax: what the app assumes, and what it doesn't
 
@@ -372,10 +373,11 @@ nothing.
 9. **Admin → Staff** — the guards, the cleaners and the manager with their
    monthly salary. Payroll then works out each person's income tax and both
    pension shares every month; nobody does it by hand.
-10. **Rent & Invoices** — issue the current month's invoices.
-
-Sealing the opening position (so the opening balances can only be corrected
-with a visible adjustment) is not built yet — see Roadmap.
+10. **Admin → Seal** — two owners confirm the opening position. After that the
+    start date, what each account held on it and what each tenant owed can
+    only be corrected with a visible entry, never edited. The same card backs
+    the whole ledger up to JSON; do that first and keep the file.
+11. **Rent & Invoices** — issue the current month's invoices.
 
 ### The tenant list
 
@@ -432,6 +434,9 @@ see it read-only, so stakeholders know which rules the numbers follow.
   with none.
 * **Staff:** who is on the payroll and what they earn. Nobody is deleted — a
   sealed pay run names them; give a last day instead
+* **Seal:** two owners lock the opening position — the start date, what each
+  account held on it and what each tenant owed. Back everything up to JSON
+  from the same page first
 * **Members:** shortcut to invites and roles
 
 ## Staying on the free plan

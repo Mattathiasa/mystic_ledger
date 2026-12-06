@@ -27,7 +27,7 @@ data with the personal Mystic Ledger app (except a copied SMS parser).
 
 ```
 flutter analyze          # must be 0 errors; fix infos too
-flutter test             # 274+ tests, all must pass
+flutter test             # 297+ tests, all must pass
 cd rules_test && npm test   # after ANY change to firestore.rules (needs Java 21 + Node 22)
 ```
 
@@ -45,7 +45,8 @@ cd rules_test && npm test   # after ANY change to firestore.rules (needs Java 21
   movements, earmarks), `lease_alerts` (expiry windows, stakeholder digest),
   `payroll` (a month's lines from the salaries and the brackets),
   `tax_center` (the month's returns, the quarters, the yearly reckoning,
-  withholding both ways).
+  withholding both ways), `setup_progress` (the eight steps and what each
+  still needs), `backup` (the whole ledger as one JSON document).
 - `data/` `EstatesRepository` interface; `FirestoreEstatesRepository`
   (every money write in ONE batch with its audit entry; `_commit` doesn't
   hang offline; `syncErrors` stream) and `DemoEstatesRepository` (sample
@@ -80,7 +81,7 @@ shapes. **Every name, amount and bank in them is sample data** — never seed
 it. The five shareholder names belong in tests only; in the app they are
 entered through Admin.
 
-Steps 1–9 of the 13-step build-out are done:
+Steps 1–11 of the 13-step build-out are done:
 
 1. **Building settings** — `tin`, `vatNumber`, `goLiveDate` on `Building`,
    owner-only and validated in rules (10 digits; the go-live date cannot move
@@ -159,6 +160,24 @@ Steps 1–9 of the 13-step build-out are done:
    "Export for accountant" button. Ownership editing now lives only in Admin,
    which is where the design's "CHANGE IN ADMIN" points.
 
+10. **The founding charter.** Admin is now the eight steps of moving a real
+    building in, in the design's order and numbering, with a strip across the
+    top saying where each stands — worked out in `domain/setup_progress.dart`
+    from what is actually entered, never from a ticked checklist. Four states,
+    of which only `needed` blocks the seal (something entered is incomplete or
+    contradictory). Vacant units and having no staff never block, because both
+    are normal. Each chip scrolls to its section and carries its reason.
+
+11. **The seal and the backup.** `seal/opening` holds the confirmations, keyed
+    by uid, and the moment the second one landed. Once sealed, the rules
+    refuse to move `goLiveDate`, to change any account's `openingBalance`, and
+    to raise any new opening-balance invoice — and the state refuses the same
+    three with the reason. `domain/backup.dart` writes the whole ledger as one
+    JSON document (santim, ISO dates) to the clipboard: Spark has no storage
+    and no export job, so a backup is something a person takes. Nothing reads
+    it back, deliberately — a restore that rewrote write-once entries would
+    undo the point of them.
+
 Plus, outside the numbered steps: **every rate and threshold in design
 section 7 is now editable in Admin** — withholding and its goods/services
 thresholds, minimum turnover tax, the quarterly advance, last year's profit
@@ -166,7 +185,7 @@ tax, both pension rates and the lease-alert days. Steps 7 and 8 consumed the
 withholding and pension rates, Step 9 the rest. `TaxRules.fromMap` falls
 back to the seeded value for every key, so an older stored map still loads.
 
-Things worth knowing before Steps 10–12:
+Things worth knowing before Step 12:
 
 - **`Building.shares` ≠ `Building.coOwners`.** Shares split the company's
   profit (the Five Shares card). `coOwners` exists only for the `individuals`
@@ -229,8 +248,22 @@ Things worth knowing before Steps 10–12:
   no ledger entry for an advance payment, so the reckoning deducts the
   quarters that have ended and the label says so.
 
-Still to do (Steps 10–12): the Admin wizard, the seal and full backup, and
-the Overview/mobile redesign.
+- **The building document's update rule is AT its expression ceiling.** A rule
+  may evaluate about a thousand expressions; the unrolled shares sum and the
+  tax-rate table have spent that. Adding one more *unconditional* term to it
+  (even `a == b`) made Firestore refuse to evaluate the rule at all, which
+  reads as PERMISSION_DENIED on a perfectly good write. That is why the seal
+  lives in `seal/opening` and not in two fields on the building. If you need
+  another building-wide flag, put it in its own document too. A term added
+  *inside* an existing short-circuiting chain (as the sealed check on
+  `goLiveDate` is) costs nothing when the chain exits early.
+- **The seal needs two different owners, with no "one owner" fallback.** Rules
+  cannot count owners, so letting one suffice would mean allowing one
+  everywhere. A single-owner building must invite a second owner first, and
+  the screen says so.
+- **A backup is a copy, not an archive format.** Nothing imports it.
+
+Still to do (Step 12): the Overview/mobile redesign.
 
 An audit entry for a decision is keyed **per approver**:
 `decision_<expenseId>_<uid>` and `transferdecision_<id>_<uid>`. A fixed id
@@ -243,8 +276,8 @@ is an evaluation error rather than a refusal.
 
 The audit `kind` whitelist in `firestore.rules` is a closed list
 (`payment, reversal, expense, approval, invoice, member, setting, lease,
-transfer, reconciliation, payroll`). Step 11 adds another audited action and
-must extend it; Steps 1, 3, account configuration and staff reuse `setting`.
+transfer, reconciliation, payroll, seal`). Steps 1, 3, account configuration
+and staff reuse `setting`.
 Adding a value to `AuditKind` also means adding a case to the colour switch
 in `members_screen.dart`, which the analyzer will insist on.
 
