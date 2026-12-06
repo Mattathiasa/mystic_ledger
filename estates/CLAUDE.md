@@ -28,7 +28,13 @@ data with the personal Mystic Ledger app (except a copied SMS parser).
 ```
 flutter analyze          # must be 0 errors; fix infos too
 flutter test             # 298+ tests, all must pass
-cd rules_test && npm test   # after ANY change to firestore.rules (needs Java 21 + Node 22)
+npm --prefix rules_test test  # after ANY change to firestore.rules
+```
+
+The emulator needs Java on PATH, which it often is not:
+
+```
+PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH" npm --prefix rules_test test  # 102 tests
 ```
 
 ## Architecture (lib/)

@@ -417,6 +417,8 @@ lease, and the floor map will show it as vacant.
 | 6a · Offline use, web hosting config, security-rules test suite | done |
 | 6b · Amharic UI, app identity, release signing, App Check guide | done |
 | 6c · Dark mode | dropped for now (every screen uses fixed colours; low value for a daytime ledger) |
+| 7 · The twelve-step build-out against `design/`: building settings, floors & units, shareholder shares, bank accounts, leases & expiry alerts, withholding both ways, two-owner approval, staff & payroll, the Tax Center, the founding charter, the seal & backup, the Overview | done |
+| 8 · Move the real building in | next — needs Firebase, the owners' decisions and the accountant's dates |
 
 ## Admin page (owners)
 
