@@ -10,6 +10,7 @@ import '../domain/lease_alerts.dart';
 import '../domain/ledger_math.dart';
 import '../domain/payroll.dart';
 import '../domain/shares.dart';
+import '../domain/tax_center.dart';
 import '../domain/tax_rules.dart';
 import '../domain/tenant_import.dart';
 import '../domain/unit_plan.dart';
@@ -237,6 +238,63 @@ class EstatesState extends ChangeNotifier {
             return vatForMonth(d.year, d.month, _invoices, expenses);
           })(),
       ];
+
+  /// The month's four returns: VAT, supplier withholding, employee income tax
+  /// and pension. The payroll two read their state from the sealed pay run,
+  /// which is the only one of the four the ledger can know was handed over.
+  List<MonthlyReturn> returnsFor(int year, int month) {
+    final b = building;
+    if (b == null) return const [];
+    return monthlyReturns(
+      year: year,
+      month: month,
+      building: b,
+      invoices: _invoices,
+      expenses: expenses,
+      payRun: payRunFor(year, month),
+      deadlines: deadlines,
+      rules: rules,
+    );
+  }
+
+  /// The fiscal year's four quarters, for the advance payments on profit tax.
+  List<TaxQuarter> get quarters => taxQuarters(
+        fiscalYearStart: fiscalYearStart,
+        today: today,
+        deadlines: deadlines,
+        rules: rules,
+      );
+
+  /// Where the year's profit tax stands, with the advances and the tax
+  /// tenants withheld taken off.
+  YearlyReckoning get yearSoFar => reckonYear(
+        turnover: fiscalYearRent,
+        allowedExpenses: fiscalYearExpenses,
+        quarters: quarters,
+        payments: payments,
+        payRuns: payRuns,
+        fiscalYearStart: fiscalYearStart,
+        rules: rules,
+      );
+
+  /// What the building held back from its suppliers in one month.
+  List<WithholdingLine> supplierWithholding(int year, int month) => supplierWithholdingLines(
+        year: year,
+        month: month,
+        expenses: expenses,
+        rules: rules,
+      );
+
+  /// What tenants held back from their rent in one month, and who still owes
+  /// a withholding receipt.
+  List<WithholdingLine> tenantWithholding(int year, int month) => tenantWithholdingLines(
+        year: year,
+        month: month,
+        payments: payments,
+        tenantOf: (p) =>
+            activeLeaseFor(p.unitId)?.tenantName ?? unit(p.unitId)?.label ?? p.unitId,
+        shouldWithhold: (p) => activeLeaseFor(p.unitId)?.tenantWithholds ?? false,
+      );
 
   // ── Actions (permission checks here mirror the Firestore rules) ─────────
 

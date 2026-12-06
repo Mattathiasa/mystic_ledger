@@ -3,6 +3,7 @@ import '../models/expense.dart';
 import '../models/money.dart';
 import '../models/payment.dart';
 import 'ledger_math.dart';
+import 'tax_center.dart';
 
 /// One month, the way a stakeholder report reads it.
 ///
@@ -186,3 +187,65 @@ String accountStatementCsv(List<AccountMovement> movements) => _csv(
             _n(m.balanceAfter),
           ]),
     );
+
+/// Everything the accountant needs to file, in one table: the month's four
+/// returns, the fiscal year's quarters, and where the year's profit tax
+/// stands. Figures only — the dates are whatever the accountant gave the
+/// building, and blank where they gave none.
+String taxPackCsv({
+  required int year,
+  required int month,
+  required List<MonthlyReturn> returns,
+  required List<TaxQuarter> quarters,
+  required YearlyReckoning reckoning,
+}) {
+  final rows = <List<Object?>>[
+    for (final r in returns)
+      [
+        'Monthly · $year-${month.toString().padLeft(2, '0')}',
+        r.name,
+        r.how,
+        _n(r.amount),
+        r.deadline == null ? '' : _d(r.deadline!.dueDate),
+        switch (r.state) {
+          FilingState.nothing => 'nothing to file',
+          FilingState.ready => 'worked out, not known to be filed',
+          FilingState.notPaid => 'not paid',
+          FilingState.paid => 'paid, receipt ${r.receiptNo}',
+        },
+      ],
+    for (final q in quarters)
+      [
+        'Quarterly advance',
+        q.label,
+        '${q.months} (${_d(q.from)} to ${_d(q.to)})',
+        _n(q.amount),
+        q.deadline == null ? '' : _d(q.deadline!.dueDate),
+        q.ended ? 'quarter ended' : (q.current ? 'this quarter' : 'later'),
+      ],
+    ['Year to date', 'Turnover (rent before VAT)', '', _n(reckoning.turnover), '', ''],
+    ['Year to date', 'Allowed expenses (ex VAT)', '', _n(reckoning.allowedExpenses), '', ''],
+    ['Year to date', 'Taxable profit', '', _n(reckoning.taxableProfit), '', ''],
+    [
+      'Year to date',
+      'Profit tax',
+      reckoning.minimumApplies ? 'lower than the minimum' : 'applies',
+      _n(reckoning.profitTax),
+      '',
+      '',
+    ],
+    [
+      'Year to date',
+      'Minimum on turnover',
+      reckoning.minimumApplies ? 'applies' : 'lower than the profit tax',
+      _n(reckoning.minimumTax),
+      '',
+      '',
+    ],
+    ['Year to date', 'Advances for quarters already ended', '', _n(reckoning.advancesForEndedQuarters), '', ''],
+    ['Year to date', 'Tax tenants withheld from rent', '', _n(reckoning.tenantsWithheld), '', ''],
+    ['Year to date', 'Sealed pay runs (for checking, not added)', '', _n(reckoning.sealedPayrollCost), '', ''],
+    ['Year to date', 'Left to pay at the yearly return', '', _n(reckoning.leftToPay), '', ''],
+  ];
+  return _csv(['section', 'item', 'worked out from', 'amount', 'date from accountant', 'state'], rows);
+}
