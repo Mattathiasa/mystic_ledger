@@ -14,6 +14,7 @@ import '../models/account.dart';
 import '../models/building.dart';
 import '../models/lease.dart';
 import '../models/money.dart';
+import '../models/opening_seal.dart';
 import '../models/staff.dart';
 import '../models/unit.dart';
 import '../state/estates_state.dart';
@@ -42,6 +43,20 @@ class AdminScreen extends StatefulWidget {
 class _AdminScreenState extends State<AdminScreen> {
   /// One key per step, so the strip can scroll to its section.
   final _anchors = {for (final id in SetupStepId.values) id: GlobalKey()};
+
+  /// The whole ledger as JSON, on the clipboard. Spark has no storage and no
+  /// export job, so a backup is something a person takes and keeps.
+  Future<void> _copyBackup(BuildContext context, EstatesState s) async {
+    final json = s.backup();
+    final counts = s.backupCounts(json);
+    await Clipboard.setData(ClipboardData(text: json));
+    if (!context.mounted) return;
+    showResult(
+      context,
+      'Copied ${(counts.characters / 1024).round()} KB of JSON — '
+      '${counts.summary}. Paste it into a file and keep it somewhere safe.',
+    );
+  }
 
   void _goTo(SetupStepId id) {
     final ctx = _anchors[id]?.currentContext;
@@ -74,6 +89,10 @@ class _AdminScreenState extends State<AdminScreen> {
                 showResult(context, 'Blank tenant sheet copied — paste it into Excel or Google Sheets');
               },
               child: const T('BLANK SPREADSHEET'),
+            ),
+            OutlinedButton(
+              onPressed: () => _copyBackup(context, s),
+              child: const T('BACK UP EVERYTHING'),
             ),
             FilledButton(
               onPressed: canSealOpening(steps) ? () => _goTo(SetupStepId.seal) : null,
@@ -134,7 +153,12 @@ class _AdminScreenState extends State<AdminScreen> {
         const SizedBox(height: 20),
         KeyedSubtree(
           key: _anchors[SetupStepId.seal],
-          child: _SealSection(step: steps.last, canSeal: canSealOpening(steps) && canEdit),
+          child: _SealSection(
+            state: s,
+            step: steps.last,
+            canSeal: canSealOpening(steps) && canEdit,
+            onBackUp: () => _copyBackup(context, s),
+          ),
         ),
         const SizedBox(height: 20),
         Slip(
@@ -254,47 +278,155 @@ class _DeadlinesSection extends StatelessWidget {
 
 /// Step 8: locking the opening position. The design's dark panel.
 class _SealSection extends StatelessWidget {
-  const _SealSection({required this.step, required this.canSeal});
+  const _SealSection({
+    required this.state,
+    required this.step,
+    required this.canSeal,
+    required this.onBackUp,
+  });
+
+  final EstatesState state;
   final SetupStep step;
   final bool canSeal;
+  final VoidCallback onBackUp;
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(color: Grimoire.ink, borderRadius: BorderRadius.circular(20)),
-        child: Wrap(
-          spacing: 20,
-          runSpacing: 16,
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                T('8 · SEAL', style: Grimoire.label(size: 10, color: Grimoire.goldWash)),
+  Widget build(BuildContext context) {
+    final seal = state.seal;
+    final sealed = seal?.sealed ?? false;
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(color: Grimoire.ink, borderRadius: BorderRadius.circular(20)),
+      child: Wrap(
+        spacing: 20,
+        runSpacing: 16,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              T('8 · SEAL', style: Grimoire.label(size: 10, color: Grimoire.goldWash)),
+              const SizedBox(height: 4),
+              T(
+                sealed ? 'The opening position is locked' : 'Lock the opening position',
+                style: Grimoire.display(22, color: Grimoire.parchment),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                tr('Two owners confirm. After that, bank balances and what tenants owed '
+                    'on the start date can only be corrected with a visible adjustment, '
+                    'never edited.'),
+                style: Grimoire.figure(13, color: Grimoire.slipHighest, weight: FontWeight.w500),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                sealed
+                    ? '${tr('Confirmed by')} ${seal!.confirmedByNames.join(' ${tr('and')} ')} · '
+                        '${shortDate(seal.sealedAt!)}, ${seal.sealedAt!.year}'
+                    : tr(step.why),
+                style: Grimoire.label(size: 9, color: Grimoire.goldLeaf),
+              ),
+              if (!sealed && (seal?.approvals.isNotEmpty ?? false)) ...[
                 const SizedBox(height: 4),
-                T('Lock the opening position', style: Grimoire.display(22, color: Grimoire.parchment)),
-                const SizedBox(height: 6),
                 Text(
-                  tr('Two owners confirm. After that, bank balances and what tenants owed '
-                      'on the start date can only be corrected with a visible adjustment, '
-                      'never edited.'),
-                  style: Grimoire.figure(13, color: Grimoire.slipHighest, weight: FontWeight.w500),
+                  '${tr('Confirmed so far by')} ${seal!.confirmedByNames.join(', ')} · '
+                  '${seal.confirmationsLeft} ${tr('more to go')}',
+                  style: Grimoire.label(size: 9, color: Grimoire.goldWash),
                 ),
-                const SizedBox(height: 8),
-                Text(tr(step.why), style: Grimoire.label(size: 9, color: Grimoire.goldLeaf)),
-              ]),
+              ],
+            ]),
+          ),
+          Wrap(spacing: 10, runSpacing: 10, children: [
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Grimoire.parchment,
+                side: const BorderSide(color: Grimoire.outline),
+              ),
+              onPressed: onBackUp,
+              child: const T('BACK UP FIRST'),
             ),
             FilledButton(
               style: FilledButton.styleFrom(
                 backgroundColor: Grimoire.goldWash,
                 foregroundColor: Grimoire.onGoldWash,
               ),
-              onPressed: canSeal ? () => showResult(context, 'Sealing arrives with the next step') : null,
-              child: const T('REVIEW & SEAL'),
+              onPressed: sealed || !canSeal ? null : () => _confirm(context),
+              child: T(sealed ? tr('SEALED') : tr('REVIEW & SEAL')),
             ),
-          ],
+          ]),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirm(BuildContext context) async {
+    final s = state;
+    final openings = s.openingInvoices;
+    final owed = openings.fold<int>(0, (t, i) => t + i.total);
+    final held = s.accounts.fold<int>(0, (t, a) => t + a.openingBalance);
+    final last = (s.seal?.approvals.length ?? 0) >= OpeningSeal.required - 1;
+
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: Grimoire.parchment,
+        title: Text(tr('Review the opening position'), style: Grimoire.display(20)),
+        content: SizedBox(
+          width: 460,
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _SealLine(label: tr('Start date'), value: s.building?.goLiveDate == null
+                ? '—'
+                : '${shortDate(s.building!.goLiveDate!)}, ${s.building!.goLiveDate!.year}'),
+            _SealLine(
+              label: '${s.accounts.length} ${tr('accounts held')}',
+              value: Money.format(held),
+            ),
+            _SealLine(
+              label: '${openings.length} ${tr('tenants owed')}',
+              value: Money.format(owed),
+            ),
+            const SizedBox(height: 12),
+            T(last
+                ? 'Yours is the second confirmation, so this locks it. These three '
+                    'figures can then only be corrected with a visible adjustment.'
+                : 'This records your confirmation. A second owner has to confirm '
+                    'before anything is locked.'),
+          ]),
         ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const T('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: T(last ? tr('SEAL IT') : tr('CONFIRM')),
+          ),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    try {
+      await s.sealOpening();
+      if (context.mounted) {
+        showResult(context, last ? 'Opening position sealed' : 'Confirmed — waiting for a second owner');
+      }
+    } catch (e) {
+      if (context.mounted) showResult(context, e is ArgumentError ? '${e.message}' : '$e');
+    }
+  }
+}
+
+class _SealLine extends StatelessWidget {
+  const _SealLine({required this.label, required this.value});
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Row(children: [
+          Expanded(child: Text(label, style: Grimoire.figure(13, weight: FontWeight.w500))),
+          Text(value, style: Grimoire.figure(14)),
+        ]),
       );
 }
 

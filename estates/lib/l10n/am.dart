@@ -765,4 +765,21 @@ const Map<String, String> amharic = {
   'Two owners confirm. After that, bank balances and what tenants owed on the start date can only be corrected with a visible adjustment, never edited.':
       'ሁለት ባለቤቶች ያረጋግጣሉ። ከዚያ በኋላ የባንክ ሂሳቦችና ተከራዮች በመነሻ ቀኑ ያለባቸው ዕዳ የሚታይ ማስተካከያ ብቻ ይደረግባቸዋል፤ ፈጽሞ አይስተካከሉም።',
   'REVIEW & SEAL': 'ገምግመህ አሽግ',
+
+  // ── Sealing the opening position ──────────────────────────────────────────
+  'BACK UP EVERYTHING': 'ሁሉንም አስቀምጥ',
+  'BACK UP FIRST': 'በመጀመሪያ አስቀምጥ',
+  'The opening position is locked': 'የመነሻ አቀማመጡ ተቆልፏል',
+  'Review the opening position': 'የመነሻ አቀማመጡን ገምግም',
+  'Start date': 'የመነሻ ቀን',
+  'accounts held': 'ሂሳቦች የያዙት',
+  'tenants owed': 'ተከራዮች ያለባቸው',
+  'Confirmed by': 'ያረጋገጡት',
+  'Confirmed so far by': 'እስካሁን ያረጋገጡት',
+  'more to go': 'ይቀራሉ',
+  'and': 'እና',
+  'This records your confirmation. A second owner has to confirm before anything is locked.':
+      'ይህ የእርስዎን ማረጋገጫ ይመዘግባል። ምንም ከመቆለፉ በፊት ሁለተኛ ባለቤት ማረጋገጥ አለበት።',
+  'Yours is the second confirmation, so this locks it. These three figures can then only be corrected with a visible adjustment.':
+      'የእርስዎ ሁለተኛው ማረጋገጫ ነው፤ ስለዚህ ይቆልፈዋል። ከዚያ በኋላ እነዚህ ሦስት አኃዞች በሚታይ ማስተካከያ ብቻ ይስተካከላሉ።',
 };

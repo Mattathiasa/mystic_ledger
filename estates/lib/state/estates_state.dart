@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../data/demo_repository.dart';
 import '../data/estates_repository.dart';
 import '../domain/accounts.dart';
+import '../domain/backup.dart';
 import '../domain/invoice_generator.dart';
 import '../domain/lease_alerts.dart';
 import '../domain/ledger_math.dart';
@@ -29,6 +30,7 @@ import '../models/member.dart';
 // Screens use role.canWrite / canManage; re-export so they get the extension.
 export '../models/member.dart' show Member, MemberRole, MemberRolePermissions;
 import '../models/money.dart';
+import '../models/opening_seal.dart';
 import '../models/pay_run.dart';
 import '../models/payment.dart';
 import '../models/reconciliation.dart';
@@ -60,6 +62,7 @@ class EstatesState extends ChangeNotifier {
       repo.watchTransfers().listen((v) => _set(() => transfers = v), onError: _fail),
       repo.watchReconciliations().listen((v) => _set(() => checks = v), onError: _fail),
       repo.watchStaff().listen((v) => _set(() => staff = [...v]..sort(_byPay)), onError: _fail),
+      repo.watchSeal().listen((v) => _set(() => seal = v), onError: _fail),
       repo.watchPayRuns().listen((v) => _set(() => payRuns = [...v]..sort((a, b) => b.id.compareTo(a.id))),
           onError: _fail),
     ]);
@@ -93,6 +96,9 @@ class EstatesState extends ChangeNotifier {
   List<Transfer> transfers = const [];
   List<Reconciliation> checks = const [];
   List<Staff> staff = const [];
+
+  /// The seal on the opening position; null until somebody confirms it.
+  OpeningSeal? seal;
   List<PayRun> payRuns = const [];
 
   List<InvoiceView>? _views;
@@ -221,10 +227,90 @@ class EstatesState extends ChangeNotifier {
       staff: staff,
       deadlines: deadlines,
       members: members,
-      // Sealing the opening position is not built yet.
-      openingSealed: false,
+      openingSealed: seal?.sealed ?? false,
     );
   }
+
+  /// How many more owners have to confirm before the opening position is
+  /// sealed. Zero once it is.
+  int get sealConfirmationsLeft => seal?.confirmationsLeft ?? OpeningSeal.required;
+
+  /// Confirms the opening position on this owner's behalf, and seals it if
+  /// theirs is the second confirmation.
+  Future<void> sealOpening() {
+    _require(role.canManage);
+    final current = seal ?? const OpeningSeal();
+    if (current.sealed) {
+      throw ArgumentError('The opening position is already sealed.');
+    }
+    if (!canSealOpening(setupSteps)) {
+      throw ArgumentError(setupSteps.last.why);
+    }
+    if (current.confirmedBy(repo.currentUid)) {
+      throw ArgumentError('You have already confirmed it. A second owner has to as well.');
+    }
+    if (members.where((m) => m.role == MemberRole.owner).length < OpeningSeal.required) {
+      throw ArgumentError('Sealing takes two owners. Invite the other owner first.');
+    }
+
+    final approvals = {
+      ...current.approvals,
+      repo.currentUid: Approval(name: repo.currentName, at: today),
+    };
+    final sealing = approvals.length >= OpeningSeal.required;
+    return repo.sealOpening(
+      OpeningSeal(approvals: approvals, sealedAt: sealing ? today : null),
+      summary: sealing
+          ? 'sealed the opening position: ${accounts.length} accounts and '
+              '${openingInvoices.length} opening balances, confirmed by '
+              '${approvals.values.map((a) => a.name).join(' and ')}'
+          : 'confirmed the opening position — waiting for a second owner',
+    );
+  }
+
+  /// The opening-balance invoices the seal locks.
+  List<Invoice> get openingInvoices => [for (final i in _invoices) if (i.isOpening) i];
+
+  /// The whole ledger as one JSON document, for an owner to keep. Nothing in
+  /// the app reads it back.
+  String backup() {
+    final b = building!;
+    return backupJson(
+      building: b,
+      members: members,
+      units: units,
+      leases: leases,
+      invoices: _invoices,
+      payments: payments,
+      expenses: expenses,
+      accounts: accounts,
+      transfers: transfers,
+      reconciliations: checks,
+      staff: staff,
+      payRuns: payRuns,
+      deadlines: deadlines,
+      audit: audit,
+      takenAt: today,
+      takenByName: repo.currentName,
+    );
+  }
+
+  /// What a backup holds, for the line that says what was copied.
+  BackupCounts backupCounts(String json) => countBackup(json, {
+        'members': members.length,
+        'units': units.length,
+        'leases': leases.length,
+        'invoices': _invoices.length,
+        'payments': payments.length,
+        'expenses': expenses.length,
+        'accounts': accounts.length,
+        'transfers': transfers.length,
+        'bank checks': checks.length,
+        'staff': staff.length,
+        'pay runs': payRuns.length,
+        'deadlines': deadlines.length,
+        'audit entries': audit.length,
+      });
 
   // ── Tax ─────────────────────────────────────────────────────────────────
 
@@ -722,6 +808,10 @@ class EstatesState extends ChangeNotifier {
   Future<void> addOpeningBalance(Lease lease, Santim amount) {
     _require(role.canWrite);
     if (hasOpeningBalance(lease.id)) throw StateError('This lease already has an opening balance.');
+    if (seal?.sealed ?? false) {
+      throw ArgumentError('The opening position is sealed. What this tenant owes '
+          'now is an ordinary invoice, not an opening balance.');
+    }
     final u = unit(lease.unitId);
     if (u == null) throw StateError('Unknown unit');
     _requireOpen(openingBalanceDay, 'an opening balance');
@@ -844,6 +934,10 @@ class EstatesState extends ChangeNotifier {
     final goLive = goLiveDate == null ? null : dateOnly(goLiveDate);
     if (goLive != null && goLive != b.goLiveDate && b.closedThrough != null) {
       throw ArgumentError('The start date cannot change once a month is closed.');
+    }
+    if (goLive != null && goLive != b.goLiveDate && (seal?.sealed ?? false)) {
+      throw ArgumentError('The opening position is sealed. The start date it was '
+          'sealed on cannot change.');
     }
     final changed = <String>[
       if (name.trim() != b.name) 'name',
@@ -978,6 +1072,13 @@ class EstatesState extends ChangeNotifier {
     }
     if (isNew && accountById(account.id) != null) {
       throw ArgumentError('There is already an account with that name.');
+    }
+    // The balance on the start date is part of the sealed opening position.
+    final before = accountById(account.id)?.openingBalance ?? 0;
+    if ((seal?.sealed ?? false) && account.openingBalance != before) {
+      throw ArgumentError('The opening position is sealed. Record a correction as '
+          'a transfer or an entry, not by changing what the account held on the '
+          'start date.');
     }
     return repo.saveAccount(
       account,
