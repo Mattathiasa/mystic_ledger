@@ -9,6 +9,7 @@ import '../domain/invoice_generator.dart';
 import '../domain/lease_alerts.dart';
 import '../domain/ledger_math.dart';
 import '../domain/payroll.dart';
+import '../domain/setup_progress.dart';
 import '../domain/shares.dart';
 import '../domain/tax_center.dart';
 import '../domain/tax_rules.dart';
@@ -203,6 +204,26 @@ class EstatesState extends ChangeNotifier {
       if (u.id == id) return u;
     }
     return null;
+  }
+
+  // ── Setup ───────────────────────────────────────────────────────────────
+
+  /// The eight steps of moving a real building in, and where each stands.
+  /// Worked out from what is entered, never from a checklist.
+  List<SetupStep> get setupSteps {
+    final b = building;
+    if (b == null) return const [];
+    return setupProgress(
+      building: b,
+      accounts: accounts,
+      units: units,
+      leases: leases,
+      staff: staff,
+      deadlines: deadlines,
+      members: members,
+      // Sealing the opening position is not built yet.
+      openingSealed: false,
+    );
   }
 
   // ── Tax ─────────────────────────────────────────────────────────────────

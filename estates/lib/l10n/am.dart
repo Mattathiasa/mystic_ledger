@@ -742,4 +742,27 @@ const Map<String, String> amharic = {
   'gross': 'ጠቅላላ',
   "NONE ENTERED · ADD THE ACCOUNTANT'S DATES IN ADMIN":
       'ምንም አልገባም · የሂሳብ ባለሙያውን ቀናት በአስተዳደር ይጨምሩ',
+
+  // ── Admin · the founding charter ──────────────────────────────────────────
+  'The Founding Charter': 'የመሠረት ሰነድ',
+  'Admin · enter the real building once · ETB': 'አስተዳደር · እውነተኛውን ሕንፃ አንድ ጊዜ ያስገቡ · ብር',
+  'Admin · read-only for your role': 'አስተዳደር · ለእርስዎ ድርሻ ለማንበብ ብቻ',
+  'Everything the ledger needs to know before the first real payment. Saved as you type; locked when you seal it.':
+      'መዝገቡ ከመጀመሪያው እውነተኛ ክፍያ በፊት ማወቅ የሚገባው ሁሉ። በሚጽፉበት ጊዜ ይቀመጣል፤ ሲያሽጉት ይቆለፋል።',
+  'BLANK SPREADSHEET': 'ባዶ ሰንጠረዥ',
+  'SEAL OPENING BALANCES': 'የመነሻ ሂሳቦችን አሽግ',
+  'OF 8': 'ከ8',
+  'IN PROGRESS': 'በሂደት ላይ',
+  'NEEDED': 'ያስፈልጋል',
+  'TO DO': 'ይቀራል',
+  'Building': 'ሕንፃ',
+  'Bank accounts': 'የባንክ ሂሳቦች',
+  'Floors & units': 'ወለሎችና ክፍሎች',
+  'Tenants & leases': 'ተከራዮችና ውሎች',
+  'Tax & rules': 'ግብርና ደንቦች',
+  '8 · SEAL': '8 · ማሸግ',
+  'Lock the opening position': 'የመነሻ አቀማመጡን ቆልፍ',
+  'Two owners confirm. After that, bank balances and what tenants owed on the start date can only be corrected with a visible adjustment, never edited.':
+      'ሁለት ባለቤቶች ያረጋግጣሉ። ከዚያ በኋላ የባንክ ሂሳቦችና ተከራዮች በመነሻ ቀኑ ያለባቸው ዕዳ የሚታይ ማስተካከያ ብቻ ይደረግባቸዋል፤ ፈጽሞ አይስተካከሉም።',
+  'REVIEW & SEAL': 'ገምግመህ አሽግ',
 };

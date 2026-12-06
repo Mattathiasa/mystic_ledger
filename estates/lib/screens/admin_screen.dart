@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/l10n.dart';
 import '../domain/ethiopian_calendar.dart';
 import '../domain/payroll.dart';
+import '../domain/setup_progress.dart';
+import '../domain/tenant_import.dart';
 import '../domain/shares.dart';
 import '../domain/tax_rules.dart';
 import '../domain/unit_plan.dart';
@@ -23,11 +26,29 @@ import 'payroll_screen.dart';
 import 'shell.dart';
 import 'tax_screen.dart';
 
-/// Every building setting in one place. Owners edit; everyone else sees the
-/// same settings read-only, so stakeholders know which rules the numbers
-/// follow.
-class AdminScreen extends StatelessWidget {
+/// Every building setting in one place, in the order a real building is
+/// moved in: the eight steps of the founding charter, with a strip across the
+/// top saying where each one stands.
+///
+/// Owners edit; everyone else sees the same settings read-only, so
+/// stakeholders know which rules the numbers follow.
+class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
+
+  @override
+  State<AdminScreen> createState() => _AdminScreenState();
+}
+
+class _AdminScreenState extends State<AdminScreen> {
+  /// One key per step, so the strip can scroll to its section.
+  final _anchors = {for (final id in SetupStepId.values) id: GlobalKey()};
+
+  void _goTo(SetupStepId id) {
+    final ctx = _anchors[id]?.currentContext;
+    if (ctx != null) {
+      Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 350), alignment: 0.05);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,70 +56,246 @@ class AdminScreen extends StatelessWidget {
     final b = s.building;
     if (b == null) return const Center(child: CircularProgressIndicator());
     final canEdit = s.role.canManage;
+    final steps = s.setupSteps;
+    final done = stepsDone(steps);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 28, 24, 40),
       children: [
         PageHeader(
-          eyebrow: canEdit ? 'Owner settings' : 'Settings · read-only for your role',
-          title: 'Admin',
+          eyebrow: canEdit
+              ? 'Admin · enter the real building once · ETB'
+              : 'Admin · read-only for your role',
+          title: 'The Founding Charter',
+          actions: [
+            OutlinedButton(
+              onPressed: () {
+                Clipboard.setData(const ClipboardData(text: tenantCsvTemplate));
+                showResult(context, 'Blank tenant sheet copied — paste it into Excel or Google Sheets');
+              },
+              child: const T('BLANK SPREADSHEET'),
+            ),
+            FilledButton(
+              onPressed: canSealOpening(steps) ? () => _goTo(SetupStepId.seal) : null,
+              child: T('${tr('SEAL OPENING BALANCES')} · $done ${tr('OF 8')}'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        const Observation('Everything the ledger needs to know before the first real payment. '
+            'Saved as you type; locked when you seal it.'),
+        const SizedBox(height: 18),
+        _ProgressStrip(steps: steps, onTap: _goTo),
+        const SizedBox(height: 22),
+        KeyedSubtree(
+          key: _anchors[SetupStepId.building],
+          child: ResponsiveGrid(minItemWidth: 380, children: [
+            _BuildingSection(
+              key: ValueKey('b${b.name}${b.city}${b.vatRegistered}${b.approvalThreshold}'),
+              building: b,
+              canEdit: canEdit,
+            ),
+            _OwnershipSection(state: s, canEdit: canEdit),
+          ]),
         ),
         const SizedBox(height: 20),
-        ResponsiveGrid(minItemWidth: 380, children: [
-          _BuildingSection(key: ValueKey('b${b.name}${b.city}${b.vatRegistered}${b.approvalThreshold}'), building: b, canEdit: canEdit),
-          _BooksSection(state: s, canEdit: canEdit),
-        ]),
+        KeyedSubtree(
+          key: _anchors[SetupStepId.shareholders],
+          child: _SharesSection(
+            key: ValueKey(b.shares.map((x) => '${x.uid}:${x.bps}').join('|')),
+            state: s,
+            canEdit: canEdit,
+          ),
+        ),
         const SizedBox(height: 20),
-        _AccountsSection(state: s, canEdit: canEdit),
+        KeyedSubtree(key: _anchors[SetupStepId.accounts], child: _AccountsSection(state: s, canEdit: canEdit)),
         const SizedBox(height: 20),
-        _SharesSection(key: ValueKey(b.shares.map((x) => '${x.uid}:${x.bps}').join('|')), state: s, canEdit: canEdit),
+        KeyedSubtree(key: _anchors[SetupStepId.units], child: _FloorsSection(state: s)),
         const SizedBox(height: 20),
-        _FloorsSection(state: s),
+        KeyedSubtree(key: _anchors[SetupStepId.leases], child: _LeasesSection(state: s)),
         const SizedBox(height: 20),
-        _LeasesSection(state: s),
+        KeyedSubtree(key: _anchors[SetupStepId.staff], child: _StaffSection(state: s, canEdit: canEdit)),
         const SizedBox(height: 20),
-        _StaffSection(state: s, canEdit: canEdit),
+        KeyedSubtree(
+          key: _anchors[SetupStepId.rules],
+          child: Column(children: [
+            _TaxRatesSection(
+              key: ValueKey(b.taxRules?.toMap().toString() ?? 'default'),
+              state: s,
+              canEdit: canEdit,
+            ),
+            const SizedBox(height: 20),
+            ResponsiveGrid(minItemWidth: 380, children: [
+              _DeadlinesSection(state: s),
+              _BooksSection(state: s, canEdit: canEdit),
+            ]),
+          ]),
+        ),
         const SizedBox(height: 20),
-        _TaxRatesSection(key: ValueKey(b.taxRules?.toMap().toString() ?? 'default'), state: s, canEdit: canEdit),
+        KeyedSubtree(
+          key: _anchors[SetupStepId.seal],
+          child: _SealSection(step: steps.last, canSeal: canSealOpening(steps) && canEdit),
+        ),
         const SizedBox(height: 20),
         Slip(
           color: Grimoire.slip,
           padding: const EdgeInsets.all(24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            _sectionTitle('Deadlines', 'Filing and payment dates from your accountant'),
-            if (s.deadlines.isEmpty)
-              const T('None yet. Ask the accountant for the VAT and rental-tax filing dates and add them here — '
-                  'the app does not guess them.'),
-            for (final d in [...s.openDeadlines, ...s.deadlines.where((d) => d.done)]) ...[
-              DeadlineRow(deadline: d),
-              const SizedBox(height: 6),
-            ],
-            if (s.role.canWrite)
-              TextButton(onPressed: () => showDeadlineForm(context), child: const T('+ ADD DEADLINE')),
+            T('Members', style: Grimoire.display(22)),
+            const SizedBox(height: 6),
+            Text('${s.members.length} members · '
+                '${s.members.where((m) => m.role.name == 'owner').length} owners'),
+            const SizedBox(height: 12),
+            OutlinedButton(
+              onPressed: () => EstatesShell.goTo(context, 'Members & Audit'),
+              child: const T('INVITE & MANAGE MEMBERS'),
+            ),
           ]),
         ),
-        const SizedBox(height: 20),
-        ResponsiveGrid(minItemWidth: 380, children: [
-          _OwnershipSection(state: s, canEdit: canEdit),
-          Slip(
-            color: Grimoire.slip,
-            padding: const EdgeInsets.all(24),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              T('Members', style: Grimoire.display(22)),
-              const SizedBox(height: 6),
-              Text('${s.members.length} members · '
-                  '${s.members.where((m) => m.role.name == 'owner').length} owners'),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                onPressed: () => EstatesShell.goTo(context, 'Members & Audit'),
-                child: const T('INVITE & MANAGE MEMBERS'),
-              ),
-            ]),
-          ),
-        ]),
       ],
     );
   }
+}
+
+/// The eight steps across the top, each saying where it stands. Tapping one
+/// scrolls to its section.
+class _ProgressStrip extends StatelessWidget {
+  const _ProgressStrip({required this.steps, required this.onTap});
+
+  final List<SetupStep> steps;
+  final ValueChanged<SetupStepId> onTap;
+
+  static (Color, Color, String) tones(SetupState state) => switch (state) {
+        SetupState.done => (Grimoire.forestWash, Grimoire.onForestWash, 'DONE'),
+        SetupState.inProgress => (Grimoire.goldWash, Grimoire.onGoldWash, 'IN PROGRESS'),
+        SetupState.needed => (Grimoire.oxbloodWash, Grimoire.oxblood, 'NEEDED'),
+        SetupState.todo => (Grimoire.slip, Grimoire.inkSoft, 'TO DO'),
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width;
+    // Eight across on a laptop, fewer as it narrows — never a squeezed row.
+    final columns = wide >= 1200 ? 8 : (wide >= 900 ? 4 : 2);
+    return LayoutBuilder(
+      builder: (context, box) {
+        const gap = 8.0;
+        final width = (box.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final step in steps)
+              SizedBox(width: width, child: _StepChip(step: step, onTap: () => onTap(step.id))),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _StepChip extends StatelessWidget {
+  const _StepChip({required this.step, required this.onTap});
+  final SetupStep step;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final (back, fore, label) = _ProgressStrip.tones(step.state);
+    return Tooltip(
+      message: tr(step.why),
+      child: Material(
+        color: back,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${step.number} · ${tr(label)}', style: Grimoire.label(size: 9, color: fore)),
+              const SizedBox(height: 4),
+              Text(tr(step.name), style: Grimoire.figure(13), maxLines: 2, overflow: TextOverflow.ellipsis),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The accountant's filing and payment dates. The app ships with none and
+/// never guesses one.
+class _DeadlinesSection extends StatelessWidget {
+  const _DeadlinesSection({required this.state});
+  final EstatesState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = state;
+    return Slip(
+      color: Grimoire.slip,
+      padding: const EdgeInsets.all(24),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _sectionTitle('7 · Deadlines', 'Filing and payment dates from your accountant'),
+        if (s.deadlines.isEmpty)
+          const T('None yet. Ask the accountant for the VAT and rental-tax filing dates and add them here — '
+              'the app does not guess them.'),
+        for (final d in [...s.openDeadlines, ...s.deadlines.where((d) => d.done)]) ...[
+          DeadlineRow(deadline: d),
+          const SizedBox(height: 6),
+        ],
+        if (s.role.canWrite)
+          TextButton(onPressed: () => showDeadlineForm(context), child: const T('+ ADD DEADLINE')),
+      ]),
+    );
+  }
+}
+
+/// Step 8: locking the opening position. The design's dark panel.
+class _SealSection extends StatelessWidget {
+  const _SealSection({required this.step, required this.canSeal});
+  final SetupStep step;
+  final bool canSeal;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(color: Grimoire.ink, borderRadius: BorderRadius.circular(20)),
+        child: Wrap(
+          spacing: 20,
+          runSpacing: 16,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                T('8 · SEAL', style: Grimoire.label(size: 10, color: Grimoire.goldWash)),
+                const SizedBox(height: 4),
+                T('Lock the opening position', style: Grimoire.display(22, color: Grimoire.parchment)),
+                const SizedBox(height: 6),
+                Text(
+                  tr('Two owners confirm. After that, bank balances and what tenants owed '
+                      'on the start date can only be corrected with a visible adjustment, '
+                      'never edited.'),
+                  style: Grimoire.figure(13, color: Grimoire.slipHighest, weight: FontWeight.w500),
+                ),
+                const SizedBox(height: 8),
+                Text(tr(step.why), style: Grimoire.label(size: 9, color: Grimoire.goldLeaf)),
+              ]),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Grimoire.goldWash,
+                foregroundColor: Grimoire.onGoldWash,
+              ),
+              onPressed: canSeal ? () => showResult(context, 'Sealing arrives with the next step') : null,
+              child: const T('REVIEW & SEAL'),
+            ),
+          ],
+        ),
+      );
 }
 
 Widget _sectionTitle(String title, String subtitle) => Column(
@@ -185,7 +382,7 @@ class _BuildingSectionState extends State<_BuildingSection> {
     return Slip(
       padding: const EdgeInsets.all(24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _sectionTitle('Building & Company', 'Name, tax numbers, VAT and approvals'),
+        _sectionTitle('1 · Building & Company', 'Name, tax numbers, VAT and approvals'),
         TextField(controller: _name, enabled: on, decoration: InputDecoration(labelText: tr('BUILDING NAME'))),
         const SizedBox(height: 10),
         TextField(controller: _city, enabled: on, decoration: InputDecoration(labelText: tr('CITY'))),
@@ -255,7 +452,7 @@ class _LeasesSection extends StatelessWidget {
       padding: const EdgeInsets.all(24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _sectionTitle(
-          'Tenants & Leases',
+          '5 · Tenants & Leases',
           leases.isEmpty ? 'Not started' : '${leases.length} of $lettable entered',
         ),
         if (leases.isEmpty)
@@ -387,7 +584,7 @@ class _AccountsSection extends StatelessWidget {
       padding: const EdgeInsets.all(24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _sectionTitle(
-          'Bank Accounts',
+          '3 · Bank Accounts',
           accounts.isEmpty ? 'Nothing yet' : '${accounts.length} accounts and cash boxes',
         ),
         if (state.building?.goLiveDate == null)
@@ -644,7 +841,7 @@ class _StaffSection extends StatelessWidget {
       padding: const EdgeInsets.all(24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _sectionTitle(
-          'Staff',
+          '6 · Staff',
           staff.isEmpty
               ? 'Nobody yet'
               : '${active.length} on the payroll · ${Money.format(monthly)} a month',
@@ -799,7 +996,7 @@ class _SharesSectionState extends State<_SharesSection> {
       color: Grimoire.slip,
       padding: const EdgeInsets.all(24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _sectionTitle('Shareholders', 'Who owns the building and how much'),
+        _sectionTitle('2 · Shareholders', 'Who owns the building and how much'),
         if (_eligible.isEmpty)
           const T('Only owners can hold a share. Invite the shareholders as owners from '
               'Members & Audit first, then set their percentages here.')
@@ -906,7 +1103,7 @@ class _FloorsSection extends StatelessWidget {
       padding: const EdgeInsets.all(24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _sectionTitle(
-          'Floors & Units',
+          '4 · Floors & Units',
           groups.isEmpty ? 'Nothing yet' : '$rooms units + $parking parking',
         ),
         if (groups.isEmpty) ...[
@@ -1121,7 +1318,7 @@ class _BooksSection extends StatelessWidget {
       color: Grimoire.slip,
       padding: const EdgeInsets.all(24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _sectionTitle('The Books', 'Closing finished months'),
+        _sectionTitle('7 · The Books', 'Closing finished months'),
         Text(
           c == null
               ? 'No month is closed. Every entry can still be added or reversed in any month.'
@@ -1368,7 +1565,7 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
     return Slip(
       padding: const EdgeInsets.all(24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _sectionTitle('Tax Rates', isDefault ? 'Built-in: ${TaxRules.ethiopia2025.label}' : 'Custom rates set by an owner'),
+        _sectionTitle('7 · Tax Rates', isDefault ? 'Built-in: ${TaxRules.ethiopia2025.label}' : 'Custom rates set by an owner'),
         const Text(
           'Change these only when the law changes or your accountant says so. Every change is written to the audit scroll.',
           style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Grimoire.inkSoft),
@@ -1569,7 +1766,7 @@ class _OwnershipSection extends StatelessWidget {
     return Slip(
       padding: const EdgeInsets.all(24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _sectionTitle('Ownership', 'Decides which rental tax rule applies'),
+        _sectionTitle('1 · Who owns it in law', 'Decides which rental tax rule applies'),
         SegmentedButton<OwnershipType>(
           segments: const [
             ButtonSegment(value: OwnershipType.company, label: T('A company')),
