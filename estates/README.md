@@ -103,6 +103,7 @@ Run it after every change to `firestore.rules`, before deploying.
 | Tax rules are data (`TaxRules.ethiopia2025`), not code scattered across screens | `lib/domain/tax_rules.dart` |
 | No tax figure is shown while ownership is unset | `estimateRentalTax` |
 | A pay run is sealed once per month — the id **is** the month — and only the three "paid over" records may be added afterwards | `lib/models/pay_run.dart`, `firestore.rules` |
+| The app never chooses a filing date, and never claims a return was filed — only what it worked out and what was handed over with a receipt | `lib/domain/tax_center.dart` |
 
 ## Tax: what the app assumes, and what it doesn't
 

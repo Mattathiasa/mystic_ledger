@@ -27,7 +27,7 @@ data with the personal Mystic Ledger app (except a copied SMS parser).
 
 ```
 flutter analyze          # must be 0 errors; fix infos too
-flutter test             # 255+ tests, all must pass
+flutter test             # 274+ tests, all must pass
 cd rules_test && npm test   # after ANY change to firestore.rules (needs Java 21 + Node 22)
 ```
 
@@ -42,7 +42,10 @@ cd rules_test && npm test   # after ANY change to firestore.rules (needs Java 21
   `reports` (+ CSV), `ethiopian_calendar`, `tenant_import`, `sms_payment`,
   `messages` (Amharic/English reminders, receipts), `unit_plan`, `shares`
   (profit split, exact remainders), `accounts` (balances, running-balance
-  movements, earmarks), `lease_alerts` (expiry windows, stakeholder digest).
+  movements, earmarks), `lease_alerts` (expiry windows, stakeholder digest),
+  `payroll` (a month's lines from the salaries and the brackets),
+  `tax_center` (the month's returns, the quarters, the yearly reckoning,
+  withholding both ways).
 - `data/` `EstatesRepository` interface; `FirestoreEstatesRepository`
   (every money write in ONE batch with its audit entry; `_commit` doesn't
   hang offline; `syncErrors` stream) and `DemoEstatesRepository` (sample
@@ -55,8 +58,8 @@ cd rules_test && npm test   # after ANY change to firestore.rules (needs Java 21
   derived; all write actions check role + closed months here too.
   Re-exports `member.dart` (role permission extension).
 - `screens/` Overview, Floors & Units, Rent & Invoices, Bank Accounts,
-  Expenses, Tax Center, Reports, Members & Audit, Admin; `auth/` sign-in,
-  gate, onboarding.
+  Expenses, Payroll, Tax Center, Reports, Members & Audit, Admin; `auth/`
+  sign-in, gate, onboarding.
 - `l10n/` `tr('English')` / `T('English')`; `am.dart` holds Amharic.
   Add a key there for every new interface string. Data is never translated.
 - `firestore.rules` holds ALL security: member-only reads, owner/finance
@@ -77,7 +80,7 @@ shapes. **Every name, amount and bank in them is sample data** — never seed
 it. The five shareholder names belong in tests only; in the app they are
 entered through Admin.
 
-Steps 1–8 of the 13-step build-out are done:
+Steps 1–9 of the 13-step build-out are done:
 
 1. **Building settings** — `tin`, `vatNumber`, `goLiveDate` on `Building`,
    owner-only and validated in rules (10 digits; the go-live date cannot move
@@ -146,14 +149,24 @@ Steps 1–8 of the 13-step build-out are done:
    writes **one field** per call so the rules can refuse a second attempt.
    New Payroll screen per `Payroll.dc.html`; Admin section 6 is Staff.
 
+9. **The Tax Center rebuilt** per `Tax.dc.html`. `domain/tax_center.dart`
+   holds it all: the month's **four returns** (VAT, supplier withholding,
+   employee income tax, pension), the fiscal year's **four Ethiopian
+   quarters** for the advances on profit tax, the **yearly reckoning**
+   (turnover → allowed expenses → taxable profit → the higher of the rate on
+   profit and the minimum on turnover, less the advances and the tax tenants
+   withheld), and **withholding both ways**. `reports.taxPackCsv` is the
+   "Export for accountant" button. Ownership editing now lives only in Admin,
+   which is where the design's "CHANGE IN ADMIN" points.
+
 Plus, outside the numbered steps: **every rate and threshold in design
 section 7 is now editable in Admin** — withholding and its goods/services
 thresholds, minimum turnover tax, the quarterly advance, last year's profit
 tax, both pension rates and the lease-alert days. Steps 7 and 8 consumed the
-withholding and pension rates; Step 9 consumes the rest. `TaxRules.fromMap` falls
+withholding and pension rates, Step 9 the rest. `TaxRules.fromMap` falls
 back to the seeded value for every key, so an older stored map still loads.
 
-Things worth knowing before Steps 9–12:
+Things worth knowing before Steps 10–12:
 
 - **`Building.shares` ≠ `Building.coOwners`.** Shares split the company's
   profit (the Five Shares card). `coOwners` exists only for the `individuals`
@@ -196,9 +209,28 @@ Things worth knowing before Steps 9–12:
 - **A pay run is sealed by an owner, including on the demo.** The sample
   building seals last month with the salaries paid and the tax and pension
   still outstanding, so the "Paid over?" card has something to show.
+- **`FilingState` draws a line between filed and paid.** The ledger can know
+  what it worked out and, for payroll, what was handed over with a receipt.
+  It cannot know whether a VAT or withholding return was *filed* — so those
+  read "ready to file" for ever, and the screen says why. Don't add a
+  "filed" tick without a record behind it.
+- **No tax date is the app's.** `deadlineFor()` matches a return to one of
+  the accountant's deadlines on a keyword, and shows "date from your
+  accountant" when there is none. Matching on words is loose; the
+  alternative is the app choosing filing dates, which it must never do.
+- **The quarters are Ethiopian months, not three-month blocks.** Q1 is Hamle
+  to Meskerem (and so swallows Pagume); the rest are three Ethiopian months
+  each. `taxQuarters()` has tests that the four cover the fiscal year with no
+  gap and no overlap.
+- **Payroll is not added to the yearly expenses.** `YearlyReckoning` reports
+  `sealedPayrollCost` beside them so an owner can check the salary expenses
+  cover the pay runs; adding both would count payroll twice.
+- **`advancesForEndedQuarters` is what is DUE, not what was paid.** There is
+  no ledger entry for an advance payment, so the reckoning deducts the
+  quarters that have ended and the label says so.
 
-Still to do (Steps 9–12): the Tax Center rebuild, the Admin wizard, the seal
-and full backup, and the Overview/mobile redesign.
+Still to do (Steps 10–12): the Admin wizard, the seal and full backup, and
+the Overview/mobile redesign.
 
 An audit entry for a decision is keyed **per approver**:
 `decision_<expenseId>_<uid>` and `transferdecision_<id>_<uid>`. A fixed id
