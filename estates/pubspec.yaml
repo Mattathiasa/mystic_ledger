@@ -20,6 +20,10 @@ dependencies:
   connectivity_plus: ^6.1.0  # offline banner
   url_launcher: ^6.3.0        # opens SMS / WhatsApp with a pre-written message (no server, no cost)
   shared_preferences: ^2.2.3  # remembers the interface language
+  flutter_local_notifications: ^18.0.1  # rent days, deadlines and lease ends,
+                                        # scheduled on the device: no server,
+                                        # no Cloud Functions, works offline
+  timezone: ^0.10.1           # schedules land at 08:00 in Addis, not in UTC
 
 dev_dependencies:
   flutter_test:

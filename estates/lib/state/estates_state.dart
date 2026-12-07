@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../data/demo_repository.dart';
 import '../data/estates_repository.dart';
 import '../domain/accounts.dart';
+import '../domain/alerts.dart';
 import '../domain/backup.dart';
 import '../domain/invoice_generator.dart';
 import '../domain/lease_alerts.dart';
@@ -835,6 +836,21 @@ class EstatesState extends ChangeNotifier {
 
   /// Those that have already passed their last day.
   List<LeaseAlert> get expiredLeases => expiringLeases.where((a) => a.expired).toList();
+
+  /// What this building would have the phone remind somebody about: rent
+  /// days, the accountant's dates, leases ending, and the new month.
+  ///
+  /// Only the dated things. Anything that depends on what has *not* happened
+  /// — rent unpaid, a spend waiting for a second owner — cannot be scheduled
+  /// in advance by a device that may be offline, and belongs to the server
+  /// digest and the list on the Overview instead.
+  List<ScheduledAlert> get scheduledAlerts => alertsFor(
+        today: today,
+        leases: leases,
+        unitLabels: {for (final u in units) u.id: u.label},
+        deadlines: deadlines,
+        leaseAlerts: expiringLeases,
+      );
 
   // ── Tenant import ───────────────────────────────────────────────────────
 

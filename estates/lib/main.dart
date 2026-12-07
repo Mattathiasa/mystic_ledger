@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'firebase_options.dart';
 import 'l10n/l10n.dart';
 import 'screens/auth/auth_gate.dart';
+import 'services/local_alerts.dart';
 import 'session/session.dart';
 import 'theme/estates_theme.dart';
 
@@ -14,6 +15,9 @@ import 'theme/estates_theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await L10n.instance.load();
+  // Rent days, filing dates and leases ending, scheduled on the device. No
+  // server and no Cloud Functions, so this works on the free plan and offline.
+  await LocalAlerts.instance.init();
   var firebaseReady = false;
   // Why Firebase did not start, when it was supposed to. Carried into the app
   // rather than printed: debugPrint says nothing in a release build, so a

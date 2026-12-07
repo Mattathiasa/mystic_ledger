@@ -1,4 +1,22 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The ledger talks to Firestore and opens the phone's SMS or WhatsApp.
+         INTERNET arrives via the plugins' own manifests too, but a release
+         build should not depend on a merge to get its only network
+         permission. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- Reminders scheduled on the device: rent days, the accountant's
+         filing dates, leases ending. POST_NOTIFICATIONS is the Android 13+
+         runtime permission; RECEIVE_BOOT_COMPLETED re-arms the schedule after
+         a restart, which matters for a reminder set weeks ahead.
+
+         Deliberately NOT asking for SCHEDULE_EXACT_ALARM: these are morning
+         reminders, not alarms, and the schedule is inexact by design (see
+         LocalAlerts.arm). Asking for a permission the app does not use is
+         how a Play review stops being routine. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+
     <application
         android:label="Estates"
         android:name="${applicationName}"
@@ -25,6 +43,21 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Local reminders: the scheduled-notification receiver, and the
+             boot receiver that puts the schedule back after a restart. -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
+            android:exported="false"/>
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
+
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

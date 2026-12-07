@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../l10n/l10n.dart';
 import '../session/session.dart';
+import '../services/local_alerts.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import 'accounts_screen.dart';
@@ -53,9 +54,17 @@ class EstatesShell extends StatefulWidget {
   State<EstatesShell> createState() => _EstatesShellState();
 }
 
-class _EstatesShellState extends State<EstatesShell> {
+class _EstatesShellState extends State<EstatesShell> with WidgetsBindingObserver {
   int _index = 0;
   StreamSubscription<String>? _syncErrors;
+  StreamSubscription<String>? _alertTaps;
+  bool _askedToNotify = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
 
   @override
   void didChangeDependencies() {
@@ -66,11 +75,48 @@ class _EstatesShellState extends State<EstatesShell> {
         SnackBar(content: Text(message), duration: const Duration(seconds: 8)),
       );
     });
+    _alertTaps ??= LocalAlerts.instance.onTap.listen(_openWhatTheAlertNames);
+  }
+
+  /// Re-arm whenever the app comes back: the schedule is only ever as current
+  /// as the last time somebody looked at the ledger, and ids are stable so
+  /// this replaces rather than duplicates.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _armAlerts();
+  }
+
+  /// A phone shows the sample building's reminders as readily as a real
+  /// one's, which would be a lie on somebody's lock screen — so the demo
+  /// schedules nothing.
+  Future<void> _armAlerts() async {
+    if (!LocalAlerts.instance.supported || !mounted) return;
+    final state = context.read<EstatesState>();
+    if (state.repo.isDemo || !state.ready) return;
+    if (!_askedToNotify) {
+      _askedToNotify = true;
+      await LocalAlerts.instance.askPermission();
+    }
+    await LocalAlerts.instance.arm(state.scheduledAlerts);
+  }
+
+  /// Opens the screen an alert was about. The key's prefix is the routing.
+  void _openWhatTheAlertNames(String key) {
+    if (!mounted) return;
+    final where = switch (key.split(':').first) {
+      'rent' || 'invoices' => 'Rent & Invoices',
+      'deadline' => 'Tax Center',
+      'lease' => 'Floors & Units',
+      _ => 'Overview',
+    };
+    select(where);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _syncErrors?.cancel();
+    _alertTaps?.cancel();
     super.dispose();
   }
 
@@ -84,6 +130,9 @@ class _EstatesShellState extends State<EstatesShell> {
     final state = context.watch<EstatesState>();
     final loadError = state.loadError;
     if (loadError != null && !state.ready) return _LoadProblem(error: loadError);
+    if (state.ready && !_askedToNotify) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _armAlerts());
+    }
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final body = KeyedSubtree(key: ValueKey(_index), child: _destinations[_index].builder());
 

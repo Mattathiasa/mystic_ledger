@@ -804,4 +804,14 @@ const Map<String, String> amharic = {
       'የናሙና ሕንፃ · ምንም አይቀመጥም · እውነተኛ መረጃ ለመጠቀም ፋየርቤዝን ያገናኙ',
   'FIREBASE DID NOT START · SHOWING THE SAMPLE BUILDING':
       'ፋየርቤዝ አልተጀመረም · የናሙና ሕንፃ እየታየ ነው',
+
+  // ── Reminders on the device ───────────────────────────────────────────────
+  'Ledger reminders': 'የመዝገብ ማስታወሻዎች',
+  'Rent days, filing dates and leases ending': 'የኪራይ ቀናት፣ የማስታወቂያ ቀናትና የሚያልቁ ውሎች',
+  'Rent due today': 'ዛሬ የሚከፈል ኪራይ',
+  'Due in three days': 'በሦስት ቀናት ውስጥ የሚከፈል',
+  'Due today': 'ዛሬ የሚከፈል',
+  'Lease ends in a month': 'ውሉ በአንድ ወር ያበቃል',
+  'Lease ends today': 'ውሉ ዛሬ ያበቃል',
+  'A new month': 'አዲስ ወር',
 };
