@@ -27,7 +27,7 @@ data with the personal Mystic Ledger app (except a copied SMS parser).
 
 ```
 flutter analyze          # must be 0 errors; fix infos too
-flutter test             # 298+ tests, all must pass
+flutter test             # 301+ tests, all must pass
 npm --prefix rules_test test  # after ANY change to firestore.rules
 ```
 
@@ -59,7 +59,9 @@ PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH" npm --prefix rules_test test  # 10
   building, nothing saved — it **expands `mixedUseBGPlus10()`** rather than
   describing the floors again, and its leases are arranged so the demo shows
   withholding, each expiry window and real vacancy; keep it that way, there
-  are tests holding the seed to the preset). `building_setup.dart` = create building, join by
+  are tests holding the seed to the preset. `9-PH` overrides only its
+  *description* to "Tent house" — the id and the type stay, which is why that
+  pin still holds). `building_setup.dart` = create building, join by
   invite.
 - `state/estates_state.dart` — the single place every on-screen number is
   derived; all write actions check role + closed months here too.
@@ -83,9 +85,24 @@ Ethiopian calendar, offline, hosting config, rules tests, Amharic UI, app id
 
 `design/` holds the visual spec: 13 `.dc.html` mockups plus `canvas.json`
 (9 web screens, 4 mobile). Match their layout, copy, colours and component
-shapes. **Every name, amount and bank in them is sample data** — never seed
-it. The five shareholder names belong in tests only; in the app they are
-entered through Admin.
+shapes. **Every amount and bank in them is sample data** — never seed a figure
+or a bank from a mockup.
+
+Names are where the line moved (Matty, Dec 2026). The **demo repository** is
+the TAMSS building: Tizita, Mekides, Samuel and Sintayehu as owners, Netsanet
+on finance, and Almaz reading as a stakeholder while she lives in the
+ninth-floor tent house. That is deliberate and tested — don't put
+`[Building name]` back. A **real Firestore building** still enters its own
+name, members and shares through Admin and invites, and the demo seeds no
+shares at all, so the Overview keeps asking for them.
+
+Two things the cast is carrying:
+
+- **Four owners, because the demo has to show two-owner approval and the
+  seal.** One owner alone can do neither.
+- **Almaz is in the name but is not an owner**, so she holds no share:
+  `sharesProblem()` requires a shareholder to be an owner. She is the one
+  stakeholder, which is also what makes the read-only role demonstrable.
 
 All twelve steps of the build-out are done:
 
@@ -279,6 +296,10 @@ Things worth knowing:
   the screen says so.
 - **A backup is a copy, not an archive format.** Nothing imports it.
 
+- **`Building.isNamed` decides whether a building has a name.** A
+  `[placeholder]` is not one. The Overview's title and the setup strip both
+  read it, so they cannot disagree; the title interpolates the name and is
+  therefore not a translation key, like 'The Four Shares' beside it.
 - **"Matched the bank" is a claim only a person can make.** The Overview shows
   it from the most recent reconciliation that agreed, and says "no bank check
   recorded yet" otherwise. Don't infer it from the figures agreeing today.

@@ -23,9 +23,13 @@ flutter run                  # phone layout (finance staff)
 `flutter create .` only adds the missing platform folders. It does not
 overwrite anything in `lib/` or `test/`.
 
-The sample building matches the design canvas. On the **Members & Audit**
-page, tap a member to see the app as an owner, finance member or
-stakeholder. Nothing is saved in sample mode.
+The sample building is **TAMSS** — Tizita, Mekides, Samuel and Sintayehu own
+it, Netsanet keeps the books, and Almaz reads them as a stakeholder while she
+lives in the ninth-floor tent house. On the **Members & Audit** page, tap a
+member to see the app as any of them: four owners means you can watch a large
+spend wait for a second signature. Nothing is saved in sample mode, and no
+shares are set — the Overview asks for those, as it would for a real
+building.
 
 ## Release
 

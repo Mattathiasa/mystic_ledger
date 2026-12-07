@@ -5,8 +5,10 @@ import 'package:mystic_ledger_estates/models/member.dart';
 import 'package:mystic_ledger_estates/models/money.dart';
 
 void main() {
-  // The five TAMSS names appear only in tests. In the app they are entered
-  // through Admin and read back from `members`, never seeded.
+  // The five TAMSS names. The demo building carries them too, but it seeds no
+  // shares: a split is entered through Admin and read back from `members`,
+  // because one that did not make 100% would put wrong figures in front of
+  // stakeholders.
   const names = ['Tizita', 'Almaz', 'Mekides', 'Samuel', 'Sintayehu'];
 
   List<Share> even() => [for (var i = 0; i < 5; i++) Share(uid: 'u$i', bps: 2000)];
