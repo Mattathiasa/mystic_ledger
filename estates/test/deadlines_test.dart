@@ -26,9 +26,9 @@ void main() {
     await _settle();
     expect(s.openDeadlines.map((d) => d.title), ['Rental tax']);
 
-    s.actAs('tigist'); // stakeholder
+    s.actAs('almaz'); // stakeholder
     expect(() => s.saveDeadline(title: 'x', dueDate: today), throwsStateError);
-    s.actAs('meron'); // finance can add, only owners delete
+    s.actAs('netsanet'); // finance can add, only owners delete
     expect(() => s.deleteDeadline(s.deadlines.first), throwsStateError);
   });
 }

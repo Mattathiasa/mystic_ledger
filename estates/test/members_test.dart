@@ -54,32 +54,42 @@ void main() {
       final s = await load();
       final invite = await s.createInvite(MemberRole.finance, note: 'Accountant');
       expect(invite.role, MemberRole.finance);
-      s.actAs('meron');
+      s.actAs('netsanet');
       expect(() => s.createInvite(MemberRole.stakeholder), throwsStateError);
     });
 
     test('owner changes roles but not their own', () async {
       final s = await load();
-      final tigist = s.members.firstWhere((m) => m.uid == 'tigist');
-      await s.changeRole(tigist, MemberRole.finance);
+      final almaz = s.members.firstWhere((m) => m.uid == 'almaz');
+      await s.changeRole(almaz, MemberRole.finance);
       await _settle();
-      expect(s.members.firstWhere((m) => m.uid == 'tigist').role, MemberRole.finance);
+      expect(s.members.firstWhere((m) => m.uid == 'almaz').role, MemberRole.finance);
       expect(() => s.changeRole(s.me!, MemberRole.stakeholder), throwsStateError);
     });
 
-    test('cannot remove the last owner', () async {
+    test('the last owner cannot remove themself', () async {
       final s = await load();
-      // yonas is the only owner; make meron owner, then yonas may be removed by meron.
-      final meron = s.members.firstWhere((m) => m.uid == 'meron');
-      await s.changeRole(meron, MemberRole.owner);
+      // Make Netsanet an owner and clear the four out, so the building really
+      // is down to one owner — the state the guard exists for. (A building
+      // with two owners can never reach it: whoever is being removed is not
+      // the last one while the remover is also an owner.)
+      final netsanet = s.members.firstWhere((m) => m.uid == 'netsanet');
+      await s.changeRole(netsanet, MemberRole.owner);
       await _settle();
-      s.actAs('meron');
-      final yonas = s.members.firstWhere((m) => m.uid == 'yonas');
-      await s.removeMember(yonas);
-      await _settle();
-      expect(s.members.any((m) => m.uid == 'yonas'), isFalse);
-      // meron is now the only owner and cannot remove themself.
+      s.actAs('netsanet');
+      for (final uid in ['tizita', 'mekides', 'samuel', 'sintayehu']) {
+        await s.removeMember(s.members.firstWhere((m) => m.uid == uid));
+        await _settle();
+      }
+      expect(s.members.where((m) => m.role == MemberRole.owner), hasLength(1));
+      expect(s.members.any((m) => m.uid == 'tizita'), isFalse);
+
+      // Refused on two counts: it is the last seal, and it is their own.
       expect(() => s.removeMember(s.me!), throwsStateError);
+      // A stakeholder still goes.
+      await s.removeMember(s.members.firstWhere((m) => m.uid == 'almaz'));
+      await _settle();
+      expect(s.members.any((m) => m.uid == 'almaz'), isFalse);
     });
   });
 }

@@ -365,7 +365,7 @@ void main() {
     });
 
     test('only an owner may change the payroll', () async {
-      final repo = DemoEstatesRepository(today: today)..currentUid = 'meron';
+      final repo = DemoEstatesRepository(today: today)..currentUid = 'netsanet';
       final s = EstatesState(repo, clock: () => today);
       await Future<void>.delayed(Duration.zero);
       await Future<void>.delayed(Duration.zero);

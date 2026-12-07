@@ -49,7 +49,7 @@ void main() {
 
   test('pending expenses must be decided before their month closes', () async {
     final s = await load();
-    s.actAs('meron');
+    s.actAs('netsanet');
     await s.addExpense(
       title: 'Roof',
       category: ExpenseCategory.repairs,
@@ -59,7 +59,7 @@ void main() {
       spentOn: DateTime(2026, 11, 15),
     );
     await _settle();
-    s.actAs('yonas');
+    s.actAs('tizita');
     expect(() => s.closeMonth(2026, 11), throwsArgumentError);
   });
 

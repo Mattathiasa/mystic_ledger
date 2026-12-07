@@ -72,7 +72,7 @@ void main() {
 
   test('a stakeholder cannot write', () async {
     final s = await load();
-    s.actAs('tigist');
+    s.actAs('almaz');
     expect(s.role, MemberRole.stakeholder);
     expect(
       () => s.addExpense(
@@ -89,7 +89,7 @@ void main() {
 
   test('finance expenses above the threshold wait for an owner', () async {
     final s = await load();
-    s.actAs('meron');
+    s.actAs('netsanet');
     await s.addExpense(
       title: 'Roof repair',
       category: ExpenseCategory.repairs,
@@ -107,23 +107,23 @@ void main() {
     // 50,000 is over the 30,000 threshold, so it takes TWO different owners.
     expect(s.approvalsStillNeeded(e), 2);
 
-    s.actAs('yonas');
+    s.actAs('tizita');
     await s.decideExpense(e, approve: true);
     await _settle();
     final once = s.expenses.firstWhere((x) => x.id == e.id);
     expect(once.status, ExpenseStatus.pending, reason: 'one owner is not enough');
-    expect(once.approvals.keys, ['yonas']);
+    expect(once.approvals.keys, ['tizita']);
     expect(s.approvalsStillNeeded(once), 1);
     // The same owner cannot make up the difference by approving twice.
     expect(() => s.decideExpense(once, approve: true), throwsStateError);
 
-    s.actAs('selam');
+    s.actAs('mekides');
     await s.decideExpense(once, approve: true);
     await _settle();
     final twice = s.expenses.firstWhere((x) => x.id == e.id);
     expect(twice.status, ExpenseStatus.approved);
-    expect(twice.approvals.keys.toSet(), {'yonas', 'selam'});
-    expect(twice.decidedBy, 'selam', reason: 'whoever completed it');
+    expect(twice.approvals.keys.toSet(), {'tizita', 'mekides'});
+    expect(twice.decidedBy, 'mekides', reason: 'whoever completed it');
   });
 
   test('reversal restores the balance and cannot be repeated', () async {
@@ -360,7 +360,7 @@ void main() {
     // 500,000 is far over the approval threshold, so it waits for a second
     // owner before anything moves — see the two-owner group below.
     expect(s.balanceFor('current'), before.$1);
-    s.actAs('selam');
+    s.actAs('mekides');
     await s.decideTransfer(s.transfers.first, approve: true);
     await _settle();
 
@@ -728,8 +728,8 @@ void main() {
 
       final pending = s.transfers.first;
       expect(pending.status, TransferStatus.pending);
-      // Recorded as owner 'yonas', so their approval is already in.
-      expect(pending.approvals.keys, ['yonas']);
+      // Recorded as owner 'tizita', so their approval is already in.
+      expect(pending.approvals.keys, ['tizita']);
       expect(s.approvalsStillNeededForTransfer(pending), 1);
       // Nothing has moved — this is the difference from an expense.
       expect(s.balanceFor('current'), beforeFrom);
@@ -738,7 +738,7 @@ void main() {
       // The same owner cannot finish it.
       await expectLater(() => s.decideTransfer(pending, approve: true), throwsStateError);
 
-      s.actAs('selam');
+      s.actAs('mekides');
       await s.decideTransfer(pending, approve: true);
       await _settle();
       final done = s.transfers.first;
@@ -759,14 +759,14 @@ void main() {
       );
       await _settle();
 
-      s.actAs('selam');
+      s.actAs('mekides');
       await s.decideTransfer(s.transfers.first, approve: false);
       await _settle();
       final no = s.transfers.first;
       expect(no.status, TransferStatus.rejected);
       expect(s.balanceFor('current'), before, reason: 'nothing moved');
       // The first owner's approval stays on the record.
-      expect(no.approvals.keys, ['yonas']);
+      expect(no.approvals.keys, ['tizita']);
       await expectLater(() => s.decideTransfer(no, approve: true), throwsStateError);
     });
 
@@ -780,7 +780,7 @@ void main() {
         movedOn: today,
       );
       await _settle();
-      s.actAs('meron');
+      s.actAs('netsanet');
       await expectLater(
         () => s.decideTransfer(s.transfers.first, approve: true),
         throwsA(isA<StateError>()),

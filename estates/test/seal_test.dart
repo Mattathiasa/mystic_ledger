@@ -68,7 +68,7 @@ void main() {
       expect(() => s.sealOpening(), throwsArgumentError);
 
       // A second owner finishes it.
-      s.actAs('selam');
+      s.actAs('mekides');
       await s.sealOpening();
       await _settle();
       expect(s.seal!.sealed, isTrue);
@@ -86,7 +86,7 @@ void main() {
       final first = s.audit.firstWhere((e) => e.kind.name == 'seal');
       expect(first.summary, contains('waiting for a second owner'));
 
-      s.actAs('selam');
+      s.actAs('mekides');
       await s.sealOpening();
       await _settle();
       final sealed = s.audit.where((e) => e.kind.name == 'seal' && e.summary.contains('sealed'));
@@ -97,7 +97,7 @@ void main() {
 
     test('finance cannot seal it', () async {
       final s = await ready();
-      s.actAs('meron');
+      s.actAs('netsanet');
       expect(s.role, MemberRole.finance);
       expect(() => s.sealOpening(), throwsA(isA<StateError>()));
     });
@@ -135,10 +135,10 @@ void main() {
       final s = await ready();
       await s.sealOpening();
       await _settle();
-      s.actAs('selam');
+      s.actAs('mekides');
       await s.sealOpening();
       await _settle();
-      s.actAs('yonas');
+      s.actAs('tizita');
       expect(s.seal!.sealed, isTrue);
       return s;
     }

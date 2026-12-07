@@ -40,7 +40,7 @@ class DemoEstatesRepository implements EstatesRepository {
   /// Demo only: who the app is acting as. Change it to see the screens as a
   /// stakeholder or finance member.
   @override
-  String currentUid = 'yonas';
+  String currentUid = 'tizita';
 
   @override
   String get currentName =>
@@ -353,14 +353,17 @@ class DemoEstatesRepository implements EstatesRepository {
   void _seed(DateTime today) {
     final building = Building(
       id: 'demo',
-      name: '[Building name]',
+      // TAMSS, after the five people the building belongs to: Tizita, Almaz,
+      // Mekides, Samuel and Sintayehu. Sample data all the same — nothing
+      // here is saved, and a real building enters its own name in Admin.
+      name: 'TAMSS',
       city: 'Addis Ababa',
       floorCount: 10,
       ownership: OwnershipType.unset,
       coOwners: const [],
       vatRegistered: true,
       approvalThreshold: Money.birr(30000),
-      createdBy: 'yonas',
+      createdBy: 'tizita',
     );
     _building.put([building]);
 
@@ -384,15 +387,21 @@ class DemoEstatesRepository implements EstatesRepository {
       Account(id: 'cashbox', type: AccountType.cash, purpose: 'Small day-to-day costs'),
     ]);
 
+    // Four owners, so the sample building can demonstrate two-owner approval
+    // and the seal — one owner alone can do neither. Tizita is first because
+    // the demo acts as whoever is first unless told otherwise.
+    //
+    // Almaz is in the building's name but not among its owners: she holds the
+    // ninth floor as her home, and reads the ledger as a stakeholder. She
+    // therefore holds no share — `sharesProblem` requires a shareholder to be
+    // an owner, and the shares are left unset here in any case.
     _members.put(const [
-      Member(uid: 'yonas', name: 'Yonas A.', email: 'yonas@example.com', role: MemberRole.owner, note: '50% share'),
-      // A second owner, so the sample building can actually demonstrate
-      // two-owner approval. One owner alone cannot approve a large spend.
-      Member(uid: 'selam', name: 'Selam G.', email: 'selam@example.com', role: MemberRole.owner, note: '20% share'),
-      Member(uid: 'meron', name: 'Meron T.', email: 'meron@example.com', role: MemberRole.finance, note: 'Front office'),
-      Member(uid: 'biruk', name: 'Biruk H.', email: 'biruk@example.com', role: MemberRole.finance, note: 'External accountant'),
-      Member(uid: 'tigist', name: 'Tigist A.', email: 'tigist@example.com', role: MemberRole.stakeholder, note: '30% share'),
-      Member(uid: 'kebede', name: 'Kebede A.', email: 'kebede@example.com', role: MemberRole.stakeholder, note: '20% share'),
+      Member(uid: 'tizita', name: 'Tizita', email: 'tizita@example.com', role: MemberRole.owner, note: 'Opened the ledger'),
+      Member(uid: 'mekides', name: 'Mekides', email: 'mekides@example.com', role: MemberRole.owner),
+      Member(uid: 'samuel', name: 'Samuel', email: 'samuel@example.com', role: MemberRole.owner),
+      Member(uid: 'sintayehu', name: 'Sintayehu', email: 'sintayehu@example.com', role: MemberRole.owner),
+      Member(uid: 'netsanet', name: 'Netsanet', email: 'netsanet@example.com', role: MemberRole.finance, note: 'Front office'),
+      Member(uid: 'almaz', name: 'Almaz', email: 'almaz@example.com', role: MemberRole.stakeholder, note: 'Resident · 9-PH'),
     ]);
 
     // The building the design was drawn for, expanded from the SAME preset the
@@ -405,7 +414,7 @@ class DemoEstatesRepository implements EstatesRepository {
     // spreadsheet; nothing here is anybody's actual tenant.
     const officeTenants = ['Nile Insurance', 'Habesha Tech', 'Abeba Pharmacy', 'Selam Trading PLC'];
     const residents = [
-      'Mekdes Girma', 'Dawit Alemu', 'Hanna Tesfaye', 'Bethel Kebede', 'Samuel Worku', 'Liya Mesfin',
+      'Lemlem Girma', 'Dawit Alemu', 'Hanna Tesfaye', 'Bethel Kebede', 'Yohannes Worku', 'Liya Mesfin',
       'Abel Tadesse', 'Ruth Bekele', 'Yared Sisay', 'Saron Desta', 'Kidus Fikre', 'Eden Hailu',
       'Hiwot Girma', 'Nahom Assefa', 'Tsion Bekele', 'Dagim Haile', 'Rahel Tadesse', 'Yonas Kebede',
       'Meron Alemu', 'Fitsum Desta', 'Selam Worku', 'Biruk Mesfin', 'Hana Sisay', 'Lidya Fikre',
@@ -527,8 +536,8 @@ class DemoEstatesRepository implements EstatesRepository {
         method: n % 3 == 0 ? PaymentMethod.telebirr : PaymentMethod.bank,
         reference: 'FT${inv.year % 100}${(300 + n).toString()}',
         receivedOn: day,
-        recordedBy: 'meron',
-        recordedByName: 'Meron T.',
+        recordedBy: 'netsanet',
+        recordedByName: 'Netsanet',
         recordedAt: day,
       ));
     }
@@ -548,11 +557,11 @@ class DemoEstatesRepository implements EstatesRepository {
           accountId: from,
           spentOn: on(day),
           status: status,
-          createdBy: 'meron',
-          createdByName: 'Meron T.',
+          createdBy: 'netsanet',
+          createdByName: 'Netsanet',
           createdAt: on(day),
-          decidedBy: status == ExpenseStatus.pending ? null : 'yonas',
-          decidedByName: status == ExpenseStatus.pending ? null : 'Yonas A.',
+          decidedBy: status == ExpenseStatus.pending ? null : 'tizita',
+          decidedByName: status == ExpenseStatus.pending ? null : 'Tizita',
           decidedAt: status == ExpenseStatus.pending ? null : on(day),
         );
     _expenses.put([
@@ -588,8 +597,8 @@ class DemoEstatesRepository implements EstatesRepository {
         ledgerSaid: ledgerSaid,
         checkedOn: checkedOn,
         note: 'Statement from the bank',
-        checkedBy: 'biruk',
-        checkedByName: 'Biruk H.',
+        checkedBy: 'netsanet',
+        checkedByName: 'Netsanet',
         checkedAt: checkedOn,
       ),
     ]);
@@ -620,24 +629,24 @@ class DemoEstatesRepository implements EstatesRepository {
         year: prev.year,
         month: prev.month,
         lines: sealedLines,
-        sealedBy: 'yonas',
-        sealedByName: 'Yonas A.',
+        sealedBy: 'tizita',
+        sealedByName: 'Tizita',
         sealedAt: payday,
         salariesPaid: PayOver(at: payday, receiptNo: 'PAY-${prev.year}${prev.month.toString().padLeft(2, '0')}'),
       ),
     ]);
 
-    _log(AuditKind.member, 'invited Biruk H. as Finance', 'members/biruk', at: prev, uid: 'yonas');
+    _log(AuditKind.member, 'invited Netsanet as Finance', 'members/netsanet', at: prev, uid: 'tizita');
     _log(AuditKind.invoice, 'issued ${invoices.length} rent invoices', 'invoices',
-        at: DateTime(today.year, today.month, 1), uid: 'meron');
+        at: DateTime(today.year, today.month, 1), uid: 'tizita');
     for (final p in payments.take(5).toList().reversed) {
       _log(AuditKind.payment, 'recorded payment ${Money.signed(p.amount)} from unit ${unitsById[p.unitId]?.label}',
-          'payments/${p.id}', at: p.receivedOn, uid: 'meron');
+          'payments/${p.id}', at: p.receivedOn, uid: 'netsanet');
     }
-    _log(AuditKind.approval, 'approved "Elevator quarterly service" −42,000', 'expenses/e4', at: on(26), uid: 'yonas');
+    _log(AuditKind.approval, 'approved "Elevator quarterly service" −42,000', 'expenses/e4', at: on(26), uid: 'tizita');
     _log(AuditKind.payroll, 'sealed the pay run for month ${prev.month} of ${prev.year}: '
         '${sealedLines.length} staff', 'payruns/${PayRun.idFor(prev.year, prev.month)}',
-        at: payday, uid: 'yonas');
+        at: payday, uid: 'tizita');
   }
 }
 
