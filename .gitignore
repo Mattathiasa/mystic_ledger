@@ -54,3 +54,19 @@ android/app/google-services.json
 
 # Local secrets backup, never commit
 matty-backup-2026-09-10/
+
+# Secrets. This repo is public: nothing below ever belongs in a commit.
+#
+# The values flutterfire writes into firebase_options.dart are NOT secret —
+# a web API key is a public client identifier, and firestore.rules plus App
+# Check are the boundary. These are the things that really are secret: the
+# service-account key the push server signs with, the upload keystore, and
+# anything Vercel drops while linking a directory.
+.env
+.env.*
+*.jks
+*.keystore
+key.properties
+.vercel
+service-account*.json
+firebase-adminsdk*.json
