@@ -80,6 +80,14 @@ void main() {
 
   SetupStep stepOf(List<SetupStep> steps, SetupStepId id) => steps.firstWhere((s) => s.id == id);
 
+  test('a placeholder is not a name', () {
+    // The sample building and a half-finished one carry a `[placeholder]`,
+    // which the setup strip and the Overview's title both have to see through.
+    expect(fresh.isNamed, isFalse);
+    expect(fresh.copyWith(name: '   ').isNamed, isFalse);
+    expect(fresh.copyWith(name: 'TAMSS').isNamed, isTrue);
+  });
+
   test('eight steps, numbered 1 to 8, in the order the design shows', () {
     final steps = progress();
     expect(steps, hasLength(8));

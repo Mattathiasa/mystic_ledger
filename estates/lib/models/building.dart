@@ -117,6 +117,13 @@ class Building {
     this.taxRules,
   });
 
+  /// Whether somebody has actually named this building.
+  ///
+  /// A building created by the wizard always has a name; the sample one and
+  /// anything half-set-up may still carry a `[placeholder]`, which is not a
+  /// name and must not be shown as one.
+  bool get isNamed => name.trim().isNotEmpty && !name.startsWith('[');
+
   bool get coOwnerSharesValid =>
       coOwners.fold<int>(0, (s, o) => s + o.shareBps) == 10000;
 

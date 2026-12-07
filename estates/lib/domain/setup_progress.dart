@@ -63,7 +63,7 @@ List<SetupStep> setupProgress({
   final b = building;
 
   // ── 1 · Building & Company ────────────────────────────────────────────
-  final named = b.name.trim().isNotEmpty && !b.name.startsWith('[');
+  final named = b.isNamed;
   final hasTin = b.tin.length == 10;
   final knowsOwner = b.ownership != OwnershipType.unset;
   final hasGoLive = b.goLiveDate != null;

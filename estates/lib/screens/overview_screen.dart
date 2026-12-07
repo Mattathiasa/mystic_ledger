@@ -32,6 +32,7 @@ class OverviewScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<EstatesState>();
     if (!s.ready) return const Center(child: CircularProgressIndicator());
+    final b = s.building;
     final m = s.thisMonth;
     final today = s.today;
     final wide = MediaQuery.sizeOf(context).width >= 700;
@@ -47,7 +48,11 @@ class OverviewScreen extends StatelessWidget {
               ? 'Current observations · ${monthName(today.month)} ${today.year} · '
                   '${EthiopianDate.fromGregorian(today)} · ETB'
               : '${shortDate(today)} · ${EthiopianDate.fromGregorian(today)} · ETB',
-          title: wide ? 'The Building Ledger' : 'Today',
+          // "The TAMSS Ledger", as the design titles it — the building's own
+          // name, not a generic one, once somebody has given it one.
+          title: wide
+              ? (b != null && b.isNamed ? 'The ${b.name} Ledger' : 'The Building Ledger')
+              : 'Today',
           actions: [
             if (wide)
               OutlinedButton(
