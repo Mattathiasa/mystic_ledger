@@ -649,18 +649,28 @@ class DemoEstatesRepository implements EstatesRepository {
     ]);
 
     _log(AuditKind.member, 'invited Netsanet as Finance', 'members/netsanet', at: prev, uid: 'tizita');
+    // Finance issues the invoices and records what comes in; the owners
+    // approve and seal. The audit scroll should read that way.
     _log(AuditKind.invoice, 'issued ${invoices.length} rent invoices', 'invoices',
-        at: DateTime(today.year, today.month, 1), uid: 'tizita');
+        at: DateTime(today.year, today.month, 1), uid: 'netsanet');
     for (final p in payments.take(5).toList().reversed) {
       _log(AuditKind.payment, 'recorded payment ${Money.signed(p.amount)} from unit ${unitsById[p.unitId]?.label}',
           'payments/${p.id}', at: p.receivedOn, uid: 'netsanet');
     }
     _log(AuditKind.approval, 'approved "Elevator quarterly service" −42,000', 'expenses/e4', at: on(26), uid: 'tizita');
-    _log(AuditKind.payroll, 'sealed the pay run for month ${prev.month} of ${prev.year}: '
+    _log(AuditKind.payroll, 'sealed the ${_shortMonth(prev.month)} ${prev.year} pay run: '
         '${sealedLines.length} staff', 'payruns/${PayRun.idFor(prev.year, prev.month)}',
         at: payday, uid: 'tizita');
   }
 }
+
+/// "Nov" — the demo writes month names into its sample audit entries, and the
+/// screens' own `monthName()` lives in the widget layer, which data must not
+/// reach into.
+String _shortMonth(int m) => const [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ][m - 1];
 
 /// A list that remembers its latest value and replays it to new listeners.
 class _Table<T> {
