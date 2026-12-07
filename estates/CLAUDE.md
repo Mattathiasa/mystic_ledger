@@ -323,8 +323,13 @@ and staff reuse `setting`.
 Adding a value to `AuditKind` also means adding a case to the colour switch
 in `members_screen.dart`, which the analyzer will insist on.
 
-Web: **live at https://mysticledger-estates.vercel.app**. Deploy with
-`flutter build web --release` then, from `estates/`,
+Web: **live at https://mysticledger-estates.vercel.app**, which is the
+**demo** and must be built with `--dart-define=ESTATES_DEMO=true` — the flag
+`main.dart` reads to open the sample building without touching Firebase. It
+was a demo only because the config stub threw; once Firebase is configured a
+plain build deployed there would be the real ledger on the demo's address.
+
+Deploy with `flutter build web --release` then, from `estates/`,
 `vercel deploy --prod --yes --archive=tgz --cwd build/web`. The root
 `vercel.json`/`.vercelignore` belong to the landing page; `web/vercel.json`
 and `web/.vercelignore` are copied into `build/web` by every build.

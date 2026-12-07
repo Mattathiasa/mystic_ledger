@@ -15,6 +15,11 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await L10n.instance.load();
   var firebaseReady = false;
+  // Why Firebase did not start, when it was supposed to. Carried into the app
+  // rather than printed: debugPrint says nothing in a release build, so a
+  // misconfigured deployment would quietly serve the sample building and look
+  // identical to the demo.
+  String? firebaseProblem;
   const forceDemo = bool.fromEnvironment('ESTATES_DEMO');
   if (!forceDemo) {
     try {
@@ -27,15 +32,19 @@ Future<void> main() async {
       );
       firebaseReady = true;
     } catch (e) {
+      firebaseProblem = '$e';
       debugPrint('Estates: Firebase not available, opening the sample building ($e)');
     }
   }
-  runApp(EstatesApp(firebaseReady: firebaseReady));
+  runApp(EstatesApp(firebaseReady: firebaseReady, firebaseProblem: firebaseProblem));
 }
 
 class EstatesApp extends StatelessWidget {
-  const EstatesApp({super.key, required this.firebaseReady});
+  const EstatesApp({super.key, required this.firebaseReady, this.firebaseProblem});
   final bool firebaseReady;
+
+  /// Set only when Firebase was meant to start and did not.
+  final String? firebaseProblem;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +56,9 @@ class EstatesApp extends StatelessWidget {
         title: 'Mystic Ledger Estates',
         debugShowCheckedModeBanner: false,
         theme: Grimoire.theme(),
-        home: firebaseReady ? const AuthGate() : BuildingSession.demo(),
+        home: firebaseReady
+            ? const AuthGate()
+            : BuildingSession.demo(because: firebaseProblem),
       ),
     );
   }

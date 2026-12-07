@@ -302,6 +302,18 @@ flutter build web --release
 npx vercel deploy --prod build/web
 ```
 
+**Which build you are shipping matters.** `--dart-define=ESTATES_DEMO=true`
+makes the app open the sample building and never reach for Firebase, whatever
+`firebase_options.dart` says. Without the flag, a build with real config is
+the live ledger. The demo URL must always be built with it — once Firebase is
+configured, a plain build deployed there would be the real app wearing the
+demo's address:
+
+```bash
+flutter build web --release --dart-define=ESTATES_DEMO=true   # the demo URL
+flutter build web --release                                   # the real app
+```
+
 Run both from `estates/`, not the repo root. The root `vercel.json` and
 `.vercelignore` belong to the **landing page**: they rewrite every request
 into `landing_page/` and ignore `build/`, so deploying from the root would

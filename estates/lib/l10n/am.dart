@@ -798,4 +798,10 @@ const Map<String, String> amharic = {
   'All invoices': 'ሁሉም የክፍያ ጥያቄዎች',
   'Floor map': 'የወለል ካርታ',
   'View archives': 'መዛግብትን ተመልከት',
+
+  // ── Startup ───────────────────────────────────────────────────────────────
+  'SAMPLE BUILDING · NOTHING IS SAVED · CONNECT FIREBASE TO USE REAL DATA':
+      'የናሙና ሕንፃ · ምንም አይቀመጥም · እውነተኛ መረጃ ለመጠቀም ፋየርቤዝን ያገናኙ',
+  'FIREBASE DID NOT START · SHOWING THE SAMPLE BUILDING':
+      'ፋየርቤዝ አልተጀመረም · የናሙና ሕንፃ እየታየ ነው',
 };

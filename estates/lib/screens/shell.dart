@@ -351,20 +351,41 @@ class _OfflineBanner extends StatelessWidget {
   }
 }
 
+/// The strip above the sample building.
+///
+/// Two different situations wear this banner, and they must not look alike: a
+/// demo somebody asked for, and a real deployment whose Firebase did not
+/// start. The second one says so, in red, with what went wrong — otherwise a
+/// misconfigured release is indistinguishable from the demo, and the only
+/// other signal is a debugPrint nobody sees.
 class _DemoBanner extends StatelessWidget {
   const _DemoBanner();
 
   @override
   Widget build(BuildContext context) {
+    final problem = context.watch<SessionControls>().demoBecause;
+    final broken = problem != null;
     return Container(
       width: double.infinity,
-      color: Grimoire.goldWash,
+      color: broken ? Grimoire.oxbloodWash : Grimoire.goldWash,
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-      child: Text(
-        'SAMPLE BUILDING · NOTHING IS SAVED · CONNECT FIREBASE TO USE REAL DATA',
-        style: Grimoire.label(size: 10, color: Grimoire.onGoldWash),
-        textAlign: TextAlign.center,
-      ),
+      child: Column(children: [
+        Text(
+          broken
+              ? tr('FIREBASE DID NOT START · SHOWING THE SAMPLE BUILDING')
+              : tr('SAMPLE BUILDING · NOTHING IS SAVED · CONNECT FIREBASE TO USE REAL DATA'),
+          style: Grimoire.label(size: 10, color: broken ? Grimoire.oxblood : Grimoire.onGoldWash),
+          textAlign: TextAlign.center,
+        ),
+        if (broken)
+          Text(
+            problem,
+            style: Grimoire.figure(11, color: Grimoire.oxblood, weight: FontWeight.w500),
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+      ]),
     );
   }
 }
