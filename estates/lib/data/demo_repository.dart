@@ -408,7 +408,13 @@ class DemoEstatesRepository implements EstatesRepository {
     // setup wizard and Admin apply — so the sample building can never drift
     // from the real one: B of parking, 3 ground-floor offices, an office on 1,
     // 4 apartments each on 2–8, the penthouse on 9, the roof terrace on 10.
-    final units = unitsFromPlans(mixedUseBGPlus10());
+    // The ninth floor is Almaz's tent house. Only the description is changed:
+    // the id stays `9-PH` and the type stays `penthouse`, so the seed still
+    // expands the preset exactly and every other building is untouched.
+    final units = [
+      for (final u in unitsFromPlans(mixedUseBGPlus10()))
+        if (u.id == '9-PH') u.copyWith(description: 'Tent house') else u,
+    ];
 
     // SAMPLE tenants. The real ones are entered in Admin or pasted from a
     // spreadsheet; nothing here is anybody's actual tenant.
@@ -421,8 +427,14 @@ class DemoEstatesRepository implements EstatesRepository {
       'Tewodros Hailu', 'Genet Assefa', 'Kalkidan Bekele', 'Natnael Girma',
     ];
 
+    // Whoever a particular door belongs to, where the demo has somebody in
+    // mind rather than taking the next name off the list.
+    const namedResidents = {'9-PH': 'Almaz'};
+
     // Empty doors, so the floor map and the occupancy bar have something to
-    // say. Every id here exists in the preset.
+    // say. Every id here exists in the preset. The roof terrace is one of
+    // them on purpose: floor 10 is let out for events when there are any,
+    // and an empty top floor is what the occupancy bar is for.
     const vacant = {'G-03', '5-03', '8-02', '10-T'};
 
     // Only the first eight bays are let; the rest are free. Parking is sold
@@ -454,7 +466,7 @@ class DemoEstatesRepository implements EstatesRepository {
           rent = 70000 + (officeN % 4) * 10000;
           officeN++;
         case UnitType.penthouse:
-          tenant = residents[residentN++ % residents.length];
+          tenant = namedResidents[unit.id] ?? residents[residentN++ % residents.length];
           rent = 65000;
         case UnitType.terrace:
           tenant = 'Rooftop Events';

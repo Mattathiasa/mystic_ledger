@@ -499,6 +499,42 @@ void main() {
       );
     });
 
+    test('the ninth floor is Almaz\'s tent house, and only its wording differs', () async {
+      final s = await load();
+      final ninth = s.unit('9-PH')!;
+      expect(ninth.description, 'Tent house');
+      // The type and the id come from the preset untouched, so VAT, the floor
+      // map and the id rules all behave as they do anywhere else.
+      expect(ninth.type, UnitType.penthouse);
+      expect(ninth.floor, 9);
+      expect(s.activeLeaseFor('9-PH')?.tenantName, 'Almaz');
+      // She is a person, not a company, so she withholds nothing.
+      expect(s.activeLeaseFor('9-PH')?.tenantWithholds, isFalse);
+      // The roof terrace above her is deliberately empty.
+      expect(s.activeLeaseFor('10-T'), isNull);
+    });
+
+    test('the people are the TAMSS owners, with Almaz reading only', () async {
+      final s = await load();
+      String? roleOf(String uid) =>
+          s.members.where((m) => m.uid == uid).firstOrNull?.role.name;
+      expect(s.members.map((m) => m.name), [
+        'Tizita', 'Mekides', 'Samuel', 'Sintayehu', 'Netsanet', 'Almaz',
+      ]);
+      for (final uid in ['tizita', 'mekides', 'samuel', 'sintayehu']) {
+        expect(roleOf(uid), 'owner', reason: uid);
+      }
+      expect(roleOf('netsanet'), 'finance');
+      expect(roleOf('almaz'), 'stakeholder');
+      // Four owners, which is what lets the demo show two-owner approval and
+      // the seal; and the demo acts as an owner unless told otherwise.
+      expect(s.members.where((m) => m.role == MemberRole.owner), hasLength(4));
+      expect(s.role, MemberRole.owner);
+      // Nothing claims a share until somebody sets them in Admin.
+      expect(s.building!.shares, isEmpty);
+      expect(s.building!.name, 'TAMSS');
+    });
+
     test('VAT follows the unit type, as the design table says', () async {
       final s = await load();
       bool vat(String id) => s.unit(id)!.chargesVat;
