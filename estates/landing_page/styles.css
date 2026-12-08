@@ -1574,6 +1574,62 @@ h3 {
   flex-grow: 1;
 }
 
+/* Owner FAQ Accordion */
+.faq-list {
+  display: grid;
+  gap: 0.85rem;
+  max-inline-size: 52rem;
+}
+
+.faq-item {
+  background: var(--glass);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 1.15rem 1.4rem;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.faq-item[open] {
+  background: var(--glass-strong);
+  border-color: var(--border-bright);
+}
+
+.faq-item summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 1.02rem;
+  color: var(--parchment);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-item summary::after {
+  content: '+';
+  font-family: var(--font-label);
+  font-size: 1.2rem;
+  color: var(--gold-glow);
+  flex-shrink: 0;
+}
+
+.faq-item[open] summary::after {
+  content: '−';
+}
+
+.faq-item p {
+  margin: 0.85rem 0 0;
+  color: var(--parchment-dim);
+  font-size: 0.95rem;
+  line-height: 1.65;
+}
+
 /* CTA Banner */
 .cta-banner {
   display: flex;
