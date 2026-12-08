@@ -323,11 +323,32 @@ and staff reuse `setting`.
 Adding a value to `AuditKind` also means adding a case to the colour switch
 in `members_screen.dart`, which the analyzer will insist on.
 
-Web: **live at https://mysticledger-estates.vercel.app**, which is the
-**demo** and must be built with `--dart-define=ESTATES_DEMO=true` — the flag
-`main.dart` reads to open the sample building without touching Firebase. It
-was a demo only because the config stub threw; once Firebase is configured a
-plain build deployed there would be the real ledger on the demo's address.
+Web: **two deployments, two Vercel projects, one flag between them.**
+
+| | URL | Vercel project | built with |
+|---|---|---|---|
+| demo | https://mysticledger-estates.vercel.app | `mystic_ledger-estates` | `--dart-define=ESTATES_DEMO=true` |
+| the real ledger | https://estates-app-seven.vercel.app | `estates-app` | no flag |
+
+The flag is what `main.dart` reads to open the sample building without
+touching Firebase. The demo URL was a demo only because the config stub
+threw; now that Firebase is configured, a plain build deployed there would be
+the real ledger wearing the demo's address.
+
+`flutter build web` wipes `build/`, taking the `.vercel` link with it — so
+whichever project was linked last is where a deploy goes. **Re-link before
+every deploy**, or the wrong app lands on the wrong URL:
+
+```
+vercel link --yes --project estates-app --cwd build/web
+```
+
+`vercel link` also drops a live `VERCEL_OIDC_TOKEN` into
+`build/web/.env.local`. `web/.vercelignore` keeps it out of the upload;
+delete it anyway.
+
+Firebase: project **`mystic-ledger-estates`** (on the shimelesbezawork
+account), Firestore in **eur3**. `.firebaserc` records it.
 
 Deploy with `flutter build web --release` then, from `estates/`,
 `vercel deploy --prod --yes --archive=tgz --cwd build/web`. The root

@@ -302,17 +302,34 @@ flutter build web --release
 npx vercel deploy --prod build/web
 ```
 
-**Which build you are shipping matters.** `--dart-define=ESTATES_DEMO=true`
-makes the app open the sample building and never reach for Firebase, whatever
-`firebase_options.dart` says. Without the flag, a build with real config is
-the live ledger. The demo URL must always be built with it — once Firebase is
-configured, a plain build deployed there would be the real app wearing the
-demo's address:
+**Which build you are shipping matters**, because there are two of them and
+two places they can go:
+
+| | URL | Vercel project |
+|---|---|---|
+| demo | https://mysticledger-estates.vercel.app | `mystic_ledger-estates` |
+| the real ledger | https://estates-app-seven.vercel.app | `estates-app` |
 
 ```bash
-flutter build web --release --dart-define=ESTATES_DEMO=true   # the demo URL
-flutter build web --release                                   # the real app
+# the demo
+flutter build web --release --dart-define=ESTATES_DEMO=true
+vercel link --yes --project mystic_ledger-estates --cwd build/web
+rm -f build/web/.env.local
+vercel deploy --prod --yes --archive=tgz --cwd build/web
+
+# the real ledger
+flutter build web --release
+vercel link --yes --project estates-app --cwd build/web
+rm -f build/web/.env.local
+vercel deploy --prod --yes --archive=tgz --cwd build/web
 ```
+
+The re-link is not optional. `flutter build web` wipes `build/`, taking the
+`.vercel` link with it, so a deploy goes to whichever project was linked
+last — which is how the real app ends up on the demo's URL. The `rm` is for
+the live `VERCEL_OIDC_TOKEN` that `vercel link` writes into
+`build/web/.env.local`; `web/.vercelignore` already keeps it out of the
+upload, and deleting it means not relying on that.
 
 Run both from `estates/`, not the repo root. The root `vercel.json` and
 `.vercelignore` belong to the **landing page**: they rewrite every request
