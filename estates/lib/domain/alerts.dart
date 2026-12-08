@@ -70,10 +70,7 @@ int stableAlertId(String key) {
   return hash & 0x7fffffff;
 }
 
-/// Alerts land at 08:00, which is when somebody is awake and can act.
-const _hour = 8;
-
-DateTime _morningOf(DateTime day) => DateTime(day.year, day.month, day.day, _hour);
+DateTime _at(DateTime day, int hour) => DateTime(day.year, day.month, day.day, hour);
 
 /// Everything to schedule, from what the building already knows.
 ///
@@ -86,6 +83,11 @@ List<ScheduledAlert> alertsFor({
   required Map<String, String> unitLabels,
   required List<Deadline> deadlines,
   required List<LeaseAlert> leaseAlerts,
+  /// How many days before its last day a lease is notified about, and the
+  /// hour reminders arrive — both set in Admin, because the right numbers
+  /// depend on how far ahead this building likes to think.
+  required int leaseNotifyDays,
+  required int alertHour,
   int horizonDays = 60,
 }) {
   final now = dateOnly(today);
@@ -114,7 +116,7 @@ List<ScheduledAlert> alertsFor({
     out.add(ScheduledAlert(
       key: 'rent:${_dateKey(entry.key)}',
       kind: AlertKind.rentDue,
-      when: _morningOf(entry.key),
+      when: _at(entry.key, alertHour),
       title: due.length == 1 ? 'Rent due today' : '${due.length} rents due today',
       body: due.length == 1
           ? '${unitLabels[due.first.unitId] ?? due.first.unitId} · '
@@ -137,7 +139,7 @@ List<ScheduledAlert> alertsFor({
       out.add(ScheduledAlert(
         key: 'deadline:${d.id}:soon',
         kind: AlertKind.deadline,
-        when: _morningOf(warning),
+        when: _at(warning, alertHour),
         title: 'Due in three days',
         body: d.amount == null ? d.title : '${d.title} · ${Money.format(d.amount!)}',
       ));
@@ -146,7 +148,7 @@ List<ScheduledAlert> alertsFor({
       out.add(ScheduledAlert(
         key: 'deadline:${d.id}:day',
         kind: AlertKind.deadline,
-        when: _morningOf(due),
+        when: _at(due, alertHour),
         title: 'Due today',
         body: d.amount == null ? d.title : '${d.title} · ${Money.format(d.amount!)}',
       ));
@@ -166,13 +168,13 @@ List<ScheduledAlert> alertsFor({
     final last = dateOnly(end);
     if (last.isAfter(horizon)) continue;
     final label = alert.unitLabel;
-    final month = last.subtract(const Duration(days: 30));
-    if (month.isAfter(now)) {
+    final ahead = last.subtract(Duration(days: leaseNotifyDays));
+    if (ahead.isAfter(now)) {
       out.add(ScheduledAlert(
-        key: 'lease:${alert.lease.id}:30',
+        key: 'lease:${alert.lease.id}:ahead',
         kind: AlertKind.leaseEnding,
-        when: _morningOf(month),
-        title: 'Lease ends in a month',
+        when: _at(ahead, alertHour),
+        title: 'Lease ending soon',
         body: '$label · ${alert.lease.tenantName}',
       ));
     }
@@ -180,7 +182,7 @@ List<ScheduledAlert> alertsFor({
       out.add(ScheduledAlert(
         key: 'lease:${alert.lease.id}:last',
         kind: AlertKind.leaseEnding,
-        when: _morningOf(last),
+        when: _at(last, alertHour),
         title: 'Lease ends today',
         body: '$label · ${alert.lease.tenantName}',
       ));
@@ -199,7 +201,7 @@ List<ScheduledAlert> alertsFor({
     out.add(ScheduledAlert(
       key: 'invoices:${nextMonth.year}-${nextMonth.month}',
       kind: AlertKind.issueInvoices,
-      when: _morningOf(nextMonth),
+      when: _at(nextMonth, alertHour),
       title: 'A new month',
       body: 'Issue the rent invoices for ${_monthName(nextMonth.month)}',
     ));

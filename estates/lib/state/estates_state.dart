@@ -850,6 +850,8 @@ class EstatesState extends ChangeNotifier {
         unitLabels: {for (final u in units) u.id: u.label},
         deadlines: deadlines,
         leaseAlerts: expiringLeases,
+        leaseNotifyDays: rules.leaseNotifyDays,
+        alertHour: rules.alertHour,
       );
 
   // ── Tenant import ───────────────────────────────────────────────────────

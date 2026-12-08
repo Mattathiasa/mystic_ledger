@@ -281,4 +281,34 @@ void main() {
       expect(ExpenseCategory.other.supply, SupplyKind.services);
     });
   });
+
+  group('the reminder settings', () {
+    const rules = TaxRules.ethiopia2025;
+
+    test('a lease reminder cannot arrive before the alert it reminds about', () {
+      expect(rules.copyWith(leaseAlertDays: 90, leaseNotifyDays: 30).problem, isNull);
+      expect(
+        rules.copyWith(leaseAlertDays: 30, leaseNotifyDays: 90).problem,
+        contains('cannot arrive before'),
+      );
+    });
+
+    test('the hour has to be an hour', () {
+      expect(rules.copyWith(alertHour: 0).problem, isNull);
+      expect(rules.copyWith(alertHour: 23).problem, isNull);
+      expect(rules.copyWith(alertHour: 24).problem, contains('between 0 and 23'));
+      expect(rules.copyWith(alertHour: -1).problem, contains('between 0 and 23'));
+    });
+
+    test('both survive a round trip, and a map written before them still loads', () {
+      final back = TaxRules.fromMap(rules.copyWith(leaseNotifyDays: 14, alertHour: 17).toMap());
+      expect(back.leaseNotifyDays, 14);
+      expect(back.alertHour, 17);
+
+      final older = rules.toMap()..remove('leaseNotifyDays')..remove('alertHour');
+      final loaded = TaxRules.fromMap(older);
+      expect(loaded.leaseNotifyDays, rules.leaseNotifyDays, reason: 'falls back to the seed');
+      expect(loaded.alertHour, rules.alertHour);
+    });
+  });
 }

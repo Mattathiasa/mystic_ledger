@@ -40,6 +40,8 @@ void main() {
     List<Lease> leases = const [],
     List<Deadline> deadlines = const [],
     List<LeaseAlert> leaseAlerts = const [],
+    int leaseNotifyDays = 30,
+    int alertHour = 8,
     int horizonDays = 60,
   }) =>
       alertsFor(
@@ -48,6 +50,8 @@ void main() {
         unitLabels: {for (final l in leases) l.unitId: l.unitId},
         deadlines: deadlines,
         leaseAlerts: leaseAlerts,
+        leaseNotifyDays: leaseNotifyDays,
+        alertHour: alertHour,
         horizonDays: horizonDays,
       );
 
@@ -182,7 +186,7 @@ void main() {
       final out = alerts(leaseAlerts: [ending(DateTime(2027, 1, 20))])
           .where((a) => a.kind == AlertKind.leaseEnding)
           .toList();
-      expect(out.map((a) => a.key), ['lease:L1:30', 'lease:L1:last']);
+      expect(out.map((a) => a.key), ['lease:L1:ahead', 'lease:L1:last']);
       expect(out.first.when, DateTime(2026, 12, 21, 8));
       expect(out.last.body, contains('Almaz'));
       expect(out.last.body, contains('9-PH'));
@@ -240,6 +244,50 @@ void main() {
       final far = alerts(leases: many, horizonDays: 60);
       expect(near.length, lessThan(far.length));
       expect(far.where((a) => a.when.isAfter(today.add(const Duration(days: 61)))), isEmpty);
+    });
+  });
+
+  group('the settings behind the reminders', () {
+    LeaseAlert ending(DateTime end) {
+      final l = lease(id: 'L1', unitId: '9-PH', end: end);
+      return LeaseAlert(
+        lease: l,
+        unit: unit('9-PH'),
+        daysLeft: dateOnly(end).difference(dateOnly(today)).inDays,
+        window: 30,
+      );
+    }
+
+    test('the lease lead time comes from the setting, not from the code', () {
+      final short = alerts(leaseAlerts: [ending(DateTime(2027, 1, 20))], leaseNotifyDays: 7);
+      final long = alerts(leaseAlerts: [ending(DateTime(2027, 1, 20))], leaseNotifyDays: 40);
+      expect(
+        short.firstWhere((a) => a.key.endsWith(':ahead')).when,
+        DateTime(2027, 1, 13, 8),
+      );
+      expect(
+        long.firstWhere((a) => a.key.endsWith(':ahead')).when,
+        DateTime(2026, 12, 11, 8),
+        reason: '40 days before Jan 20',
+      );
+      // A lead time that lands before today is simply not scheduled.
+      final past = alerts(leaseAlerts: [ending(DateTime(2027, 1, 20))], leaseNotifyDays: 45);
+      expect(past.where((a) => a.key.endsWith(':ahead')), isEmpty);
+    });
+
+    test('a lead time longer than the notice left only leaves the last day', () {
+      final out = alerts(leaseAlerts: [ending(DateTime(2027, 1, 20))], leaseNotifyDays: 365);
+      expect(out.map((a) => a.key), ['lease:L1:last']);
+    });
+
+    test('the hour comes from the setting too', () {
+      final out = alerts(
+        deadlines: [
+          Deadline(id: 'd1', title: 'VAT', dueDate: DateTime(2026, 12, 30), createdByName: 'A'),
+        ],
+        alertHour: 17,
+      );
+      expect(out.every((a) => a.when.hour == 17), isTrue);
     });
   });
 }

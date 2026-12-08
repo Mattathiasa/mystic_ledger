@@ -59,8 +59,20 @@ class TaxRules {
 
   // ── Leases ──────────────────────────────────────────────────────────────
 
-  /// How many days before a lease ends the first alert appears.
+  /// How many days before a lease ends the first alert appears on screen.
   final int leaseAlertDays;
+
+  /// How many days before a lease ends the phone notifies somebody.
+  ///
+  /// Separate from [leaseAlertDays] on purpose: ninety days is the right
+  /// window for a list an owner scans, and the wrong one for a notification —
+  /// nobody acts on a lease three months out, and a phone that says so is a
+  /// phone people stop reading.
+  final int leaseNotifyDays;
+
+  /// The hour of the day reminders arrive, 0–23. Morning, so there is a
+  /// working day left to do something about it.
+  final int alertHour;
 
   /// First day of the fiscal year in the Gregorian calendar, for reference.
   /// [fiscalYearStart] computes Hamle 1 exactly instead.
@@ -84,6 +96,8 @@ class TaxRules {
     this.pensionEmployeeRate = 700,
     this.pensionEmployerRate = 1100,
     this.leaseAlertDays = 90,
+    this.leaseNotifyDays = 30,
+    this.alertHour = 8,
   });
 
   /// Income Tax (Amendment) Proclamation No. 1395/2025 (rental income) and
@@ -141,6 +155,8 @@ class TaxRules {
         'pensionEmployeeRate': pensionEmployeeRate,
         'pensionEmployerRate': pensionEmployerRate,
         'leaseAlertDays': leaseAlertDays,
+        'leaseNotifyDays': leaseNotifyDays,
+        'alertHour': alertHour,
       };
 
   static TaxRules fromMap(Map<String, Object?> m) => TaxRules(
@@ -176,6 +192,8 @@ class TaxRules {
         pensionEmployeeRate: readInt(m['pensionEmployeeRate'], ethiopia2025.pensionEmployeeRate),
         pensionEmployerRate: readInt(m['pensionEmployerRate'], ethiopia2025.pensionEmployerRate),
         leaseAlertDays: readInt(m['leaseAlertDays'], ethiopia2025.leaseAlertDays),
+        leaseNotifyDays: readInt(m['leaseNotifyDays'], ethiopia2025.leaseNotifyDays),
+        alertHour: readInt(m['alertHour'], ethiopia2025.alertHour),
       );
 
   TaxRules copyWith({
@@ -193,6 +211,8 @@ class TaxRules {
     BasisPoints? pensionEmployeeRate,
     BasisPoints? pensionEmployerRate,
     int? leaseAlertDays,
+    int? leaseNotifyDays,
+    int? alertHour,
   }) =>
       TaxRules(
         label: label ?? this.label,
@@ -211,6 +231,8 @@ class TaxRules {
         pensionEmployeeRate: pensionEmployeeRate ?? this.pensionEmployeeRate,
         pensionEmployerRate: pensionEmployerRate ?? this.pensionEmployerRate,
         leaseAlertDays: leaseAlertDays ?? this.leaseAlertDays,
+        leaseNotifyDays: leaseNotifyDays ?? this.leaseNotifyDays,
+        alertHour: alertHour ?? this.alertHour,
       );
 
   /// Why these rates can't be used, or null when they are coherent.
@@ -228,6 +250,16 @@ class TaxRules {
     if (lastYearProfitTax < 0) return "Last year's profit tax cannot be negative.";
     if (leaseAlertDays < 1 || leaseAlertDays > 365) {
       return 'Lease alerts must start between 1 and 365 days before the end.';
+    }
+    if (leaseNotifyDays < 1 || leaseNotifyDays > 365) {
+      return 'A lease reminder must arrive between 1 and 365 days before the end.';
+    }
+    if (leaseNotifyDays > leaseAlertDays) {
+      return 'A lease reminder cannot arrive before the alert it is reminding '
+          'about — set it to $leaseAlertDays days or fewer.';
+    }
+    if (alertHour < 0 || alertHour > 23) {
+      return 'Reminders arrive at an hour between 0 and 23.';
     }
     final eb = employmentBrackets;
     if (eb.isEmpty) return 'Add at least one employment bracket.';

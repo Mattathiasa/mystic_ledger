@@ -1562,6 +1562,8 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
   late final _pensionStaff = TextEditingController(text: _pct(_start.pensionEmployeeRate));
   late final _pensionFirm = TextEditingController(text: _pct(_start.pensionEmployerRate));
   late final _leaseAlert = TextEditingController(text: '${_start.leaseAlertDays}');
+  late final _leaseNotify = TextEditingController(text: '${_start.leaseNotifyDays}');
+  late final _alertHour = TextEditingController(text: '${_start.alertHour}');
   late final List<_BracketRow> _rows = [for (final b in _start.individualRentalBrackets) _BracketRow(b)];
   late final List<_BracketRow> _payRows = [for (final b in _start.employmentBrackets) _BracketRow(b)];
   String? _error;
@@ -1574,7 +1576,7 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
     _vat.dispose();
     for (final c in [
       _withholding, _goodsOver, _servicesOver, _minTurnover,
-      _advance, _lastYear, _pensionStaff, _pensionFirm, _leaseAlert,
+      _advance, _lastYear, _pensionStaff, _pensionFirm, _leaseAlert, _leaseNotify, _alertHour,
     ]) {
       c.dispose();
     }
@@ -1611,6 +1613,8 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
     final services = Money.parse(_servicesOver.text) ?? (_servicesOver.text.trim() == '0' ? 0 : null);
     final lastYear = Money.parse(_lastYear.text) ?? (_lastYear.text.trim() == '0' ? 0 : null);
     final alertDays = int.tryParse(_leaseAlert.text.trim());
+    final notifyDays = int.tryParse(_leaseNotify.text.trim());
+    final hour = int.tryParse(_alertHour.text.trim());
     if (wht == null || minT == null || adv == null || pStaff == null || pFirm == null) {
       setState(() => _error = 'Rates must be numbers, e.g. 3 or 2.5.');
       return null;
@@ -1619,8 +1623,12 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
       setState(() => _error = 'Thresholds and amounts must be numbers.');
       return null;
     }
-    if (alertDays == null) {
+    if (alertDays == null || notifyDays == null) {
       setState(() => _error = 'Lease alerts must be a number of days.');
+      return null;
+    }
+    if (hour == null) {
+      setState(() => _error = 'The hour reminders arrive must be a number, 0 to 23.');
       return null;
     }
     final payBrackets = <Bracket>[];
@@ -1650,6 +1658,8 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
       pensionEmployeeRate: pStaff,
       pensionEmployerRate: pFirm,
       leaseAlertDays: alertDays,
+      leaseNotifyDays: notifyDays,
+      alertHour: hour,
     );
   }
 
@@ -1747,6 +1757,31 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
               enabled: on,
               keyboardType: TextInputType.number,
               decoration: InputDecoration(labelText: tr('LEASE ALERT, DAYS BEFORE'), suffixText: 'days'),
+            ),
+          ),
+          SizedBox(
+            width: 190,
+            child: TextField(
+              controller: _leaseNotify,
+              enabled: on,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: tr('NOTIFY ME, DAYS BEFORE'),
+                suffixText: 'days',
+                helperText: tr('On the phone, not the screen'),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 190,
+            child: TextField(
+              controller: _alertHour,
+              enabled: on,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: tr('REMINDERS ARRIVE AT'),
+                suffixText: ':00',
+              ),
             ),
           ),
         ]),
