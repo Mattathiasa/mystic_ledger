@@ -1,0 +1,12 @@
+# This directory is the deploy root: the Tewekay landing page at /, with the
+# Flutter web app prebuilt into app/.
+#
+# `vercel link` drops a .env.local holding a live VERCEL_OIDC_TOKEN into the
+# directory it links, and the Flutter build leaves its own vercel.json and a
+# .vercel link inside app/. Static files here are fetchable by anyone, so
+# none of that goes up.
+.env
+.env.*
+.vercel
+app/.vercel
+app/vercel.json

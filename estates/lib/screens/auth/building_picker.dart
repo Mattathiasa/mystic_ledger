@@ -43,7 +43,7 @@ class BuildingPicker extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 460),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Text(tr('ESTATES'), style: Grimoire.label(size: 11, color: Grimoire.gold)),
+                  Text(tr('PROFILE'), style: Grimoire.label(size: 11, color: Grimoire.gold)),
                   const SizedBox(height: 4),
                   Text(tr('Which ledger?'), style: Grimoire.display(30)),
                   const SizedBox(height: 8),

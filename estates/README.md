@@ -308,18 +308,26 @@ two places they can go:
 | | URL | Vercel project |
 |---|---|---|
 | demo | https://mysticledger-estates.vercel.app | `mystic_ledger-estates` |
-| the real ledger | https://estates-app-seven.vercel.app | `estates-app` |
+| Tewekay, live | https://estates-app-seven.vercel.app | `estates-app` |
+
+The live site serves the **landing page** at `/` with the **app** at `/app/`,
+so it is deployed from `landing_page/`, not from `build/web`:
+
+```bash
+flutter build web --release --base-href=/app/
+rm -rf landing_page/app && cp -R build/web landing_page/app
+vercel link --yes --project estates-app --cwd landing_page
+rm -f landing_page/.env.local
+vercel deploy --prod --yes --archive=tgz --cwd landing_page
+```
+
+`landing_page/app/` is gitignored — it is build output. The demo still ships
+from `build/web`:
 
 ```bash
 # the demo
 flutter build web --release --dart-define=ESTATES_DEMO=true
 vercel link --yes --project mystic_ledger-estates --cwd build/web
-rm -f build/web/.env.local
-vercel deploy --prod --yes --archive=tgz --cwd build/web
-
-# the real ledger
-flutter build web --release
-vercel link --yes --project estates-app --cwd build/web
 rm -f build/web/.env.local
 vercel deploy --prod --yes --archive=tgz --cwd build/web
 ```

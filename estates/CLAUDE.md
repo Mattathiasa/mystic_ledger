@@ -327,8 +327,21 @@ Web: **two deployments, two Vercel projects, one flag between them.**
 
 | | URL | Vercel project | built with |
 |---|---|---|---|
-| demo | https://mysticledger-estates.vercel.app | `mystic_ledger-estates` | `--dart-define=ESTATES_DEMO=true` |
-| the real ledger | https://estates-app-seven.vercel.app | `estates-app` | no flag |
+| demo | https://mysticledger-estates.vercel.app | `mystic_ledger-estates` | `--dart-define=ESTATES_DEMO=true`, deployed from `build/web` |
+| Tewekay, live | https://estates-app-seven.vercel.app | `estates-app` | landing page at `/`, app at `/app/`, deployed from `landing_page/` |
+
+The live site is **the landing page with the app inside it**, not the app on
+its own: `landing_page/index.html` at `/`, and `flutter build web --release
+--base-href=/app/` copied into `landing_page/app/` (gitignored). Deploy the
+whole `landing_page/` directory. Its `vercel.json` routes `/app/*` to the
+Flutter entry; the `vercel.json` the Flutter build leaves inside `app/` is
+ignored by Vercel and `.vercelignore` keeps it out of the upload.
+
+**`estates-app` is git-linked and was publishing the wrong site.** A push
+built the repo root, whose `vercel.json` publishes the *Mystic Ledger*
+landing page, and it replaced Tewekay with it. Its Ignored Build Step is now
+`exit 0`, the same guard the demo project has. Don't remove it: Vercel cannot
+build Flutter, so a git deploy can only ever publish the wrong thing.
 
 The flag is what `main.dart` reads to open the sample building without
 touching Firebase. The demo URL was a demo only because the config stub

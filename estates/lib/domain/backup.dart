@@ -47,7 +47,7 @@ String backupJson({
 
   final doc = <String, Object?>{
     'backup': {
-      'app': 'Mystic Ledger Estates',
+      'app': 'Tewekay Profile',
       'format': 1,
       'takenAt': takenAt,
       'takenBy': takenByName,

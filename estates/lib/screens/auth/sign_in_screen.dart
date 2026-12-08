@@ -103,8 +103,8 @@ class _SignInScreenState extends State<SignInScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                T('ESTATES', style: Grimoire.label(size: 12, color: Grimoire.gold)),
-                T('Mystic Ledger', style: Grimoire.display(44)),
+                T('PROFILE', style: Grimoire.label(size: 12, color: Grimoire.gold)),
+                T('Tewekay', style: Grimoire.display(44)),
                 const SizedBox(height: 12),
                 const Observation('One ledger for the whole building — every birr in, every birr out, seen by all who hold a key.'),
                 const SizedBox(height: 28),

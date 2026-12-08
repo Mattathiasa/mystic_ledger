@@ -556,6 +556,8 @@ const Map<String, String> amharic = {
 
   // ── More than one building ────────────────────────────────────────────────
   'ESTATES': 'እስቴትስ',
+  'PROFILE': 'ፕሮፋይል',
+  'Tewekay': 'ተወካይ',
   'Which ledger?': 'የትኛው መዝገብ?',
   'You hold a key to more than one building. Pick one — the app remembers it for next time.':
       'ከአንድ በላይ ሕንፃ ቁልፍ ይዘዋል። አንዱን ይምረጡ — መተግበሪያው ለሚቀጥለው ጊዜ ያስታውሰዋል።',
