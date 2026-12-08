@@ -57,7 +57,7 @@ class EstatesApp extends StatelessWidget {
       listenable: L10n.instance,
       builder: (context, _) => MaterialApp(
         key: ValueKey(L10n.instance.code),
-        title: 'Mystic Ledger Estates',
+        title: 'Tewekay Profile',
         debugShowCheckedModeBanner: false,
         theme: Grimoire.theme(),
         home: firebaseReady

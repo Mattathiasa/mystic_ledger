@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111315">
+  <meta name="description" content="Tewekay Profile — The trusted representative and live building profile for 10-floor mixed-use office and apartment buildings in Ethiopia. Tenants, rent, expenses, payroll, and tax without Peachtree.">
+  <title>Tewekay Profile | Architectural Building &amp; Financial Intelligence</title>
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+Ethiopic:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=6">
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+
+  <!-- Persistent WebGL 3D Architectural Stage -->
+  <div class="canvas-stage" aria-hidden="true">
+    <canvas id="building-canvas"></canvas>
+    <div class="canvas-glow"></div>
+    <div class="canvas-grid-overlay"></div>
+  </div>
+
+  <!-- Site Header / Responsive Navbar -->
+  <header class="site-header" id="site-header">
+    <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+    <div class="header-inner">
+      <a class="site-logo" href="#top" aria-label="Tewekay Profile home">
+        <img src="logo.svg" alt="" width="38" height="38" class="logo-svg">
+        <span class="logo-text">
+          <span class="logo-title">Tewekay Profile</span>
+          <span class="logo-sub" lang="am">ተወካይ ፕሮፋይል</span>
+        </span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <button
+          class="menu-button"
+          type="button"
+          popovertarget="site-menu"
+          popovertargetaction="toggle"
+          aria-controls="site-menu"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+          <span>Menu</span>
+        </button>
+
+        <ul id="site-menu" class="site-menu" popover="auto">
+          <li><a href="#clarity">Clarity</a></li>
+          <li><a href="#architecture">10-Floor Engine</a></li>
+          <li><a href="#roles">Stakeholders</a></li>
+          <li><a href="#pricing">Pricing</a></li>
+          <li><a href="/app/" class="nav-login">Log In</a></li>
+          <li>
+            <button type="button" class="nav-cta" data-open-walkthrough>Book Demo</button>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Custom Architectural Profile Cursor (desktop fine-pointer) -->
+  <div class="tp-cursor" id="tp-cursor" aria-hidden="true">
+    <span class="tp-cursor-bracket is-left"></span>
+    <span class="tp-cursor-dot"></span>
+    <span class="tp-cursor-bracket is-right"></span>
+    <span class="tp-cursor-label" id="tp-cursor-label"></span>
+  </div>
+
+  <!-- Scroll Altitude / Floor Progress Rail -->
+  <aside class="altitude-rail" aria-hidden="true">
+    <span class="altitude-floor" id="altitude-floor">10F</span>
+    <div class="altitude-track">
+      <div class="altitude-fill" id="altitude-fill"></div>
+    </div>
+    <span class="altitude-floor">01F</span>
+  </aside>
+
+  <!-- Live Scroll-Triggered Building Pop-Up -->
+  <div class="scroll-popup" id="scroll-popup" aria-live="polite">
+    <span class="popup-dot" aria-hidden="true"></span>
+    <div class="popup-text">
+      <strong id="popup-title">10-Floor Mixed-Use Tower</strong>
+      <span id="popup-sub">Scroll to inspect floors &amp; tax split</span>
+    </div>
+  </div>
+
+  <!-- Motion Control Pill (WCAG 2.2.2) -->
+  <div class="motion-controls">
+    <button type="button" id="toggle-motion-btn" class="motion-pill">
+      <span class="motion-dot" aria-hidden="true"></span>
+      <span id="motion-label">Pause 3D</span>
+    </button>
+  </div>
+
+  <main id="main-content" tabindex="-1">
+    <!-- HERO -->
+    <section id="top" class="hero section-pad">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">TEWEKAY PROFILE · <span lang="am">ተወካይ ፕሮፋይል</span></p>
+
+          <h1 class="hero-title">
+            <span class="line-mask"><span class="line-inner">One clear</span></span>
+            <span class="line-mask"><span class="line-inner"><em>profile</em> for your</span></span>
+            <span class="line-mask"><span class="line-inner">10-floor tower.</span></span>
+          </h1>
+
+          <p class="hero-lead">
+            The trusted digital representative between daily building operations and its owners.
+            Track every office, apartment, birr, staff payroll, and Ethiopian tax estimate—without
+            ever opening Peachtree.
+          </p>
+
+          <div class="hero-actions">
+            <a href="/app/" class="btn-primary magnetic">
+              <span>Log In (Web App)</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+            </a>
+            <a href="intent://login#Intent;scheme=tewekay;package=com.mattathiasa.estates;S.browser_fallback_url=/app/;end" class="btn-secondary magnetic" data-android-launch>
+              Open Android App
+            </a>
+            <button type="button" class="btn-ghost" data-open-walkthrough>
+              Book Walkthrough
+            </button>
+          </div>
+
+          <dl class="hero-metrics">
+            <div class="metric-slip tilt-card">
+              <dt>Active Units</dt>
+              <dd class="tabular"><span class="count-up" data-target="42">42</span> Floors 1–10</dd>
+            </div>
+            <div class="metric-slip tilt-card">
+              <dt>Occupancy</dt>
+              <dd class="tabular"><span class="count-up" data-target="95.2" data-decimals="1">95.2</span>%</dd>
+            </div>
+            <div class="metric-slip tilt-card">
+              <dt>Mixed-Use Tax</dt>
+              <dd class="tabular"><span class="count-up" data-target="15">15</span>% VAT / Exempt</dd>
+            </div>
+          </dl>
+        </div>
+
+        <!-- Interactive 3D Tower HUD -->
+        <aside class="hero-hud" aria-label="Interactive 10-floor building inspector">
+          <div class="hud-card tilt-card">
+            <div class="hud-header">
+              <span class="hud-kicker">BUILDING SUMMARY · 10 FLOORS</span>
+              <span class="hud-badge">MIXED-USE</span>
+            </div>
+
+            <div class="hud-tabs" role="group" aria-label="Filter building floors in 3D view">
+              <button type="button" class="hud-tab is-active" data-floor-filter="all">All 10 Floors</button>
+              <button type="button" class="hud-tab" data-floor-filter="commercial">Offices (1–4)</button>
+              <button type="button" class="hud-tab" data-floor-filter="residential">Apartments (5–10)</button>
+            </div>
+
+            <div class="hud-readout" id="hud-readout">
+              <div class="readout-row">
+                <span class="readout-label">Selected Zone</span>
+                <strong class="readout-value" id="hud-zone">Full 10-Floor Tower</strong>
+              </div>
+              <div class="readout-row">
+                <span class="readout-label">Tax Engine</span>
+                <strong class="readout-value" id="hud-tax">Commercial 15% VAT · Residential Exempt</strong>
+              </div>
+              <div class="readout-row">
+                <span class="readout-label">Live Snapshot</span>
+                <strong class="readout-value tabular" id="hud-figures">42 Units · 95.2% Occupied</strong>
+              </div>
+            </div>
+
+            <div class="hud-footer">
+              <span class="hud-hint">Scroll to explode floors &amp; orbit the 3D tower.</span>
+              <a href="/app/" class="hud-link">Open Live Ledger →</a>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- CLARITY: PEACHTREE VS TEWEKAY -->
+    <section id="clarity" class="section-pad">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">01 · WHY TEWEKAY PROFILE</p>
+          <h2 class="reveal-title">Built for owners, not just accountants.</h2>
+          <p class="section-desc">
+            Traditional tools like Peachtree trap your building's reality inside bookkeeper files.
+            Tewekay acts as your trusted representative—translating every birr into a clear, shared profile.
+          </p>
+        </div>
+
+        <div class="compare-grid">
+          <article class="glass-card card-oxblood tilt-card">
+            <div class="card-top">
+              <span class="card-tag">WITHOUT TEWEKAY</span>
+              <span class="status-pill status-bad">OPAQUE</span>
+            </div>
+            <h3>Buried in Peachtree &amp; Excel</h3>
+              <ul class="check-list icon-list icon-bad">
+              <li>Owners wait months to know actual cash vs. overdue rent.</li>
+              <li>Commercial 15% VAT and residential rent get tangled in spreadsheets.</li>
+              <li>Large building expenses happen without co-owner visibility.</li>
+              <li>Opening balances and past edits leave room for disputes.</li>
+            </ul>
+          </article>
+
+          <article class="glass-card card-emerald tilt-card">
+            <div class="card-top">
+              <span class="card-tag">WITH TEWEKAY PROFILE</span>
+              <span class="status-pill status-good">AUDIT-LOCKED</span>
+            </div>
+            <h3>One Live, Shared Profile</h3>
+            <ul class="check-list icon-list icon-good">
+              <li>Every stakeholder sees real-time occupancy, rent, and bank balances.</li>
+              <li>Automatic split between 15% commercial VAT and exempt apartments.</li>
+              <li>Expenses above your threshold pause for a second owner's signature.</li>
+              <li>Append-only ledger: entries are never silently deleted—only reversed.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- PINNED 10-FLOOR ENGINE -->
+    <section id="architecture" class="section-pad">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">02 · 10-FLOOR MIXED-USE ENGINE</p>
+          <h2 class="reveal-title">Every floor, every birr, every tax rule.</h2>
+        </div>
+
+        <div class="split-showcase">
+          <!-- Sticky Left: Interactive 10-Floor Stack -->
+          <div class="sticky-stack-wrap">
+            <div class="floor-stack-card">
+              <div class="stack-header">
+                <span class="hud-kicker">LIVE FLOOR MATRIX</span>
+                <span class="stack-legend">
+                  <i class="dot-res"></i> Apt &nbsp;
+                  <i class="dot-com"></i> Office
+                </span>
+              </div>
+              <ol class="floor-stack" id="floor-stack" aria-label="10-floor building breakdown">
+                <li class="floor-bar is-res" data-floor="10"><span>10F · Penthouse &amp; Roof</span><strong>100% · Exempt</strong></li>
+                <li class="floor-bar is-res" data-floor="9"><span>09F · Residential Apts</span><strong>4/4 · Exempt</strong></li>
+                <li class="floor-bar is-res" data-floor="8"><span>08F · Residential Apts</span><strong>4/4 · Exempt</strong></li>
+                <li class="floor-bar is-res" data-floor="7"><span>07F · Residential Apts</span><strong>3/4 · Exempt</strong></li>
+                <li class="floor-bar is-res" data-floor="6"><span>06F · Residential Apts</span><strong>4/4 · Exempt</strong></li>
+                <li class="floor-bar is-res" data-floor="5"><span>05F · Residential Apts</span><strong>4/4 · Exempt</strong></li>
+                <li class="floor-bar is-com" data-floor="4"><span>04F · Commercial Offices</span><strong>15% VAT</strong></li>
+                <li class="floor-bar is-com" data-floor="3"><span>03F · Commercial Offices</span><strong>15% VAT</strong></li>
+                <li class="floor-bar is-com" data-floor="2"><span>02F · Commercial Offices</span><strong>15% VAT</strong></li>
+                <li class="floor-bar is-com" data-floor="1"><span>01F · Ground Retail &amp; Bank</span><strong>15% VAT</strong></li>
+              </ol>
+            </div>
+          </div>
+
+          <!-- Scrolling Right: 6 Core Capabilities -->
+          <div class="features-column">
+            <article class="feature-slip tilt-card">
+              <span class="feature-num">01</span>
+              <h3>Floor &amp; Lease Registry</h3>
+              <p>
+                Track office suites and apartments floor by floor. Import tenants via CSV,
+                monitor lease expirations, and generate deterministic monthly invoices without duplicates.
+              </p>
+            </article>
+
+            <article class="feature-slip tilt-card">
+              <span class="feature-num">02</span>
+              <h3>Ethiopian Tax Center</h3>
+              <p>
+                Built around <strong>Proc. 1395/2025</strong> rental income tax (30% company or
+                progressive brackets per co-owner share), <strong>Proc. 1341/2024</strong> 15% VAT on
+                commercial floors, and Hamle 1 fiscal years.
+              </p>
+            </article>
+
+            <article class="feature-slip tilt-card">
+              <span class="feature-num">03</span>
+              <h3>Staff Payroll &amp; Pension</h3>
+              <p>
+                Run monthly payroll for building guards, cleaners, and technicians with automatic
+                employment tax and 7% / 11% pension calculations, sealed once per month.
+              </p>
+            </article>
+
+            <article class="feature-slip tilt-card">
+              <span class="feature-num">04</span>
+              <h3>Bank SMS &amp; Audit Seal</h3>
+              <p>
+                Parse Ethiopian bank SMS alerts directly into payments. Every money write pairs
+                with an immutable audit entry enforced by database security rules.
+              </p>
+            </article>
+
+            <article class="feature-slip tilt-card">
+              <span class="feature-num">05</span>
+              <h3>Ethiopian Calendar &amp; Amharic</h3>
+              <p>
+                Native Ethiopian calendar support alongside Gregorian dates, plus instant switching
+                between English and Amharic (<span lang="am">አማርኛ</span>) across every screen.
+              </p>
+            </article>
+
+            <article class="feature-slip tilt-card">
+              <span class="feature-num">06</span>
+              <h3>Cross-Platform Access</h3>
+              <p>
+                Stakeholders review the wide desktop profile on the web, while finance staff log
+                payments and expenses on Android or iOS from the building lobby.
+              </p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROLES -->
+    <section id="roles" class="section-pad">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">03 · STAKEHOLDER ALIGNMENT</p>
+          <h2 class="reveal-title">Three roles. One shared truth.</h2>
+        </div>
+
+        <div class="roles-grid">
+          <article class="role-card tilt-card">
+            <span class="role-stamp">OWNER</span>
+            <h3>Co-Owners &amp; Partners</h3>
+            <p>
+              See your exact ownership share, estimated rental tax liability, and bank balances.
+              Approve large expenses and seal the building's opening position together.
+            </p>
+            <div class="role-chips">
+              <span>Dual-Signature</span>
+              <span>Tax Share</span>
+              <span>Seal Opening</span>
+            </div>
+          </article>
+
+          <article class="role-card tilt-card">
+            <span class="role-stamp">FINANCE</span>
+            <h3>Building Accountant &amp; Manager</h3>
+            <p>
+              Issue monthly rent invoices in one tap, match bank SMS deposits, run staff payroll,
+              and keep clean records without fighting complex desktop software.
+            </p>
+            <div class="role-chips">
+              <span>1-Tap Invoices</span>
+              <span>Bank SMS</span>
+              <span>Pay Runs</span>
+            </div>
+          </article>
+
+          <article class="role-card tilt-card">
+            <span class="role-stamp">STAKEHOLDER</span>
+            <h3>Family &amp; Silent Investors</h3>
+            <p>
+              Read-only transparency from anywhere. Check who is occupying each floor, what was
+              collected this month, and where every birr went—in plain language.
+            </p>
+            <div class="role-chips">
+              <span>Live Cash</span>
+              <span>Occupancy</span>
+              <span>Audit Log</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRICING -->
+    <section id="pricing" class="section-pad">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">04 · DYNAMIC BUILDING PRICING</p>
+          <h2 class="reveal-title">Tailored to your floors, space &amp; building use.</h2>
+          <p class="section-desc">
+            Every building is different. Estimate your plan based on floor count, space per floor,
+            mixed-use tax complexity, co-owner approvals, and staff payroll.
+          </p>
+        </div>
+
+        <!-- Interactive Building Pricing Configurator -->
+        <div class="estimator-shell tilt-card" id="pricing-estimator">
+          <div class="estimator-controls">
+            <div class="est-group">
+              <div class="est-label-row">
+                <label for="est-floors">Building Floors</label>
+                <strong class="tabular est-val" id="est-floors-val">10 Floors</strong>
+              </div>
+              <input id="est-floors" type="range" min="2" max="24" value="10" class="est-slider">
+            </div>
+
+            <div class="est-group">
+              <span class="est-label">Space / Units per Floor</span>
+              <div class="est-pills" role="group" aria-label="Space per floor">
+                <button type="button" class="est-pill" data-space="compact">Compact (1–3 units)</button>
+                <button type="button" class="est-pill is-active" data-space="standard">Standard (4–6 units)</button>
+                <button type="button" class="est-pill" data-space="large">Large Floorplate (7+)</button>
+              </div>
+            </div>
+
+            <div class="est-group">
+              <span class="est-label">Building Use Type</span>
+              <div class="est-pills" role="group" aria-label="Building use type">
+                <button type="button" class="est-pill" data-use="apartment">Apartments Only</button>
+                <button type="button" class="est-pill" data-use="office">Offices Only</button>
+                <button type="button" class="est-pill is-active" data-use="mixed">Mixed-Use (Office + Apt)</button>
+              </div>
+            </div>
+
+            <div class="est-toggles">
+              <label class="est-check">
+                <input type="checkbox" id="est-multiowner" checked>
+                <span>Multiple Co-Owners (Dual-Signature Approvals)</span>
+              </label>
+              <label class="est-check">
+                <input type="checkbox" id="est-payroll" checked>
+                <span>Building Staff Payroll &amp; Pension (7% / 11%)</span>
+              </label>
+              <label class="est-check">
+                <input type="checkbox" id="est-sms" checked>
+                <span>Bank SMS Payment Matching &amp; CSV Import</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="estimator-output">
+            <span class="price-tag">ESTIMATED BUILDING PROFILE</span>
+            <p class="est-summary" id="est-summary">10-Floor Mixed-Use · ~42 Units</p>
+
+            <div class="est-figures">
+              <div class="est-box">
+                <span class="readout-label">Monthly SaaS</span>
+                <strong class="tabular est-big" id="est-saas">15,500 ETB<small>/mo</small></strong>
+              </div>
+              <div class="est-box">
+                <span class="readout-label">Custom License (One-Time)</span>
+                <strong class="tabular est-big" id="est-custom">340,000 ETB</strong>
+              </div>
+              <div class="est-box est-box-pilot">
+                <span class="readout-label">Founding / Friends &amp; Family</span>
+                <strong class="tabular est-big" id="est-pilot">50,000 ETB <small>setup + 4,500/mo</small></strong>
+              </div>
+            </div>
+
+            <p class="est-note">
+              Founding Building option also available at <strong>0 ETB software fee</strong> for 6–12 months as a live reference building.
+            </p>
+            <button type="button" class="btn-primary full-width magnetic" id="est-quote-btn">
+              Request Walkthrough with These Specs
+            </button>
+          </div>
+        </div>
+
+        <div class="pricing-grid">
+          <article class="price-card tilt-card">
+            <span class="price-tag">FRIENDS &amp; FAMILY / PILOT</span>
+            <h3>Founding Building</h3>
+            <p class="price-figure">
+              <span class="tabular">50,000 ETB</span>
+              <span class="price-unit">setup + 3,500–5,000 ETB/mo</span>
+            </p>
+            <p class="price-note">Or 0 ETB software fee for 6–12 mo as a live case-study building.</p>
+            <ul class="check-list">
+              <li>Full 10-floor tenant &amp; unit CSV import</li>
+              <li>Commercial VAT + residential tax setup</li>
+              <li>Direct training for your finance person</li>
+            </ul>
+            <button type="button" class="btn-secondary full-width" data-open-walkthrough data-plan="Founding Building">
+              Select Founding Plan
+            </button>
+          </article>
+
+          <article class="price-card price-featured tilt-card">
+            <span class="price-tag">MOST POPULAR · COMMERCIAL</span>
+            <h3>10-Floor Mixed-Use SaaS</h3>
+            <p class="price-figure">
+              <span class="tabular">12,000 – 20,000 ETB</span>
+              <span class="price-unit">/ month</span>
+            </p>
+            <p class="price-note">Built for active commercial + apartment buildings (15–60+ units).</p>
+            <ul class="check-list">
+              <li>Unlimited owner &amp; stakeholder seats</li>
+              <li>Dual-owner expense &amp; opening-seal workflows</li>
+              <li>Payroll, Ethiopian calendar &amp; tax center</li>
+              <li>Cloud backups &amp; ongoing tax-rule updates</li>
+            </ul>
+            <button type="button" class="btn-primary full-width" data-open-walkthrough data-plan="10-Floor Mixed-Use SaaS">
+              Start Commercial Plan
+            </button>
+          </article>
+
+          <article class="price-card tilt-card">
+            <span class="price-tag">ENTERPRISE / DEDICATED</span>
+            <h3>Custom Deployment</h3>
+            <p class="price-figure">
+              <span class="tabular">250,000 – 450,000 ETB</span>
+              <span class="price-unit">one-time + support</span>
+            </p>
+            <p class="price-note">Dedicated Firebase project owned by your building or real estate group.</p>
+            <ul class="check-list">
+              <li>Custom domain &amp; private cloud ownership</li>
+              <li>On-site onboarding in Addis Ababa</li>
+              <li>15,000 – 25,000 ETB/mo SLA &amp; updates</li>
+            </ul>
+            <button type="button" class="btn-secondary full-width" data-open-walkthrough data-plan="Custom Deployment">
+              Request Custom Quote
+            </button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINAL CTA -->
+    <section class="section-pad cta-section">
+      <div class="container">
+        <div class="cta-banner">
+          <div>
+            <p class="eyebrow">READY FOR CLARITY</p>
+            <h2>Give every owner a clear view of the building.</h2>
+            <p class="section-desc">
+              Log in to the live web app, launch the Android app, or schedule a 10-floor walkthrough.
+            </p>
+          </div>
+          <div class="cta-actions">
+            <a href="/app/" class="btn-primary magnetic">Log In to Web App</a>
+            <a href="intent://login#Intent;scheme=tewekay;package=com.mattathiasa.estates;S.browser_fallback_url=/app/;end" class="btn-secondary magnetic" data-android-launch>
+              Open on Android
+            </a>
+            <button type="button" class="btn-ghost" data-open-walkthrough>Schedule Demo</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand-row">
+        <img src="logo.svg" alt="" width="34" height="34" class="logo-svg">
+        <div>
+          <strong class="footer-brand">Tewekay Profile</strong>
+          <span lang="am" class="footer-am">ተወካይ ፕሮፋይል</span>
+          <p class="footer-copy">A clear building ledger for owners, finance teams, and stakeholders.</p>
+        </div>
+      </div>
+      <p class="footer-meta">Addis Ababa · Built for Mixed-Use Real Estate</p>
+    </div>
+  </footer>
+
+  <!-- Native Accessible Dialog for Walkthrough Requests -->
+  <dialog id="walkthrough-dialog" class="grimoire-dialog" closedby="any" aria-labelledby="dialog-title">
+    <div class="dialog-header">
+      <div>
+        <p class="eyebrow">TEWEKAY PROFILE</p>
+        <h2 id="dialog-title">Request a Building Walkthrough</h2>
+      </div>
+      <form method="dialog">
+        <button type="submit" class="dialog-close" value="close" aria-label="Close dialog">✕</button>
+      </form>
+    </div>
+
+    <form id="walkthrough-form" class="dialog-form">
+      <div class="field">
+        <label for="building-name">Building or Group Name</label>
+        <input id="building-name" name="buildingName" type="text" required autocomplete="organization" placeholder="e.g. Bole 10-Floor Mixed Use">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="floors-count">Number of Floors</label>
+          <input id="floors-count" name="floors" type="number" min="1" max="100" value="10" required>
+        </div>
+        <div class="field">
+          <label for="plan-select">Interested Plan</label>
+          <select id="plan-select" name="plan">
+            <option value="Founding Building">Founding Building (Pilot)</option>
+            <option value="10-Floor Mixed-Use SaaS" selected>10-Floor Mixed-Use SaaS</option>
+            <option value="Custom Deployment">Custom Deployment</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="contact-info">Phone or Email</label>
+        <input id="contact-info" name="contact" type="text" required autocomplete="tel" placeholder="+251 9... or owner@building.com">
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn-ghost" id="dialog-cancel">Cancel</button>
+        <button type="submit" class="btn-primary">Prepare Inquiry</button>
+      </div>
+      <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
+    </form>
+  </dialog>
+
+  <!-- GSAP + ScrollTrigger (synchronous before module) -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script type="module" src="app.js?v=6"></script>
+</body>
+</html>

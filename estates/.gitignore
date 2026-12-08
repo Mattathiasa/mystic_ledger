@@ -6,6 +6,7 @@
 .pub-cache/
 .pub/
 build/
+landing_page/app/
 *.iml
 .idea/
 # Firebase config generated per developer machine
