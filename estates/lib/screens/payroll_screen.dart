@@ -9,6 +9,7 @@ import '../models/pay_run.dart';
 import '../models/staff.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
+import '../widgets/ethiopian_date_field.dart';
 import '../widgets/grimoire_widgets.dart';
 
 /// The month's wages: what each person earns, what the ledger deducts for
@@ -702,13 +703,13 @@ Future<void> showStaffForm(BuildContext context, EstatesState state, {Staff? exi
                 decoration: InputDecoration(labelText: tr('PHONE')),
               ),
               const SizedBox(height: 14),
-              _DayField(
+              EthiopianDateField(
                 label: 'STARTED',
                 day: startedOn,
                 onPick: (d) => setLocal(() => startedOn = d),
               ),
               const SizedBox(height: 10),
-              _DayField(
+              EthiopianDateField(
                 label: 'RESIGNED ON',
                 day: endedOn,
                 hint: 'Still employed',
@@ -765,47 +766,4 @@ Future<void> showStaffForm(BuildContext context, EstatesState state, {Staff? exi
   } catch (e) {
     if (context.mounted) showResult(context, e is ArgumentError ? '${e.message}' : '$e');
   }
-}
-
-class _DayField extends StatelessWidget {
-  const _DayField({
-    required this.label,
-    required this.day,
-    required this.onPick,
-    this.hint,
-    this.onClear,
-  });
-
-  final String label;
-  final DateTime? day;
-  final String? hint;
-  final ValueChanged<DateTime> onPick;
-  final VoidCallback? onClear;
-
-  @override
-  Widget build(BuildContext context) => Row(children: [
-        SizedBox(width: 92, child: Text(tr(label), style: Grimoire.label(size: 9))),
-        Expanded(
-          child: OutlinedButton(
-            onPressed: () async {
-              final picked = await showDatePicker(
-                context: context,
-                initialDate: day ?? DateTime.now(),
-                firstDate: DateTime(2015),
-                lastDate: DateTime(DateTime.now().year + 5),
-              );
-              if (picked != null) onPick(dateOnly(picked));
-            },
-            child: T(day == null
-                ? tr(hint ?? 'Pick a date')
-                : '${shortDate(day!)}, ${day!.year}'),
-          ),
-        ),
-        if (onClear != null)
-          IconButton(
-            tooltip: tr('Remove'),
-            icon: const Icon(Icons.close, size: 18),
-            onPressed: onClear,
-          ),
-      ]);
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/l10n.dart';
+import '../widgets/ethiopian_date_field.dart';
 import '../domain/ethiopian_calendar.dart';
 import '../models/deadline.dart';
 import '../models/money.dart';
@@ -32,12 +33,7 @@ Future<void> showDeadlineForm(BuildContext context, {Deadline? existing}) async 
             const SizedBox(height: 8),
             TextButton.icon(
               onPressed: () async {
-                final d = await showDatePicker(
-                  context: c,
-                  initialDate: due,
-                  firstDate: DateTime(2020),
-                  lastDate: DateTime(s.today.year + 3),
-                );
+                final d = await pickDate(c, initial: due);
                 if (d != null) setLocal(() => due = d);
               },
               icon: const Icon(Icons.event_outlined),

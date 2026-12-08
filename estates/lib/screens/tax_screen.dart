@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/l10n.dart';
-import '../domain/ethiopian_calendar.dart';
+import '../domain/dates.dart';
 import '../domain/reports.dart';
 import '../domain/shares.dart';
 import '../domain/tax_center.dart';
@@ -51,8 +51,9 @@ class _TaxScreenState extends State<TaxScreen> {
       padding: const EdgeInsets.fromLTRB(24, 28, 24, 40),
       children: [
         PageHeader(
-          eyebrow: 'Fiscal year from ${EthiopianDate.fromGregorian(fy)} '
-              '(${shortDate(fy)} ${fy.year}) · ETB',
+          // The whole span, in both calendars: a fiscal year is Hamle 1 to
+          // Sene 30, and a start date with no end is half the sentence.
+          eyebrow: '${tr('Fiscal year')} ${fiscalYearName(fy)} · ${fiscalYearSpan(fy)} · ETB',
           title: 'The Tax Chamber',
           actions: [
             OutlinedButton(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/l10n.dart';
+import '../widgets/ethiopian_date_field.dart';
 import '../domain/ledger_math.dart';
 import '../domain/sms_payment.dart';
 import 'reminders.dart';
@@ -396,12 +397,7 @@ class RecordPaymentSheetState extends State<RecordPaymentSheet> {
               onPressed: () async {
                 final closed = s.closedThrough;
                 final first = closed == null ? DateTime(2020) : DateTime(closed.year, closed.month, closed.day + 1);
-                final d = await showDatePicker(
-                  context: context,
-                  initialDate: receivedOn.isBefore(first) ? first : receivedOn,
-                  firstDate: first,
-                  lastDate: DateTime.now(),
-                );
+                final d = await pickDate(context, initial: receivedOn.isBefore(first) ? first : receivedOn);
                 if (d != null) setState(() => receivedOn = d);
               },
               icon: const Icon(Icons.event_outlined),

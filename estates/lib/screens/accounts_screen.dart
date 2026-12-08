@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../domain/accounts.dart';
 import '../domain/reports.dart';
 import '../l10n/l10n.dart';
+import '../widgets/ethiopian_date_field.dart';
 import '../models/account.dart';
 import '../models/money.dart';
 import '../models/transfer.dart';
@@ -449,12 +450,7 @@ class _BankCheckState extends State<_BankCheck> {
         const SizedBox(height: 10),
         TextButton.icon(
           onPressed: () async {
-            final d = await showDatePicker(
-              context: context,
-              initialDate: _on,
-              firstDate: DateTime(s.today.year - 2),
-              lastDate: s.today,
-            );
+            final d = await pickDate(context, initial: _on);
             if (d != null && mounted) setState(() => _on = d);
           },
           icon: const Icon(Icons.event_outlined, size: 18),

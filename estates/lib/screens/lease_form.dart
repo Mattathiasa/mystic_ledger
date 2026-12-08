@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../domain/invoice_generator.dart';
 import '../domain/shares.dart';
 import '../l10n/l10n.dart';
+import '../widgets/ethiopian_date_field.dart';
 import '../models/lease.dart';
 import '../models/money.dart';
 import '../models/unit.dart';
@@ -180,12 +181,7 @@ class _LeaseFormState extends State<_LeaseForm> {
           const SizedBox(height: 6),
           TextButton.icon(
             onPressed: () async {
-              final d = await showDatePicker(
-                context: context,
-                initialDate: _start,
-                firstDate: DateTime(2000),
-                lastDate: DateTime.now().add(const Duration(days: 366)),
-              );
+              final d = await pickDate(context, initial: _start);
               if (d != null) setState(() => _start = d);
             },
             icon: const Icon(Icons.event_outlined),
@@ -197,13 +193,7 @@ class _LeaseFormState extends State<_LeaseForm> {
             Expanded(
               child: TextButton.icon(
                 onPressed: () async {
-                  final d = await showDatePicker(
-                    context: context,
-                    initialDate: _end ?? _start.add(const Duration(days: 365)),
-                    firstDate: _start,
-                    lastDate: DateTime(_start.year + 30),
-                    helpText: tr('LEASE ENDS'),
-                  );
+                  final d = await pickDate(context, initial: _end ?? _start.add(const Duration(days: 365)));
                   if (d != null) setState(() => _end = d);
                 },
                 icon: const Icon(Icons.event_busy_outlined),

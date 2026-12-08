@@ -20,6 +20,7 @@ import '../models/staff.dart';
 import '../models/unit.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
+import '../widgets/ethiopian_date_field.dart';
 import '../widgets/grimoire_widgets.dart';
 import 'deadlines.dart';
 import 'import_screen.dart';
@@ -473,13 +474,7 @@ class _BuildingSectionState extends State<_BuildingSection> {
 
   Future<void> _pickGoLive() async {
     final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _goLive ?? now,
-      firstDate: DateTime(now.year - 5),
-      lastDate: DateTime(now.year + 1, 12, 31),
-      helpText: tr('START COUNTING FROM'),
-    );
+    final picked = await pickDate(context, initial: _goLive ?? now);
     if (picked != null && mounted) setState(() => _goLive = picked);
   }
 
