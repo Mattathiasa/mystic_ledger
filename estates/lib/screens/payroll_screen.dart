@@ -709,12 +709,16 @@ Future<void> showStaffForm(BuildContext context, EstatesState state, {Staff? exi
               ),
               const SizedBox(height: 10),
               _DayField(
-                label: 'LAST DAY',
+                label: 'RESIGNED ON',
                 day: endedOn,
                 hint: 'Still employed',
                 onPick: (d) => setLocal(() => endedOn = d),
                 onClear: endedOn == null ? null : () => setLocal(() => endedOn = null),
               ),
+              const SizedBox(height: 10),
+              const T('Their last day. A pay run still includes the month they '
+                  'leave in, and every month before it.',
+                  style: TextStyle(fontSize: 12, color: Grimoire.inkSoft)),
               const SizedBox(height: 10),
               const T('A pay run includes everybody employed during its month, at '
                   'their full salary — the ledger does not work out part-month pay. '

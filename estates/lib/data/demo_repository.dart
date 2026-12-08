@@ -363,6 +363,15 @@ class DemoEstatesRepository implements EstatesRepository {
       coOwners: const [],
       vatRegistered: true,
       approvalThreshold: Money.birr(30000),
+      // A fifth each. The Overview counts the holders for its heading, so
+      // this is what makes it read "The Five Shares" rather than guessing.
+      shares: const [
+        Share(uid: 'tizita', bps: 2000),
+        Share(uid: 'mekides', bps: 2000),
+        Share(uid: 'samuel', bps: 2000),
+        Share(uid: 'sintayehu', bps: 2000),
+        Share(uid: 'almaz', bps: 2000),
+      ],
       createdBy: 'tizita',
     );
     _building.put([building]);
@@ -391,17 +400,21 @@ class DemoEstatesRepository implements EstatesRepository {
     // and the seal — one owner alone can do neither. Tizita is first because
     // the demo acts as whoever is first unless told otherwise.
     //
-    // Almaz is in the building's name but not among its owners: she holds the
-    // ninth floor as her home, and reads the ledger as a stakeholder. She
-    // therefore holds no share — `sharesProblem` requires a shareholder to be
-    // an owner, and the shares are left unset here in any case.
+    // All five the building is named after own it, Almaz included; she also
+    // lives in the ninth-floor tent house, which makes her a tenant of her
+    // own building and is exactly how these buildings work.
+    //
+    // Two finance members, because the books are kept in-house by Netsanet
+    // and the accounting is outsourced. The second one is a placeholder: a
+    // real firm is invited through Members & Audit like anybody else.
     _members.put(const [
       Member(uid: 'tizita', name: 'Tizita', email: 'tizita@example.com', role: MemberRole.owner, note: 'Opened the ledger'),
       Member(uid: 'mekides', name: 'Mekides', email: 'mekides@example.com', role: MemberRole.owner),
       Member(uid: 'samuel', name: 'Samuel', email: 'samuel@example.com', role: MemberRole.owner),
       Member(uid: 'sintayehu', name: 'Sintayehu', email: 'sintayehu@example.com', role: MemberRole.owner),
+      Member(uid: 'almaz', name: 'Almaz', email: 'almaz@example.com', role: MemberRole.owner, note: 'Resident · 9-PH'),
       Member(uid: 'netsanet', name: 'Netsanet', email: 'netsanet@example.com', role: MemberRole.finance, note: 'Front office'),
-      Member(uid: 'almaz', name: 'Almaz', email: 'almaz@example.com', role: MemberRole.stakeholder, note: 'Resident · 9-PH'),
+      Member(uid: 'accountant', name: '[Outsourced accountant]', email: 'accountant@example.com', role: MemberRole.finance, note: 'External · books and filings'),
     ]);
 
     // The building the design was drawn for, expanded from the SAME preset the

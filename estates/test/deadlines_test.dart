@@ -26,7 +26,11 @@ void main() {
     await _settle();
     expect(s.openDeadlines.map((d) => d.title), ['Rental tax']);
 
-    s.actAs('almaz'); // stakeholder
+    // Everybody in the sample building owns it or keeps its books, so a
+    // read-only member has to be made before one can be tested.
+    await s.changeRole(s.members.firstWhere((m) => m.uid == 'accountant'), MemberRole.stakeholder);
+    await _settle();
+    s.actAs('accountant'); // stakeholder
     expect(() => s.saveDeadline(title: 'x', dueDate: today), throwsStateError);
     s.actAs('netsanet'); // finance can add, only owners delete
     expect(() => s.deleteDeadline(s.deadlines.first), throwsStateError);

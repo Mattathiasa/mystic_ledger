@@ -77,7 +77,7 @@ void main() {
       await s.changeRole(netsanet, MemberRole.owner);
       await _settle();
       s.actAs('netsanet');
-      for (final uid in ['tizita', 'mekides', 'samuel', 'sintayehu']) {
+      for (final uid in ['tizita', 'mekides', 'samuel', 'sintayehu', 'almaz']) {
         await s.removeMember(s.members.firstWhere((m) => m.uid == uid));
         await _settle();
       }
@@ -86,10 +86,10 @@ void main() {
 
       // Refused on two counts: it is the last seal, and it is their own.
       expect(() => s.removeMember(s.me!), throwsStateError);
-      // A stakeholder still goes.
-      await s.removeMember(s.members.firstWhere((m) => m.uid == 'almaz'));
+      // Anybody who is not the last owner still goes.
+      await s.removeMember(s.members.firstWhere((m) => m.uid == 'accountant'));
       await _settle();
-      expect(s.members.any((m) => m.uid == 'almaz'), isFalse);
+      expect(s.members.any((m) => m.uid == 'accountant'), isFalse);
     });
   });
 }

@@ -664,6 +664,9 @@ const Map<String, String> amharic = {
   'Basic salary, before tax and pension': 'መሠረታዊ ደመወዝ፣ ከግብርና ጡረታ በፊት',
   'STARTED': 'የተጀመረበት',
   'LAST DAY': 'የመጨረሻ ቀን',
+  'RESIGNED ON': 'የለቀቁበት ቀን',
+  'Their last day. A pay run still includes the month they leave in, and every month before it.':
+      'የመጨረሻ ቀናቸው። የደመወዝ ሂሳቡ የለቀቁበትን ወርና ከዚያ በፊት ያሉትን ሁሉ ያካትታል።',
   'Still employed': 'አሁንም በሥራ ላይ',
   'Pick a date': 'ቀን ይምረጡ',
   'LEFT': 'ለቋል',

@@ -72,7 +72,11 @@ void main() {
 
   test('a stakeholder cannot write', () async {
     final s = await load();
-    s.actAs('almaz');
+    // Everybody in the sample building owns it or keeps its books, so a
+    // read-only member has to be made before one can be tested.
+    await s.changeRole(s.members.firstWhere((m) => m.uid == 'netsanet'), MemberRole.stakeholder);
+    await _settle();
+    s.actAs('netsanet');
     expect(s.role, MemberRole.stakeholder);
     expect(
       () => s.addExpense(
@@ -316,10 +320,18 @@ void main() {
     expect(parts.fold<int>(0, (t, p) => t + p.amount), net);
   });
 
-  test('no shares means no split, so the card shows nothing', () async {
+  test('the sample building splits five ways, and the parts reconcile', () async {
     final s = await load();
-    expect(s.building!.shares, isEmpty);
-    expect(s.sharesOf(Money.birr(500000)), isEmpty);
+    expect(s.building!.shares, hasLength(5));
+    expect(s.building!.shares.every((x) => x.bps == 2000), isTrue);
+
+    final split = s.sharesOf(Money.birr(500000));
+    expect(split, hasLength(5));
+    expect(
+      split.fold<int>(0, (t, x) => t + x.amount),
+      Money.birr(500000),
+      reason: 'the last holder takes the remainder so nothing is lost',
+    );
   });
 
   test('finance cannot set the shares', () async {
@@ -514,24 +526,25 @@ void main() {
       expect(s.activeLeaseFor('10-T'), isNull);
     });
 
-    test('the people are the TAMSS owners, with Almaz reading only', () async {
+    test('all five own it, with the books kept by two', () async {
       final s = await load();
       String? roleOf(String uid) =>
           s.members.where((m) => m.uid == uid).firstOrNull?.role.name;
       expect(s.members.map((m) => m.name), [
-        'Tizita', 'Mekides', 'Samuel', 'Sintayehu', 'Netsanet', 'Almaz',
+        'Tizita', 'Mekides', 'Samuel', 'Sintayehu', 'Almaz',
+        'Netsanet', '[Outsourced accountant]',
       ]);
-      for (final uid in ['tizita', 'mekides', 'samuel', 'sintayehu']) {
+      for (final uid in ['tizita', 'mekides', 'samuel', 'sintayehu', 'almaz']) {
         expect(roleOf(uid), 'owner', reason: uid);
       }
       expect(roleOf('netsanet'), 'finance');
-      expect(roleOf('almaz'), 'stakeholder');
-      // Four owners, which is what lets the demo show two-owner approval and
+      expect(roleOf('accountant'), 'finance', reason: 'the accounting is outsourced');
+      // Five owners, which is what lets the demo show two-owner approval and
       // the seal; and the demo acts as an owner unless told otherwise.
-      expect(s.members.where((m) => m.role == MemberRole.owner), hasLength(4));
+      expect(s.members.where((m) => m.role == MemberRole.owner), hasLength(5));
       expect(s.role, MemberRole.owner);
-      // Nothing claims a share until somebody sets them in Admin.
-      expect(s.building!.shares, isEmpty);
+      // Each owner holds a fifth, so the Overview can say "The Five Shares".
+      expect(s.building!.shares, hasLength(5));
       expect(s.building!.name, 'TAMSS');
     });
 

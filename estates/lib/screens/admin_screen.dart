@@ -1046,7 +1046,12 @@ class _StaffAdminRow extends StatelessWidget {
         ),
         if (gone) ...[
           const SizedBox(width: 8),
-          Stamp(tr('LEFT'), background: Grimoire.slipHighest, foreground: Grimoire.inkSoft),
+          // When, not just that: a departure is a date the payroll depends on.
+          Stamp(
+            '${tr('LEFT')} ${shortDate(person.endedOn!)}',
+            background: Grimoire.slipHighest,
+            foreground: Grimoire.inkSoft,
+          ),
         ],
       ]),
     );
