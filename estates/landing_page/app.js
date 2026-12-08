@@ -606,26 +606,36 @@ function initAnimations(sceneCtrl) {
   const popupTitle = document.getElementById('popup-title');
   const popupSub = document.getElementById('popup-sub');
   if (popup && popupTitle && popupSub) {
-    const milestones = [
-      { sel: '#clarity', title: 'Audit-Locked Ledger', sub: 'Dual-owner approvals replace Peachtree guesswork' },
-      { sel: '#architecture', title: '10-Floor Tax Split', sub: 'Offices (1–4) 15% VAT · Apartments (5–10) Exempt' },
-      { sel: '#roles', title: '3 Roles Synchronized', sub: 'Owners · Finance Staff · Silent Stakeholders' },
-      { sel: '#pricing', title: 'Dynamic Building Quote', sub: 'Adjust floors, space & use to see live ETB pricing' },
-    ];
+    const milestones = {
+      en: [
+        { sel: '#clarity', title: 'Audit-Locked Ledger', sub: 'Dual-owner approvals replace Peachtree guesswork' },
+        { sel: '#architecture', title: '10-Floor Tax Split', sub: 'Offices (1–4) 15% VAT · Apartments (5–10) Exempt' },
+        { sel: '#roles', title: '3 Roles Synchronized', sub: 'Owners · Finance Staff · Silent Stakeholders' },
+        { sel: '#pricing', title: 'Dynamic Building Quote', sub: 'Adjust floors, space & use to see live ETB pricing' },
+      ],
+      am: [
+        { sel: '#clarity', title: 'በኦዲት የተጠበቀ መዝገብ', sub: 'የሁለት ባለቤቶች ማጽደቂያ ፒችትሪን ይተካል' },
+        { sel: '#architecture', title: 'የ10 ፎቅ የታክስ ክፍፍል', sub: 'ቢሮዎች (1–4) 15% ቫት · መኖሪያ (5–10) ከቫት ነፃ' },
+        { sel: '#roles', title: '3 ሚናዎች ተቀናጅተዋል', sub: 'ባለቤቶች · ፋይናንስ · ባለድርሻዎች' },
+        { sel: '#pricing', title: 'ተለዋዋጭ የሕንፃ ዋጋ', sub: 'ፎቅና አገልግሎት በመምረጥ ዋጋውን በቀጥታ ይዩ' },
+      ],
+    };
 
-    milestones.forEach((m) => {
+    milestones.en.forEach((m, idx) => {
       window.ScrollTrigger.create({
         trigger: m.sel,
         start: 'top 65%',
         end: 'bottom 35%',
         onEnter: () => {
-          popupTitle.textContent = m.title;
-          popupSub.textContent = m.sub;
+          const item = (milestones[document.documentElement.lang] || milestones.en)[idx];
+          popupTitle.textContent = item.title;
+          popupSub.textContent = item.sub;
           popup.classList.add('is-visible');
         },
         onEnterBack: () => {
-          popupTitle.textContent = m.title;
-          popupSub.textContent = m.sub;
+          const item = (milestones[document.documentElement.lang] || milestones.en)[idx];
+          popupTitle.textContent = item.title;
+          popupSub.textContent = item.sub;
           popup.classList.add('is-visible');
         },
         onLeaveBack: () => {
@@ -706,22 +716,42 @@ function initInteractions(sceneCtrl) {
     });
   }
 
-  // Zone filter tabs
+  // Zone filter tabs (bilingual)
+  let activeZone = 'all';
   const zoneCopy = {
-    all: {
-      zone: 'Full 10-Floor Tower',
-      tax: 'Commercial 15% VAT · Residential Exempt',
-      figures: '42 Units · 95.2% Occupied',
+    en: {
+      all: {
+        zone: 'Full 10-Floor Tower',
+        tax: 'Commercial 15% VAT · Residential Exempt',
+        figures: '42 Units · 95.2% Occupied',
+      },
+      commercial: {
+        zone: 'Floors 1–4 · Commercial Offices',
+        tax: '15% VAT (Proc. 1341/2024) + Rental Tax',
+        figures: '16 Office Suites · 100% Occupied',
+      },
+      residential: {
+        zone: 'Floors 5–10 · Apartments',
+        tax: 'Residential Rent (VAT-Exempt) · Owner Shares',
+        figures: '26 Apartments · 92.3% Occupied',
+      },
     },
-    commercial: {
-      zone: 'Floors 1–4 · Commercial Offices',
-      tax: '15% VAT (Proc. 1341/2024) + Rental Tax',
-      figures: '16 Office Suites · 100% Occupied',
-    },
-    residential: {
-      zone: 'Floors 5–10 · Apartments',
-      tax: 'Residential Rent (VAT-Exempt) · Owner Shares',
-      figures: '26 Apartments · 92.3% Occupied',
+    am: {
+      all: {
+        zone: 'ሙሉ 10 ፎቅ ሕንፃ',
+        tax: 'ንግድ 15% ቫት · መኖሪያ ከቫት ነፃ',
+        figures: '42 ክፍሎች · 95.2% የተከራየ',
+      },
+      commercial: {
+        zone: 'ፎቅ 1–4 · የንግድ ቢሮዎች',
+        tax: '15% ቫት (አዋጅ 1341/2024) + የኪራይ ግብር',
+        figures: '16 ቢሮዎች · 100% የተከራየ',
+      },
+      residential: {
+        zone: 'ፎቅ 5–10 · መኖሪያ ቤቶች',
+        tax: 'የመኖሪያ ኪራይ (ከቫት ነፃ) · የባለቤት ድርሻ',
+        figures: '26 መኖሪያዎች · 92.3% የተከራየ',
+      },
     },
   };
 
@@ -729,21 +759,25 @@ function initInteractions(sceneCtrl) {
   const taxEl = document.getElementById('hud-tax');
   const figuresEl = document.getElementById('hud-figures');
 
+  const renderZone = () => {
+    const lang = document.documentElement.lang === 'am' ? 'am' : 'en';
+    const info = (zoneCopy[lang] && zoneCopy[lang][activeZone]) || zoneCopy.en.all;
+    if (zoneEl) zoneEl.textContent = info.zone;
+    if (taxEl) taxEl.textContent = info.tax;
+    if (figuresEl) figuresEl.textContent = info.figures;
+  };
+
   document.querySelectorAll('[data-floor-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const filter = btn.getAttribute('data-floor-filter');
+      activeZone = btn.getAttribute('data-floor-filter') || 'all';
       document.querySelectorAll('[data-floor-filter]').forEach((b) => b.classList.remove('is-active'));
       btn.classList.add('is-active');
-
-      const info = zoneCopy[filter] || zoneCopy.all;
-      if (zoneEl) zoneEl.textContent = info.zone;
-      if (taxEl) taxEl.textContent = info.tax;
-      if (figuresEl) figuresEl.textContent = info.figures;
-      if (sceneCtrl) sceneCtrl.applyFilter(filter);
+      renderZone();
+      if (sceneCtrl) sceneCtrl.applyFilter(activeZone);
     });
   });
 
-  // Dynamic Building Pricing Estimator
+  // Dynamic Building Pricing Estimator (bilingual)
   const floorsSlider = document.getElementById('est-floors');
   const floorsVal = document.getElementById('est-floors-val');
   const estSummary = document.getElementById('est-summary');
@@ -755,6 +789,7 @@ function initInteractions(sceneCtrl) {
   const estSms = document.getElementById('est-sms');
   const estQuoteBtn = document.getElementById('est-quote-btn');
 
+  let recalcEstimator = () => {};
   if (floorsSlider && estSaas && estCustom && estPilot) {
     let space = 'standard';
     let useType = 'mixed';
@@ -763,14 +798,22 @@ function initInteractions(sceneCtrl) {
     const spaceMult = { compact: 0.8, standard: 1.0, large: 1.35 };
     const useMult = { apartment: 0.85, office: 1.05, mixed: 1.2 };
     const useLabels = {
-      apartment: 'Apartments Only',
-      office: 'Offices Only',
-      mixed: 'Mixed-Use (Office + Apt)',
+      en: {
+        apartment: 'Apartments Only',
+        office: 'Offices Only',
+        mixed: 'Mixed-Use (Office + Apt)',
+      },
+      am: {
+        apartment: 'መኖሪያ ቤቶች ብቻ',
+        office: 'ቢሮዎች ብቻ',
+        mixed: 'ድብልቅ (ቢሮ እና መኖሪያ)',
+      },
     };
 
     const fmt = (n) => Math.round(n / 500) * 500;
 
-    const recalc = () => {
+    recalcEstimator = () => {
+      const lang = document.documentElement.lang === 'am' ? 'am' : 'en';
       const floors = parseInt(floorsSlider.value, 10);
       const units = Math.round(floors * spaceUnits[space]);
       const addons =
@@ -784,22 +827,31 @@ function initInteractions(sceneCtrl) {
       const pilotSetup = Math.max(25000, fmt(25000 + floors * 2500) / 1000 * 1000);
       const pilotMo = Math.max(2500, fmt(saas * 0.28));
 
-      if (floorsVal) floorsVal.textContent = `${floors} Floors`;
-      if (estSummary) estSummary.textContent = `${floors}-Floor ${useLabels[useType]} · ~${units} Units`;
-      estSaas.innerHTML = `${saas.toLocaleString()} ETB<small>/mo</small>`;
-      estCustom.textContent = `${custom.toLocaleString()} ETB`;
-      estPilot.innerHTML = `${pilotSetup.toLocaleString()} ETB <small>setup + ${pilotMo.toLocaleString()}/mo</small>`;
+      const cur = lang === 'am' ? 'ብር' : 'ETB';
+      const mo = lang === 'am' ? '/ወር' : '/mo';
+      const setupWord = lang === 'am' ? 'መጫኛ' : 'setup';
+
+      if (floorsVal) floorsVal.textContent = lang === 'am' ? `${floors} ፎቅ` : `${floors} Floors`;
+      if (estSummary) {
+        estSummary.textContent =
+          lang === 'am'
+            ? `${floors} ፎቅ ${useLabels.am[useType]} · ~${units} ክፍሎች`
+            : `${floors}-Floor ${useLabels.en[useType]} · ~${units} Units`;
+      }
+      estSaas.innerHTML = `${saas.toLocaleString()} ${cur}<small>${mo}</small>`;
+      estCustom.textContent = `${custom.toLocaleString()} ${cur}`;
+      estPilot.innerHTML = `${pilotSetup.toLocaleString()} ${cur} <small>${setupWord} + ${pilotMo.toLocaleString()}${mo}</small>`;
     };
 
-    floorsSlider.addEventListener('input', recalc);
-    [estMulti, estPayroll, estSms].forEach((el) => el?.addEventListener('change', recalc));
+    floorsSlider.addEventListener('input', recalcEstimator);
+    [estMulti, estPayroll, estSms].forEach((el) => el?.addEventListener('change', recalcEstimator));
 
     document.querySelectorAll('[data-space]').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('[data-space]').forEach((b) => b.classList.remove('is-active'));
         btn.classList.add('is-active');
         space = btn.getAttribute('data-space') || 'standard';
-        recalc();
+        recalcEstimator();
       });
     });
 
@@ -808,7 +860,7 @@ function initInteractions(sceneCtrl) {
         document.querySelectorAll('[data-use]').forEach((b) => b.classList.remove('is-active'));
         btn.classList.add('is-active');
         useType = btn.getAttribute('data-use') || 'mixed';
-        recalc();
+        recalcEstimator();
         if (sceneCtrl) {
           const map = { apartment: 'residential', office: 'commercial', mixed: 'all' };
           sceneCtrl.applyFilter(map[useType] || 'all');
@@ -822,93 +874,150 @@ function initInteractions(sceneCtrl) {
       const buildingInput = document.getElementById('building-name');
       if (floorsInput) floorsInput.value = floorsSlider.value;
       if (buildingInput && !buildingInput.value) {
-        buildingInput.placeholder = `${floorsSlider.value}-Floor ${useLabels[useType]}`;
+        buildingInput.placeholder = `${floorsSlider.value}-Floor ${useLabels.en[useType]}`;
       }
       dialog?.showModal();
     });
 
-    recalc();
+    recalcEstimator();
   }
 
-  // Interactive App Screen Preview tabs
+  // Interactive App Screen Preview tabs (bilingual)
+  let activePreview = 'overview';
   const previewData = {
-    overview: {
-      kpis: [
-        ['Cash on Hand', '1,482,500 ETB'],
-        ['Collected This Month', '645,000 ETB'],
-        ['Overdue Rent', '32,500 ETB'],
-      ],
-      rows: [
-        ['Ground Floor · Bank Branch (15% VAT)', 'Paid · 145,000 ETB', 'is-good'],
-        ['Floor 03 · Engineering Office (15% VAT)', 'Paid · 88,000 ETB', 'is-good'],
-        ['Floor 08 · Apt 8B (Exempt)', 'Due · 32,500 ETB', 'is-warn'],
-      ],
+    en: {
+      overview: {
+        kpis: [
+          ['Cash on Hand', '1,482,500 ETB'],
+          ['Collected This Month', '645,000 ETB'],
+          ['Overdue Rent', '32,500 ETB'],
+        ],
+        rows: [
+          ['Ground Floor · Bank Branch (15% VAT)', 'Paid · 145,000 ETB', 'is-good'],
+          ['Floor 03 · Engineering Office (15% VAT)', 'Paid · 88,000 ETB', 'is-good'],
+          ['Floor 08 · Apt 8B (Exempt)', 'Due · 32,500 ETB', 'is-warn'],
+        ],
+      },
+      units: {
+        kpis: [
+          ['Total Mixed-Use Units', '42 Units'],
+          ['Commercial Offices (1–4F)', '16 / 16 Occupied'],
+          ['Apartments (5–10F)', '24 / 26 Occupied'],
+        ],
+        rows: [
+          ['Floor 01–04 · Commercial Suites', '15% VAT Active', 'is-good'],
+          ['Floor 05–09 · Family Apartments', 'VAT-Exempt Leases', 'is-good'],
+          ['Floor 07 · Unit 7C Lease Renewal', 'Expiring in 18 Days', 'is-warn'],
+        ],
+      },
+      tax: {
+        kpis: [
+          ['Output VAT (Commercial)', '64,500 ETB'],
+          ['Input VAT (Receipts)', '11,200 ETB'],
+          ['Rental Tax (Proc. 1395/2025)', 'Est. Per Co-Owner'],
+        ],
+        rows: [
+          ['VAT Return · Commercial Floors 1–4', 'Net Payable: 53,300 ETB', 'is-warn'],
+          ['Staff Payroll + Pension (7% / 11%)', 'Monthly Pay Run Sealed', 'is-good'],
+          ['Fiscal Year · Hamle 1', 'Accountant Export Ready', 'is-good'],
+        ],
+      },
+      approvals: {
+        kpis: [
+          ['Approval Threshold', '25,000 ETB'],
+          ['Waiting 2nd Signature', '1 Expense'],
+          ['Opening Position', 'Sealed by 2 Owners'],
+        ],
+        rows: [
+          ['Generator Overhaul · 68,000 ETB', '1/2 Owners Signed · Pending', 'is-warn'],
+          ['Elevator Maintenance · 14,500 ETB', 'Approved & Logged', 'is-good'],
+          ['Audit Trail Enforcement', 'Append-Only · Immutable', 'is-good'],
+        ],
+      },
     },
-    units: {
-      kpis: [
-        ['Total Mixed-Use Units', '42 Units'],
-        ['Commercial Offices (1–4F)', '16 / 16 Occupied'],
-        ['Apartments (5–10F)', '24 / 26 Occupied'],
-      ],
-      rows: [
-        ['Floor 01–04 · Commercial Suites', '15% VAT Active', 'is-good'],
-        ['Floor 05–09 · Family Apartments', 'VAT-Exempt Leases', 'is-good'],
-        ['Floor 07 · Unit 7C Lease Renewal', 'Expiring in 18 Days', 'is-warn'],
-      ],
+    am: {
+      overview: {
+        kpis: [
+          ['ያለ ጥሬ ገንዘብ', '1,482,500 ብር'],
+          ['በዚህ ወር የተሰበሰበ', '645,000 ብር'],
+          ['ያልተከፈለ ኪራይ', '32,500 ብር'],
+        ],
+        rows: [
+          ['የመሬት ፎቅ · የባንክ ቅርንጫፍ (15% ቫት)', 'ተከፍሏል · 145,000 ብር', 'is-good'],
+          ['3ኛ ፎቅ · የምህንድስና ቢሮ (15% ቫት)', 'ተከፍሏል · 88,000 ብር', 'is-good'],
+          ['8ኛ ፎቅ · መኖሪያ 8B (ከቫት ነፃ)', 'የሚከፈል · 32,500 ብር', 'is-warn'],
+        ],
+      },
+      units: {
+        kpis: [
+          ['ጠቅላላ ክፍሎች', '42 ክፍሎች'],
+          ['የንግድ ቢሮዎች (1–4F)', '16 / 16 የተከራየ'],
+          ['መኖሪያ ቤቶች (5–10F)', '24 / 26 የተከራየ'],
+        ],
+        rows: [
+          ['ፎቅ 01–04 · የንግድ ቢሮዎች', '15% ቫት ንቁ ነው', 'is-good'],
+          ['ፎቅ 05–09 · የመኖሪያ ቤቶች', 'ከቫት ነፃ ውሎች', 'is-good'],
+          ['ፎቅ 07 · ክፍል 7C ውል ማደሻ', 'በ18 ቀናት ያልቃል', 'is-warn'],
+        ],
+      },
+      tax: {
+        kpis: [
+          ['የውጤት ቫት (ንግድ)', '64,500 ብር'],
+          ['የግብዓት ቫት (ደረሰኞች)', '11,200 ብር'],
+          ['የኪራይ ገቢ ግብር (1395/2025)', 'በባለቤት ድርሻ ግምት'],
+        ],
+        rows: [
+          ['የቫት ሪፖርት · ንግድ ፎቅ 1–4', 'የሚከፈል: 53,300 ብር', 'is-warn'],
+          ['ደመወዝ እና ጡረታ (7% / 11%)', 'ወርሃዊ ክፍያ ታትሟል', 'is-good'],
+          ['በጀት ዓመት · ሐምሌ 1', 'ለሂሳብ ባለሙያ ዝግጁ', 'is-good'],
+        ],
+      },
+      approvals: {
+        kpis: [
+          ['የማጽደቂያ ገደብ', '25,000 ብር'],
+          ['2ኛ ፊርማ የሚጠብቅ', '1 ወጪ'],
+          ['የመነሻ ሂሳብ', 'በ2 ባለቤቶች ታትሟል'],
+        ],
+        rows: [
+          ['የጀነሬተር ጥገና · 68,000 ብር', '1/2 ባለቤቶች ፈርመዋል · በመጠባበቅ ላይ', 'is-warn'],
+          ['የሊፍት ጥገና · 14,500 ብር', 'ጸድቆ ተመዝግቧል', 'is-good'],
+          ['የኦዲት መዝገብ ደህንነት', 'አይሰረዝም · የማይለወጥ', 'is-good'],
+        ],
+      },
     },
-    tax: {
-      kpis: [
-        ['Output VAT (Commercial)', '64,500 ETB'],
-        ['Input VAT (Receipts)', '11,200 ETB'],
-        ['Rental Tax (Proc. 1395/2025)', 'Est. Per Co-Owner'],
-      ],
-      rows: [
-        ['VAT Return · Commercial Floors 1–4', 'Net Payable: 53,300 ETB', 'is-warn'],
-        ['Staff Payroll + Pension (7% / 11%)', 'Monthly Pay Run Sealed', 'is-good'],
-        ['Fiscal Year · Hamle 1', 'Accountant Export Ready', 'is-good'],
-      ],
-    },
-    approvals: {
-      kpis: [
-        ['Approval Threshold', '25,000 ETB'],
-        ['Waiting 2nd Signature', '1 Expense'],
-        ['Opening Position', 'Sealed by 2 Owners'],
-      ],
-      rows: [
-        ['Generator Overhaul · 68,000 ETB', '1/2 Owners Signed · Pending', 'is-warn'],
-        ['Elevator Maintenance · 14,500 ETB', 'Approved & Logged', 'is-good'],
-        ['Audit Trail Enforcement', 'Append-Only · Immutable', 'is-good'],
-      ],
-    },
+  };
+
+  const renderPreview = () => {
+    const lang = document.documentElement.lang === 'am' ? 'am' : 'en';
+    const data = (previewData[lang] && previewData[lang][activePreview]) || previewData.en.overview;
+
+    data.kpis.forEach(([label, val], idx) => {
+      const lEl = document.getElementById(`pv-k${idx + 1}-label`);
+      const vEl = document.getElementById(`pv-k${idx + 1}-val`);
+      if (lEl) lEl.textContent = label;
+      if (vEl) vEl.textContent = val;
+    });
+
+    const rowsEl = document.getElementById('pv-rows');
+    if (rowsEl) {
+      rowsEl.innerHTML = data.rows
+        .map(
+          ([title, status, cls]) =>
+            `<div class="pv-row"><span>${title}</span><strong class="${cls}">${status}</strong></div>`
+        )
+        .join('');
+    }
   };
 
   document.querySelectorAll('[data-preview]').forEach((tab) => {
     tab.addEventListener('click', () => {
-      const key = tab.getAttribute('data-preview') || 'overview';
-      const data = previewData[key] || previewData.overview;
-
+      activePreview = tab.getAttribute('data-preview') || 'overview';
       document.querySelectorAll('[data-preview]').forEach((t) => {
         const active = t === tab;
         t.classList.toggle('is-active', active);
         t.setAttribute('aria-selected', String(active));
       });
-
-      data.kpis.forEach(([label, val], idx) => {
-        const lEl = document.getElementById(`pv-k${idx + 1}-label`);
-        const vEl = document.getElementById(`pv-k${idx + 1}-val`);
-        if (lEl) lEl.textContent = label;
-        if (vEl) vEl.textContent = val;
-      });
-
-      const rowsEl = document.getElementById('pv-rows');
-      if (rowsEl) {
-        rowsEl.innerHTML = data.rows
-          .map(
-            ([title, status, cls]) =>
-              `<div class="pv-row"><span>${title}</span><strong class="${cls}">${status}</strong></div>`
-          )
-          .join('');
-      }
+      renderPreview();
     });
   });
 
@@ -930,6 +1039,9 @@ function initInteractions(sceneCtrl) {
         motionLabel.textContent =
           lang === 'am' ? (paused ? '3D አስነሳ' : '3D አቁም') : paused ? 'Play 3D' : 'Pause 3D';
       }
+      renderZone();
+      renderPreview();
+      recalcEstimator();
     };
 
     langBtn.addEventListener('click', () => {

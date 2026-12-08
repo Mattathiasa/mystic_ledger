@@ -97,8 +97,8 @@
   <div class="scroll-popup" id="scroll-popup" aria-live="polite">
     <span class="popup-dot" aria-hidden="true"></span>
     <div class="popup-text">
-      <strong id="popup-title">10-Floor Mixed-Use Tower</strong>
-      <span id="popup-sub">Scroll to inspect floors &amp; tax split</span>
+      <strong id="popup-title" data-i18n="popupInitTitle">10-Floor Mixed-Use Tower</strong>
+      <span id="popup-sub" data-i18n="popupInitSub">Scroll to inspect floors &amp; tax split</span>
     </div>
   </div>
 
@@ -310,16 +310,16 @@
                 </span>
               </div>
               <ol class="floor-stack" id="floor-stack" aria-label="10-floor building breakdown">
-                <li class="floor-bar is-res" data-floor="10"><span>10F · Penthouse &amp; Roof</span><strong>100% · Exempt</strong></li>
-                <li class="floor-bar is-res" data-floor="9"><span>09F · Residential Apts</span><strong>4/4 · Exempt</strong></li>
-                <li class="floor-bar is-res" data-floor="8"><span>08F · Residential Apts</span><strong>4/4 · Exempt</strong></li>
-                <li class="floor-bar is-res" data-floor="7"><span>07F · Residential Apts</span><strong>3/4 · Exempt</strong></li>
-                <li class="floor-bar is-res" data-floor="6"><span>06F · Residential Apts</span><strong>4/4 · Exempt</strong></li>
-                <li class="floor-bar is-res" data-floor="5"><span>05F · Residential Apts</span><strong>4/4 · Exempt</strong></li>
-                <li class="floor-bar is-com" data-floor="4"><span>04F · Commercial Offices</span><strong>15% VAT</strong></li>
-                <li class="floor-bar is-com" data-floor="3"><span>03F · Commercial Offices</span><strong>15% VAT</strong></li>
-                <li class="floor-bar is-com" data-floor="2"><span>02F · Commercial Offices</span><strong>15% VAT</strong></li>
-                <li class="floor-bar is-com" data-floor="1"><span>01F · Ground Retail &amp; Bank</span><strong>15% VAT</strong></li>
+                <li class="floor-bar is-res" data-floor="10"><span data-i18n="fl10Name">10F · Penthouse &amp; Roof</span><strong data-i18n="fl10Stat">100% · Exempt</strong></li>
+                <li class="floor-bar is-res" data-floor="9"><span>09F · <span data-i18n="flResName">Residential Apts</span></span><strong data-i18n="flStat4">4/4 · Exempt</strong></li>
+                <li class="floor-bar is-res" data-floor="8"><span>08F · <span data-i18n="flResName">Residential Apts</span></span><strong data-i18n="flStat4">4/4 · Exempt</strong></li>
+                <li class="floor-bar is-res" data-floor="7"><span>07F · <span data-i18n="flResName">Residential Apts</span></span><strong data-i18n="flStat3">3/4 · Exempt</strong></li>
+                <li class="floor-bar is-res" data-floor="6"><span>06F · <span data-i18n="flResName">Residential Apts</span></span><strong data-i18n="flStat4">4/4 · Exempt</strong></li>
+                <li class="floor-bar is-res" data-floor="5"><span>05F · <span data-i18n="flResName">Residential Apts</span></span><strong data-i18n="flStat4">4/4 · Exempt</strong></li>
+                <li class="floor-bar is-com" data-floor="4"><span>04F · <span data-i18n="flComName">Commercial Offices</span></span><strong data-i18n="flVat">15% VAT</strong></li>
+                <li class="floor-bar is-com" data-floor="3"><span>03F · <span data-i18n="flComName">Commercial Offices</span></span><strong data-i18n="flVat">15% VAT</strong></li>
+                <li class="floor-bar is-com" data-floor="2"><span>02F · <span data-i18n="flComName">Commercial Offices</span></span><strong data-i18n="flVat">15% VAT</strong></li>
+                <li class="floor-bar is-com" data-floor="1"><span data-i18n="fl01Name">01F · Ground Retail &amp; Bank</span><strong data-i18n="flVat">15% VAT</strong></li>
               </ol>
             </div>
           </div>
@@ -402,9 +402,9 @@
               Approve large expenses and seal the building's opening position together.
             </p>
             <div class="role-chips">
-              <span>Dual-Signature</span>
-              <span>Tax Share</span>
-              <span>Seal Opening</span>
+              <span data-i18n="chipDual">Dual-Signature</span>
+              <span data-i18n="chipTax">Tax Share</span>
+              <span data-i18n="chipSeal">Seal Opening</span>
             </div>
           </article>
 
@@ -416,9 +416,9 @@
               and keep clean records without fighting complex desktop software.
             </p>
             <div class="role-chips">
-              <span>1-Tap Invoices</span>
-              <span>Bank SMS</span>
-              <span>Pay Runs</span>
+              <span data-i18n="chipInv">1-Tap Invoices</span>
+              <span data-i18n="chipSms">Bank SMS</span>
+              <span data-i18n="chipPay">Pay Runs</span>
             </div>
           </article>
 
@@ -430,9 +430,9 @@
               collected this month, and where every birr went—in plain language.
             </p>
             <div class="role-chips">
-              <span>Live Cash</span>
-              <span>Occupancy</span>
-              <span>Audit Log</span>
+              <span data-i18n="chipCash">Live Cash</span>
+              <span data-i18n="chipOcc">Occupancy</span>
+              <span data-i18n="chipAudit">Audit Log</span>
             </div>
           </article>
         </div>
@@ -734,9 +734,9 @@
         <div class="field">
           <label for="plan-select" data-i18n="dlgPlan">Interested Plan</label>
           <select id="plan-select" name="plan">
-            <option value="Founding Building">Founding Building (Pilot)</option>
-            <option value="10-Floor Mixed-Use SaaS" selected>10-Floor Mixed-Use SaaS</option>
-            <option value="Custom Deployment">Custom Deployment</option>
+            <option value="Founding Building" data-i18n="dlgOptPilot">Founding Building (Pilot)</option>
+            <option value="10-Floor Mixed-Use SaaS" selected data-i18n="dlgOptSaas">10-Floor Mixed-Use SaaS</option>
+            <option value="Custom Deployment" data-i18n="dlgOptCustom">Custom Deployment</option>
           </select>
         </div>
       </div>
