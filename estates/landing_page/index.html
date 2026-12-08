@@ -242,6 +242,54 @@
       </div>
     </section>
 
+    <!-- INTERACTIVE APP SCREEN PREVIEW -->
+    <section id="preview" class="section-pad">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">INSIDE THE APP · SAMPLE BUILDING</p>
+          <h2 class="reveal-title">See what owners see—before you sign up.</h2>
+          <p class="section-desc">
+            Switch between the four core views of a 10-floor mixed-use building, or launch the
+            interactive sample building directly.
+          </p>
+        </div>
+
+        <div class="preview-shell">
+          <div class="preview-bar">
+            <div class="preview-tabs" role="tablist" aria-label="App screen preview">
+              <button type="button" class="preview-tab is-active" role="tab" aria-selected="true" data-preview="overview">Overview</button>
+              <button type="button" class="preview-tab" role="tab" aria-selected="false" data-preview="units">Units &amp; Leases</button>
+              <button type="button" class="preview-tab" role="tab" aria-selected="false" data-preview="tax">Tax Center</button>
+              <button type="button" class="preview-tab" role="tab" aria-selected="false" data-preview="approvals">Approvals</button>
+            </div>
+            <a href="/app/" class="btn-primary">Try Sample Building →</a>
+          </div>
+
+          <div class="preview-stage" id="preview-stage" role="tabpanel">
+            <div class="preview-kpis">
+              <div class="preview-kpi">
+                <span class="readout-label" id="pv-k1-label">Cash on Hand</span>
+                <strong class="tabular" id="pv-k1-val">1,482,500 ETB</strong>
+              </div>
+              <div class="preview-kpi">
+                <span class="readout-label" id="pv-k2-label">Collected This Month</span>
+                <strong class="tabular" id="pv-k2-val">645,000 ETB</strong>
+              </div>
+              <div class="preview-kpi">
+                <span class="readout-label" id="pv-k3-label">Overdue Rent</span>
+                <strong class="tabular" id="pv-k3-val">32,500 ETB</strong>
+              </div>
+            </div>
+            <div class="preview-ledger" id="pv-rows">
+              <div class="pv-row"><span>Ground Floor · Bank Branch (15% VAT)</span><strong class="is-good">Paid · 145,000 ETB</strong></div>
+              <div class="pv-row"><span>Floor 03 · Engineering Office (15% VAT)</span><strong class="is-good">Paid · 88,000 ETB</strong></div>
+              <div class="pv-row"><span>Floor 08 · Apt 8B (Exempt)</span><strong class="is-warn">Due · 32,500 ETB</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- PINNED 10-FLOOR ENGINE -->
     <section id="architecture" class="section-pad">
       <div class="container">

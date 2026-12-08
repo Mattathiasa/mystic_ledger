@@ -829,6 +829,88 @@ function initInteractions(sceneCtrl) {
     recalc();
   }
 
+  // Interactive App Screen Preview tabs
+  const previewData = {
+    overview: {
+      kpis: [
+        ['Cash on Hand', '1,482,500 ETB'],
+        ['Collected This Month', '645,000 ETB'],
+        ['Overdue Rent', '32,500 ETB'],
+      ],
+      rows: [
+        ['Ground Floor · Bank Branch (15% VAT)', 'Paid · 145,000 ETB', 'is-good'],
+        ['Floor 03 · Engineering Office (15% VAT)', 'Paid · 88,000 ETB', 'is-good'],
+        ['Floor 08 · Apt 8B (Exempt)', 'Due · 32,500 ETB', 'is-warn'],
+      ],
+    },
+    units: {
+      kpis: [
+        ['Total Mixed-Use Units', '42 Units'],
+        ['Commercial Offices (1–4F)', '16 / 16 Occupied'],
+        ['Apartments (5–10F)', '24 / 26 Occupied'],
+      ],
+      rows: [
+        ['Floor 01–04 · Commercial Suites', '15% VAT Active', 'is-good'],
+        ['Floor 05–09 · Family Apartments', 'VAT-Exempt Leases', 'is-good'],
+        ['Floor 07 · Unit 7C Lease Renewal', 'Expiring in 18 Days', 'is-warn'],
+      ],
+    },
+    tax: {
+      kpis: [
+        ['Output VAT (Commercial)', '64,500 ETB'],
+        ['Input VAT (Receipts)', '11,200 ETB'],
+        ['Rental Tax (Proc. 1395/2025)', 'Est. Per Co-Owner'],
+      ],
+      rows: [
+        ['VAT Return · Commercial Floors 1–4', 'Net Payable: 53,300 ETB', 'is-warn'],
+        ['Staff Payroll + Pension (7% / 11%)', 'Monthly Pay Run Sealed', 'is-good'],
+        ['Fiscal Year · Hamle 1', 'Accountant Export Ready', 'is-good'],
+      ],
+    },
+    approvals: {
+      kpis: [
+        ['Approval Threshold', '25,000 ETB'],
+        ['Waiting 2nd Signature', '1 Expense'],
+        ['Opening Position', 'Sealed by 2 Owners'],
+      ],
+      rows: [
+        ['Generator Overhaul · 68,000 ETB', '1/2 Owners Signed · Pending', 'is-warn'],
+        ['Elevator Maintenance · 14,500 ETB', 'Approved & Logged', 'is-good'],
+        ['Audit Trail Enforcement', 'Append-Only · Immutable', 'is-good'],
+      ],
+    },
+  };
+
+  document.querySelectorAll('[data-preview]').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const key = tab.getAttribute('data-preview') || 'overview';
+      const data = previewData[key] || previewData.overview;
+
+      document.querySelectorAll('[data-preview]').forEach((t) => {
+        const active = t === tab;
+        t.classList.toggle('is-active', active);
+        t.setAttribute('aria-selected', String(active));
+      });
+
+      data.kpis.forEach(([label, val], idx) => {
+        const lEl = document.getElementById(`pv-k${idx + 1}-label`);
+        const vEl = document.getElementById(`pv-k${idx + 1}-val`);
+        if (lEl) lEl.textContent = label;
+        if (vEl) vEl.textContent = val;
+      });
+
+      const rowsEl = document.getElementById('pv-rows');
+      if (rowsEl) {
+        rowsEl.innerHTML = data.rows
+          .map(
+            ([title, status, cls]) =>
+              `<div class="pv-row"><span>${title}</span><strong class="${cls}">${status}</strong></div>`
+          )
+          .join('');
+      }
+    });
+  });
+
   // English / Amharic (EN | አማ) Language Toggle
   const langBtn = document.getElementById('lang-toggle');
   if (langBtn) {
