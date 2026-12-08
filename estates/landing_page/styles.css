@@ -1589,6 +1589,43 @@ h3 {
   color: var(--emerald);
 }
 
+.handoff-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.handoff-actions[hidden] {
+  display: none;
+}
+
+.btn-handoff {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 40px;
+  padding: 0.45rem 0.95rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--parchment);
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn-handoff.is-wa {
+  border-color: rgba(74, 157, 124, 0.55);
+  color: var(--emerald);
+}
+
+.btn-handoff.is-tg {
+  border-color: rgba(201, 169, 98, 0.55);
+  color: var(--gold-glow);
+}
+
 /* 3D Tilt Cards */
 .tilt-card {
   will-change: transform;

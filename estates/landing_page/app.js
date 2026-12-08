@@ -841,19 +841,26 @@ function initInteractions(sceneCtrl) {
     });
   }
 
-  // Native <dialog> walkthrough modal
+  // Native <dialog> walkthrough modal with WhatsApp / Telegram handoff
   const dialog = document.getElementById('walkthrough-dialog');
   const planSelect = document.getElementById('plan-select');
   const cancelBtn = document.getElementById('dialog-cancel');
   const form = document.getElementById('walkthrough-form');
   const statusEl = document.getElementById('form-status');
+  const handoffBox = document.getElementById('handoff-actions');
+  const waLink = document.getElementById('wa-handoff');
+  const tgLink = document.getElementById('tg-handoff');
+  const copyBtn = document.getElementById('copy-handoff');
 
   if (dialog) {
+    let lastSummaryText = '';
+
     document.querySelectorAll('[data-open-walkthrough]').forEach((trigger) => {
       trigger.addEventListener('click', () => {
         const plan = trigger.getAttribute('data-plan');
         if (plan && planSelect) planSelect.value = plan;
         if (statusEl) statusEl.textContent = '';
+        if (handoffBox) handoffBox.hidden = true;
         dialog.showModal();
       });
     });
@@ -866,9 +873,31 @@ function initInteractions(sceneCtrl) {
       const building = data.get('buildingName');
       const floors = data.get('floors');
       const plan = data.get('plan');
+      const contact = data.get('contact');
+      const est = document.getElementById('est-summary')?.textContent || '';
+      const saas = document.getElementById('est-saas')?.textContent || '';
+
+      lastSummaryText =
+        `Tewekay Profile Walkthrough Request\n` +
+        `Building: ${building}\n` +
+        `Floors: ${floors}\n` +
+        `Plan: ${plan}\n` +
+        (est ? `Profile: ${est} (${saas})\n` : '') +
+        `Contact: ${contact}`;
+
+      const encoded = encodeURIComponent(lastSummaryText);
+      if (waLink) waLink.href = `https://wa.me/?text=${encoded}`;
+      if (tgLink) tgLink.href = `https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${encoded}`;
+      if (handoffBox) handoffBox.hidden = false;
       if (statusEl) {
-        statusEl.textContent = `Walkthrough prepared for "${building}" (${floors} floors · ${plan}). Ready to share with your co-owners.`;
+        statusEl.textContent = `Walkthrough summary ready for "${building}". Send it via WhatsApp, Telegram, or copy below.`;
       }
+    });
+
+    copyBtn?.addEventListener('click', async () => {
+      if (!lastSummaryText || !navigator.clipboard) return;
+      await navigator.clipboard.writeText(lastSummaryText);
+      if (statusEl) statusEl.textContent = 'Summary copied to clipboard.';
     });
   }
 }

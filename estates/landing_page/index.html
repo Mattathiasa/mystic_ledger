@@ -608,6 +608,11 @@
         <button type="button" class="btn-ghost" id="dialog-cancel">Cancel</button>
         <button type="submit" class="btn-primary">Prepare Inquiry</button>
       </div>
+      <div class="handoff-actions" id="handoff-actions" hidden>
+        <a id="wa-handoff" class="btn-handoff is-wa" target="_blank" rel="noopener noreferrer">Send via WhatsApp</a>
+        <a id="tg-handoff" class="btn-handoff is-tg" target="_blank" rel="noopener noreferrer">Send via Telegram</a>
+        <button type="button" id="copy-handoff" class="btn-handoff">Copy Summary</button>
+      </div>
       <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
     </form>
   </dialog>
