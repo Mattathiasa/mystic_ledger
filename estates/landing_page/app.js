@@ -516,6 +516,21 @@ function initAnimations(sceneCtrl) {
     },
   });
 
+  // 48-Hour Onboarding Timeline stagger
+  gsap.from('#onboarding .timeline-step', {
+    y: 38,
+    opacity: 0,
+    duration: 0.7,
+    stagger: 0.12,
+    ease: 'power3.out',
+    clearProps: 'transform,opacity',
+    scrollTrigger: {
+      trigger: '#onboarding .timeline-grid',
+      start: 'top 84%',
+      toggleActions: 'play none none reverse',
+    },
+  });
+
   // Pricing cards + featured elevation
   gsap.from('#pricing .price-card', {
     y: 44,
