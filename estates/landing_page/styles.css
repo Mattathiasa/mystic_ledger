@@ -307,6 +307,25 @@ main,
   color: var(--gold-glow);
 }
 
+.lang-toggle {
+  min-block-size: 38px;
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--parchment-dim);
+  font-family: var(--font-label);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.lang-toggle:hover {
+  border-color: var(--border-bright);
+  color: var(--gold-glow);
+}
+
 .nav-cta {
   inline-size: 100%;
   justify-content: center;

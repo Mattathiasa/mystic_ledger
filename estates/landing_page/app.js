@@ -814,6 +814,51 @@ function initInteractions(sceneCtrl) {
     recalc();
   }
 
+  // English / Amharic (EN | አማ) Language Toggle
+  const langBtn = document.getElementById('lang-toggle');
+  if (langBtn) {
+    let lang = 'en';
+    const dict = {
+      en: {
+        navPricing: 'Pricing',
+        navLogin: 'Log In',
+        heroLine1: 'One clear',
+        heroLine2: '<em>profile</em> for your',
+        heroLine3: '10-floor tower.',
+        heroLead:
+          'The trusted digital representative between daily building operations and its owners. Track every office, apartment, birr, staff payroll, and Ethiopian tax estimate—without ever opening Peachtree.',
+        clarityTitle: 'Built for owners, not just accountants.',
+        archTitle: 'Every floor, every birr, every tax rule.',
+        rolesTitle: 'Three roles. One shared truth.',
+        pricingTitle: 'Tailored to your floors, space &amp; building use.',
+      },
+      am: {
+        navPricing: 'ዋጋ',
+        navLogin: 'ግባ',
+        heroLine1: 'ለ10 ፎቅ ሕንፃዎ',
+        heroLine2: '<em>ግልጽ የሆነ</em>',
+        heroLine3: 'የባለቤቶች መስታወት።',
+        heroLead:
+          'በሕንፃው የዕለት ተዕለት ሥራ እና በባለቤቶች መካከል ታማኝ ተወካይ። የቢሮና የመኖሪያ ቤት ኪራይ፣ ወጪ፣ ደመወዝ እና የኢትዮጵያ ታክስ ግምትን ያለ ፒችትሪ በግልጽ ይከታተሉ።',
+        clarityTitle: 'ለሂሳብ ባለሙያ ብቻ ሳይሆን ለባለቤቶች የተሠራ።',
+        archTitle: 'እያንዳንዱ ፎቅ፣ እያንዳንዱ ብር፣ እያንዳንዱ የታክስ ሕግ።',
+        rolesTitle: 'ሦስት ሚናዎች። አንድ የጋራ እውነት።',
+        pricingTitle: 'በፎቅ ብዛት፣ በስፋትና በሕንፃው አገልግሎት የተሰላ ዋጋ።',
+      },
+    };
+
+    langBtn.addEventListener('click', () => {
+      lang = lang === 'en' ? 'am' : 'en';
+      document.documentElement.lang = lang;
+      langBtn.textContent = lang === 'en' ? 'EN · አማ' : 'አማ · EN';
+      const strings = dict[lang];
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.getAttribute('data-i18n');
+        if (key && strings[key]) el.innerHTML = strings[key];
+      });
+    });
+  }
+
   // Android App deep-link with desktop web fallback
   const isAndroid = /Android/i.test(navigator.userAgent);
   document.querySelectorAll('[data-android-launch]').forEach((link) => {
