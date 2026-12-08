@@ -665,6 +665,9 @@ const Map<String, String> amharic = {
   'STARTED': 'የተጀመረበት',
   'LAST DAY': 'የመጨረሻ ቀን',
   'RESIGNED ON': 'የለቀቁበት ቀን',
+  'Rent with VAT': 'ኪራይ ከተ.እ.ታ ጋር',
+  'with VAT': 'ከተ.እ.ታ ጋር',
+  'a month': 'በወር',
   'Their last day. A pay run still includes the month they leave in, and every month before it.':
       'የመጨረሻ ቀናቸው። የደመወዝ ሂሳቡ የለቀቁበትን ወርና ከዚያ በፊት ያሉትን ሁሉ ያካትታል።',
   'Still employed': 'አሁንም በሥራ ላይ',

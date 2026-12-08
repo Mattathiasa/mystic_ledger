@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../l10n/l10n.dart';
 import '../domain/ethiopian_calendar.dart';
+import '../domain/invoice_generator.dart';
 import '../domain/payroll.dart';
 import '../domain/setup_progress.dart';
 import '../domain/tenant_import.dart';
@@ -638,6 +639,12 @@ class _LeaseAdminRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final unit = state.unit(lease.unitId);
+    final priced = rentWithVat(
+      rent: lease.monthlyRent,
+      unit: unit,
+      building: state.building,
+      rules: state.rules,
+    );
     final owed = state.openingBalanceFor(lease.id);
     final ended = lease.end != null && !lease.isActiveOn(state.today);
 
@@ -673,11 +680,11 @@ class _LeaseAdminRow extends StatelessWidget {
         ),
         SizedBox(
           width: 92,
-          child: Text(
-            Money.format(lease.monthlyRent),
-            textAlign: TextAlign.right,
-            style: Grimoire.figure(13),
-          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text(Money.format(priced.rent), style: Grimoire.figure(13)),
+            if (priced.charged)
+              Text('${Money.format(priced.total)} ${tr('with VAT')}', style: Grimoire.label(size: 8)),
+          ]),
         ),
         SizedBox(
           width: 104,

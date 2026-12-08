@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../domain/invoice_generator.dart';
+import '../domain/shares.dart';
 import '../l10n/l10n.dart';
 import '../models/lease.dart';
 import '../models/money.dart';
@@ -127,6 +129,7 @@ class _LeaseFormState extends State<_LeaseForm> {
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 style: Grimoire.figure(18),
                 decoration: InputDecoration(labelText: widget.unit.chargesVat ? 'MONTHLY RENT (BEFORE VAT)' : 'MONTHLY RENT'),
+                onChanged: (_) => setState(() {}),
               ),
             ),
             const SizedBox(width: 10),
@@ -138,6 +141,28 @@ class _LeaseFormState extends State<_LeaseForm> {
               ),
             ),
           ]),
+          // What the tenant is actually invoiced, as it is typed — the field
+          // above takes the rent before VAT, which is not the figure anybody
+          // quotes out loud.
+          Builder(builder: (context) {
+            final s = context.watch<EstatesState>();
+            final priced = rentWithVat(
+              rent: Money.parse(_rent.text) ?? 0,
+              unit: widget.unit,
+              building: s.building,
+              rules: s.rules,
+            );
+            if (!priced.charged) return const SizedBox.shrink();
+            return Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                '${Money.format(priced.rent)} + ${formatBps(s.rules.vatRate)} '
+                '${tr('VAT')} ${Money.format(priced.vat)} = '
+                '${Money.format(priced.total)} ${tr('a month')}',
+                style: Grimoire.label(size: 10, color: Grimoire.gold),
+              ),
+            );
+          }),
           if (hasInvoices)
             const Padding(
               padding: EdgeInsets.only(top: 6),

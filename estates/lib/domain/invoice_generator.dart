@@ -34,9 +34,12 @@ List<Invoice> invoicesForMonth({
     final unit = unitsById[lease.unitId];
     if (unit == null) continue;
 
-    final vat = building.vatRegistered && unit.chargesVat
-        ? Money.percentOf(lease.monthlyRent, rules.vatRate)
-        : 0;
+    final priced = rentWithVat(
+      rent: lease.monthlyRent,
+      unit: unit,
+      building: building,
+      rules: rules,
+    );
     out.add(Invoice(
       id: id,
       number: 'INV-$year${month.toString().padLeft(2, '0')}-${unit.label}',
@@ -47,7 +50,7 @@ List<Invoice> invoicesForMonth({
       year: year,
       month: month,
       rent: lease.monthlyRent,
-      vat: vat,
+      vat: priced.vat,
       dueDate: lease.dueDateFor(year, month),
       issuedAt: issuedAt,
     ));
@@ -87,5 +90,40 @@ Invoice openingBalanceInvoice({
     dueDate: due,
     issuedAt: issuedAt ?? due,
     kind: InvoiceKind.opening,
+  );
+}
+
+/// What a rent costs a tenant: the rent itself, the VAT on it, and the two
+/// together.
+///
+/// One rule, in one place. An invoice is raised from it, and so is every
+/// screen that quotes a rent — before this they each decided for themselves
+/// whether to mention VAT, and the Floors & Units card said "+ VAT" without
+/// ever saying how much.
+class RentWithVat {
+  const RentWithVat({required this.rent, required this.vat});
+
+  final Santim rent;
+
+  /// Zero when the building is not VAT-registered, or the unit is exempt.
+  final Santim vat;
+
+  Santim get total => rent + vat;
+
+  /// Whether to show a VAT line at all. A unit that charges none should show
+  /// nothing, not a zero — a zero reads as a mistake.
+  bool get charged => vat > 0;
+}
+
+RentWithVat rentWithVat({
+  required Santim rent,
+  required Unit? unit,
+  required Building? building,
+  required TaxRules rules,
+}) {
+  final charges = (building?.vatRegistered ?? false) && (unit?.chargesVat ?? false);
+  return RentWithVat(
+    rent: rent,
+    vat: charges ? Money.percentOf(rent, rules.vatRate) : 0,
   );
 }

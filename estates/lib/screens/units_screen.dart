@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../domain/invoice_generator.dart';
+import '../domain/shares.dart';
 import '../l10n/l10n.dart';
 import '../domain/ledger_math.dart';
 import '../models/invoice.dart';
@@ -172,6 +174,12 @@ class _UnitDetail extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<EstatesState>();
     final lease = s.activeLeaseFor(unit.id);
+    final priced = rentWithVat(
+      rent: lease?.monthlyRent ?? 0,
+      unit: unit,
+      building: s.building,
+      rules: s.rules,
+    );
     final balance = s.balanceForUnit(unit.id);
     final views = s.invoiceViews.where((v) => v.invoice.unitId == unit.id).toList();
     final payments = s.payments.where((p) => p.unitId == unit.id).toList();
@@ -234,7 +242,11 @@ class _UnitDetail extends StatelessWidget {
               _kv('Tenant', lease.tenantName, bold: true),
               if (lease.tenantPhone.isNotEmpty) _kv('Phone', lease.tenantPhone),
               _kv('Lease', '${shortDate(lease.start)} ${lease.start.year} – ${lease.end == null ? 'open' : '${shortDate(lease.end!)} ${lease.end!.year}'}'),
-              _kv('Rent', '${Money.format(lease.monthlyRent)}${unit.chargesVat ? ' + VAT' : ''}'),
+              _kv('Rent', Money.format(priced.rent)),
+              if (priced.charged) ...[
+                _kv('VAT ${formatBps(s.rules.vatRate)}', Money.format(priced.vat)),
+                _kv('Rent with VAT', Money.format(priced.total)),
+              ],
               _kv('Due day', '${lease.dueDay} of each month'),
               _kv('Deposit held', Money.format(lease.deposit)),
             ]),
