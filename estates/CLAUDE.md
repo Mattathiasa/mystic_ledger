@@ -399,6 +399,46 @@ Decisions already made — don't re-litigate:
 - **No plan model or limits yet.** The billing path exists and nothing reads
   it. Adding dead configuration once (the `TaxRules` rate table) was enough.
 
+## Push
+
+Four pieces, all built, none of them on Blaze:
+
+| piece | where |
+|---|---|
+| device tokens | `userBuildings/{uid}/devices/{token}`, own rules block + tests |
+| the sender | `server/` — a Vercel Function with a service-account key |
+| web background delivery | `web/firebase-messaging-sw.js`, hand-written |
+| the app | `lib/services/push.dart`, called through `EstatesState`'s `Nudge` |
+
+Three things to know before changing any of it:
+
+- **The app asks for the send; nothing triggers it.** Spark withholds Cloud
+  Functions, so there is no Firestore trigger. The nudge happens after the
+  write succeeds and **never throws**: the entry stands whether or not anybody
+  is told, and the in-app list is the source of truth. Don't "fix" this by
+  making a write wait on a notification.
+- **The caller names a kind and a document id, never the words.**
+  `server/lib/compose.js` reads the document and writes the sentence. If text
+  came from the client, any member could push anything to the owners' phones.
+  The server also re-checks membership by hand (the Admin SDK bypasses the
+  rules), refuses a document not in a state worth telling anyone about, and
+  throttles to one send per document per minute via `buildings/{b}/pushlog`,
+  which no client can reach because the rules match no such path.
+- **Only a write somebody else must act on nudges anybody.** A spend under the
+  approval limit needs no decision; one owner's approval out of two decides
+  nothing yet. Both are tested in `test/push_nudge_test.dart`.
+
+`PushKind` is in `lib/domain/push_kind.dart` so the state can name a kind
+without the widget tree importing `firebase_messaging`. The channel is
+`tewekay_approvals`, separate from `estates_alerts`, so rent reminders can be
+silenced without silencing an approval. **iOS push is deferred** — APNs needs
+a paid Apple membership; iPhone users get the installable web app, where PWA
+push has worked since iOS 16.4.
+
+Nothing pushes until `server/` is deployed and the web build carries
+`ESTATES_PUSH_URL` and `ESTATES_VAPID_KEY` — see `server/README.md` and
+`HANDOFF.md` §3B. That is why the absence is quiet rather than broken.
+
 Two things to settle when billing is built:
 
 - **A lapsed subscription must not lock an owner out of their own financial
@@ -419,6 +459,14 @@ Two things to settle when billing is built:
 4. Move the building in (wizard, tenant CSV with opening balances, invites).
 5. App Check before real tenant data (README → Release).
 6. Then: whatever the real users ask for after the first month.
+
+Android: `flutter_local_notifications` needs **core library desugaring** —
+it schedules with `java.time` and its AAR metadata refuses to build without
+it. `android/app/build.gradle.kts` enables it and pins
+`desugar_jdk_libs:2.1.4`, the version already in the Gradle cache. A release
+APK builds and takes over half an hour; without `android/key.properties` it is
+**debug-signed** (`apksigner` says `CN=Android Debug`), which is fine for
+passing round and wrong for a public download.
 
 Ideas not built yet: overpayment credit, receipt photos (needs a free
 storage workaround — Spark has no Cloud Storage), pagination once there is
