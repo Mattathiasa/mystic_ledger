@@ -314,12 +314,21 @@ The live site serves the **landing page** at `/` with the **app** at `/app/`,
 so it is deployed from `landing_page/`, not from `build/web`:
 
 ```bash
-flutter build web --release --base-href=/app/
+flutter build web --release --base-href=/app/ \
+  --dart-define=ESTATES_PUSH_URL=https://tewekay-push.vercel.app \
+  --dart-define=ESTATES_VAPID_KEY=PASTE_THE_WEB_PUSH_KEY
 rm -rf landing_page/app && cp -R build/web landing_page/app
 vercel link --yes --project estates-app --cwd landing_page
 rm -f landing_page/.env.local
 vercel deploy --prod --yes --archive=tgz --cwd landing_page
 ```
+
+The two push defines are optional and the build is fine without them — it
+simply never registers a device or asks for a send. `ESTATES_PUSH_URL` is
+where `server/` is deployed (see `server/README.md`); `ESTATES_VAPID_KEY`
+comes from Firebase console → Cloud Messaging → **Web Push certificates**, and
+on the web `getToken` returns null without it and says nothing. Leave both off
+the demo build: the sample building has nobody to notify.
 
 `landing_page/app/` is gitignored — it is build output. The demo still ships
 from `build/web`:
