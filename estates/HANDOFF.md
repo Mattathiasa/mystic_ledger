@@ -117,15 +117,52 @@ keystore first.
 
 ### B · Push notifications (the earlier plan's Step 6)
 
-Everything below is designed and unbuilt. The design decisions are settled:
+**Three of the four pieces are now built.** What is left is the Dart side.
+
+| piece | state |
+|---|---|
+| device-token rules + tests | **done**, `388d5fa` — 7 tests, 109 passing |
+| the sending server | **done**, `81cdef3` — `estates/server/`, 9 tests |
+| the web service worker | **done**, `5f567b4` — `web/firebase-messaging-sw.js` |
+| the app: register a token, ask for a send | **not built** — see below |
+
+`estates/server/README.md` is the full account of the server: three kinds of
+notification and no more, the caller never supplies the words, and the three
+env vars Matty must set on its Vercel project (including a service-account
+key, which is a full admin credential and belongs nowhere near the repo).
+
+The worker is hand-written and sits at `web/firebase-messaging-sw.js`. The
+Firebase JS SDK looks for it at the **origin root**, and on the live site the
+app is at `/app/` — so `landing_page/vercel.json` rewrites the root path to
+the copy inside `app/`. A rewrite, not a second committed copy, so there is
+one file to keep in step with `firebase_options.dart` (whose web block is
+repeated inside it, because a worker cannot read the Dart app's memory).
+
+**Still to do in the app**, and it needs a `pubspec` change so it could not be
+done while the release APK was building:
+
+- `firebase_messaging` — version-matched to the **2.x/4.x** Firebase
+  generation already in `pubspec.yaml`, so the `^14.9.x` line, not 15.x.
+- A service that asks permission, reads the token, and writes
+  `userBuildings/{uid}/devices/{token}` with `platform` and `updatedAt` — the
+  only three things the rules will accept there.
+- A **VAPID key** for the web, from Firebase console → Cloud Messaging → Web
+  Push certificates. Matty's to generate; `getToken` needs it on web and
+  silently returns null without it.
+- One call to the server after each of the three writes, failing quietly: the
+  entry is already saved, and the in-app list is the source of truth.
+- An Android notification channel named `tewekay_approvals` — the server
+  already sends that channel id.
+
+The design decisions below are settled:
 
 - **FCM is free on Spark.** What Blaze gates is Cloud Functions, so the usual
   "Firestore trigger → send push" is out. Sending is an authenticated HTTPS
   call any server can make, and `firestore.rules:270` already reserves a
   server-written path with the comment *"a Vercel Function holding a service
   account key"*. Push reuses that.
-- **Device tokens go under `userBuildings/{uid}/devices/{id}`**, with its own
-  small rules block plus tests. **Not** on `members/{uid}`:
+- **Device tokens go under `userBuildings/{uid}/devices/{id}`** — built in
+  `388d5fa`, with its own rules block and tests. **Not** on `members/{uid}`:
   `firestore.rules` has `allow update: if isOwner() && uid != request.auth.uid`,
   so a member cannot write their own member document, deliberately.
 - **The server is its own Vercel project** (`estates/server`), Node +
@@ -185,10 +222,18 @@ itself: *somebody else did something that needs you.*
    ```
    -Dorg.gradle.internal.http.socketTimeout=180000    -Dorg.gradle.internal.http.connectionTimeout=180000
    ```
-   A release APK has still not been produced here. Try it on a better
-   connection; once Gradle has filled its cache the problem goes away.
+   In practice **prefixing the PATH is enough** and no `flutter config`
+   change was needed:
+   ```
+   PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH" flutter build apk --release
+   ```
+   There was a fourth cause underneath all three: **core library desugaring**,
+   which `flutter_local_notifications` requires and the app had not enabled.
+   Fixed in `a33199c`. Expect the build to take **over half an hour** and log
+   nothing for long stretches; that is not a hang.
 
-2. **Firebase sign-up is disabled.** Email/Password *is* enabled, but a probe
+2. **Firebase sign-up is disabled** — re-probed 10 Dec 2026, still
+   `ADMIN_ONLY_OPERATION`. Email/Password *is* enabled, but a probe
    of the sign-up endpoint returns `ADMIN_ONLY_OPERATION` — Google now
    defaults API-created projects to admin-only user creation. The app reaches
    the sign-in screen and **nobody can create an account**, including the
