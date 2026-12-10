@@ -17,7 +17,12 @@ dependencies:
   firebase_core: ^2.32.0
   firebase_auth: ^4.20.0
   cloud_firestore: ^4.17.5
+  firebase_messaging: ^14.9.4  # push, for the one thing a device cannot
+                               # know alone: somebody else did something
+                               # that needs you. Free on Spark; the send
+                               # comes from server/, not a Cloud Function.
   connectivity_plus: ^6.1.0  # offline banner
+  http: ^1.6.0               # one POST, to ask server/ to send a push
   url_launcher: ^6.3.0        # opens SMS / WhatsApp with a pre-written message (no server, no cost)
   shared_preferences: ^2.2.3  # remembers the interface language
   flutter_local_notifications: ^18.0.1  # rent days, deadlines and lease ends,

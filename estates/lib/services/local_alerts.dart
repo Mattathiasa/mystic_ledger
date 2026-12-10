@@ -136,6 +136,46 @@ class LocalAlerts {
     }
   }
 
+  /// Shows one notification right now, for a push that arrived while the app
+  /// was open.
+  ///
+  /// Android does not display a notification to a foregrounded app, so the
+  /// platform channel hands the message to Dart and this puts it on screen.
+  /// Its own channel, because an approval someone is waiting on is not the
+  /// same kind of thing as a reminder that rent is due; a phone can silence
+  /// one without silencing the other.
+  Future<void> show({
+    required int id,
+    required String title,
+    required String body,
+    String? payload,
+  }) async {
+    if (!supported) return;
+    if (!_ready) await init();
+    if (!_granted) return;
+    try {
+      await _plugin.show(
+        id,
+        title,
+        body,
+        NotificationDetails(
+          android: AndroidNotificationDetails(
+            'tewekay_approvals',
+            tr('Decisions and approvals'),
+            channelDescription: tr('When somebody else needs you to look at something'),
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
+          iOS: const DarwinNotificationDetails(),
+        ),
+        payload: payload,
+      );
+    } catch (_) {
+      // Nothing here is the ledger; a notification that will not show is not
+      // worth taking the screen down for.
+    }
+  }
+
   /// Everything scheduled, for a settings switch or a sign-out.
   Future<void> clear() async {
     if (!supported || !_ready) return;

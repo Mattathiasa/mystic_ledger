@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../l10n/l10n.dart';
 import '../session/session.dart';
 import '../services/local_alerts.dart';
+import '../services/push.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import 'accounts_screen.dart';
@@ -58,7 +59,9 @@ class _EstatesShellState extends State<EstatesShell> with WidgetsBindingObserver
   int _index = 0;
   StreamSubscription<String>? _syncErrors;
   StreamSubscription<String>? _alertTaps;
+  StreamSubscription<String>? _pushTaps;
   bool _askedToNotify = false;
+  bool _pushStarted = false;
 
   @override
   void initState() {
@@ -76,6 +79,19 @@ class _EstatesShellState extends State<EstatesShell> with WidgetsBindingObserver
       );
     });
     _alertTaps ??= LocalAlerts.instance.onTap.listen(_openWhatTheAlertNames);
+    _pushTaps ??= Push.instance.onTap.listen(_openWhatTheAlertNames);
+    _startPush();
+  }
+
+  /// Registers this device, once, and only for a real building: the sample
+  /// building has nobody to notify and no Firestore document to register
+  /// against. A build with no server URL does nothing at all.
+  Future<void> _startPush() async {
+    if (_pushStarted || !Push.instance.configured) return;
+    final state = context.read<EstatesState>();
+    if (state.repo.isDemo) return;
+    _pushStarted = true;
+    await Push.instance.start();
   }
 
   /// Re-arm whenever the app comes back: the schedule is only ever as current
@@ -107,6 +123,9 @@ class _EstatesShellState extends State<EstatesShell> with WidgetsBindingObserver
       'rent' || 'invoices' => 'Rent & Invoices',
       'deadline' => 'Tax Center',
       'lease' => 'Floors & Units',
+      // A push carries the screen the server named, with no colon in it.
+      'expenses' => 'Expenses',
+      'accounts' => 'Bank Accounts',
       _ => 'Overview',
     };
     select(where);
@@ -117,6 +136,7 @@ class _EstatesShellState extends State<EstatesShell> with WidgetsBindingObserver
     WidgetsBinding.instance.removeObserver(this);
     _syncErrors?.cancel();
     _alertTaps?.cancel();
+    _pushTaps?.cancel();
     super.dispose();
   }
 

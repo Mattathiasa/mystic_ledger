@@ -825,6 +825,8 @@ const Map<String, String> amharic = {
   // ── Reminders on the device ───────────────────────────────────────────────
   'Ledger reminders': 'የመዝገብ ማስታወሻዎች',
   'Rent days, filing dates and leases ending': 'የኪራይ ቀናት፣ የማስታወቂያ ቀናትና የሚያልቁ ውሎች',
+  'Decisions and approvals': 'ውሳኔዎችና ፈቃዶች',
+  'When somebody else needs you to look at something': 'ሌላ ሰው እንድታየው የሚፈልግ ነገር ሲኖር',
   'Rent due today': 'ዛሬ የሚከፈል ኪራይ',
   'Due in three days': 'በሦስት ቀናት ውስጥ የሚከፈል',
   'Due today': 'ዛሬ የሚከፈል',

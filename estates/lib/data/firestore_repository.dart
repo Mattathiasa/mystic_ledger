@@ -50,6 +50,7 @@ class FirestoreEstatesRepository implements EstatesRepository {
     FirebaseFirestore? db,
   }) : _db = db ?? FirebaseFirestore.instance;
 
+  @override
   final String buildingId;
   final FirebaseFirestore _db;
 

@@ -32,6 +32,11 @@ abstract class EstatesRepository {
   String get currentUid;
   String get currentName;
 
+  /// Which building this is. `'demo'` for the sample one, which is not a
+  /// Firestore document and never will be — the push sender checks [isDemo]
+  /// before it uses this.
+  String get buildingId;
+
   Stream<Building?> watchBuilding();
   Stream<List<Member>> watchMembers();
   Stream<List<Unit>> watchUnits();

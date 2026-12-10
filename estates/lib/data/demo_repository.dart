@@ -37,6 +37,9 @@ class DemoEstatesRepository implements EstatesRepository {
   @override
   bool get isDemo => true;
 
+  @override
+  String get buildingId => 'demo';
+
   /// Demo only: who the app is acting as. Change it to see the screens as a
   /// stakeholder or finance member.
   @override

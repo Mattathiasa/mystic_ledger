@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../data/demo_repository.dart';
 import '../data/estates_repository.dart';
 import '../screens/shell.dart';
+import '../services/push.dart';
 import '../state/estates_state.dart';
 
 /// What the shell may do about the session itself (not the building):
@@ -56,9 +57,25 @@ class BuildingSession extends StatelessWidget {
     return MultiProvider(
       providers: [
         Provider<SessionControls>.value(value: controls),
-        ChangeNotifierProvider<EstatesState>(create: (_) => EstatesState(repository)),
+        ChangeNotifierProvider<EstatesState>(
+          create: (_) => EstatesState(repository, nudge: _nudge(repository)),
+        ),
       ],
       child: const EstatesShell(),
     );
+  }
+
+  /// Who to ask when a write needs somebody else to act.
+  ///
+  /// Null on the sample building — there is nobody to tell and its id is not a
+  /// Firestore document — and null in a build that was never given a server
+  /// URL, so such a build stays quiet instead of posting to nowhere.
+  static Nudge? _nudge(EstatesRepository repo) {
+    if (repo.isDemo || !Push.instance.configured) return null;
+    return (kind, docId) => Push.instance.nudge(
+          buildingId: repo.buildingId,
+          kind: kind,
+          docId: docId,
+        );
   }
 }

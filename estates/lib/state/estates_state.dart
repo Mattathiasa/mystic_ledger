@@ -11,6 +11,7 @@ import '../domain/invoice_generator.dart';
 import '../domain/lease_alerts.dart';
 import '../domain/ledger_math.dart';
 import '../domain/payroll.dart';
+import '../domain/push_kind.dart';
 import '../domain/setup_progress.dart';
 import '../domain/shares.dart';
 import '../domain/tax_center.dart';
@@ -30,6 +31,8 @@ import '../models/lease.dart';
 import '../models/member.dart';
 // Screens use role.canWrite / canManage; re-export so they get the extension.
 export '../models/member.dart' show Member, MemberRole, MemberRolePermissions;
+// Screens and the shell name push kinds; re-export so they need one import.
+export '../domain/push_kind.dart' show Nudge, PushKind;
 import '../models/money.dart';
 import '../models/opening_seal.dart';
 import '../models/pay_run.dart';
@@ -45,8 +48,9 @@ import '../models/unit.dart';
 /// show (balances, statuses, summaries) in one place, so two screens can
 /// never disagree about a number.
 class EstatesState extends ChangeNotifier {
-  EstatesState(this.repo, {DateTime Function()? clock})
-      : _clock = clock ?? DateTime.now {
+  EstatesState(this.repo, {DateTime Function()? clock, Nudge? nudge})
+      : _clock = clock ?? DateTime.now,
+        _nudge = nudge {
     _subs.addAll([
       repo.watchBuilding().listen((v) => _set(() => building = v), onError: _fail),
       repo.watchMembers().listen((v) => _set(() => members = v), onError: _fail),
@@ -82,6 +86,22 @@ class EstatesState extends ChangeNotifier {
   /// The building's rates (set in Admin), or the built-in defaults.
   TaxRules get rules => building?.effectiveTaxRules ?? TaxRules.ethiopia2025;
   final DateTime Function() _clock;
+
+  /// Asks the shell to have somebody told, after a write that another person
+  /// has to act on. Null in tests and on the demo, where there is nobody to
+  /// tell. Failures are swallowed by the sender: the entry is already saved,
+  /// and the in-app list is what people actually work from.
+  final Nudge? _nudge;
+
+  Future<void> _tell(PushKind kind, String docId) async {
+    final nudge = _nudge;
+    if (nudge == null) return;
+    try {
+      await nudge(kind, docId);
+    } catch (_) {
+      // Never let a notification take a saved entry's success with it.
+    }
+  }
   final List<StreamSubscription<Object?>> _subs = [];
 
   Building? building;
@@ -554,7 +574,7 @@ class EstatesState extends ChangeNotifier {
     final mine = role == MemberRole.owner
         ? {repo.currentUid: Approval(name: repo.currentName, at: today)}
         : const <String, Approval>{};
-    return repo.addExpense(Expense(
+    final e = Expense(
       id: repo.newId(),
       title: title.trim(),
       category: category,
@@ -570,7 +590,14 @@ class EstatesState extends ChangeNotifier {
       createdBy: repo.currentUid,
       createdByName: repo.currentName,
       createdAt: today,
-    ));
+    );
+    return repo.addExpense(e).then((_) async {
+      // Only a spend that is actually waiting on somebody. One that went
+      // straight through needs no decision, so there is nobody to wake.
+      if (e.status == ExpenseStatus.pending) {
+        await _tell(PushKind.expenseApproval, e.id);
+      }
+    });
   }
 
   /// What should be withheld from a supplier bill of [amount] in [category],
@@ -604,10 +631,12 @@ class EstatesState extends ChangeNotifier {
     final name = repo.currentName;
     if (!approve) {
       final rejected = e.rejectedBy(uid: repo.currentUid, name: name, at: today);
-      return repo.decideExpense(
-        rejected,
-        summary: 'rejected "${e.title}" −${Money.format(e.amount)}',
-      );
+      return repo
+          .decideExpense(
+            rejected,
+            summary: 'rejected "${e.title}" −${Money.format(e.amount)}',
+          )
+          .then((_) => _tell(PushKind.expenseDecision, e.id));
     }
     if (hasApproved(e)) {
       throw StateError('You have already approved this. It needs a different owner.');
@@ -621,14 +650,22 @@ class EstatesState extends ChangeNotifier {
     }
     final next = e.approvedBy(uid: repo.currentUid, name: name, at: today, threshold: threshold);
     final need = approvalsRequired(e.amount, threshold);
-    return repo.decideExpense(
-      next,
-      summary: next.status == ExpenseStatus.approved
-          ? 'approved "${e.title}" −${Money.format(e.amount)}'
-              '${need > 1 ? ' — ${next.approvals.length} of $need owners' : ''}'
-          : 'approved "${e.title}" −${Money.format(e.amount)} — '
-              '${next.approvals.length} of $need owners, waiting for another',
-    );
+    return repo
+        .decideExpense(
+          next,
+          summary: next.status == ExpenseStatus.approved
+              ? 'approved "${e.title}" −${Money.format(e.amount)}'
+                  '${need > 1 ? ' — ${next.approvals.length} of $need owners' : ''}'
+              : 'approved "${e.title}" −${Money.format(e.amount)} — '
+                  '${next.approvals.length} of $need owners, waiting for another',
+        )
+        .then((_) async {
+      // One owner's approval out of two decides nothing yet, so the raiser
+      // has no news. The second one does.
+      if (next.status == ExpenseStatus.approved) {
+        await _tell(PushKind.expenseDecision, e.id);
+      }
+    });
   }
 
   Future<void> setOwnership(OwnershipType type, List<CoOwner> owners) {
@@ -1145,12 +1182,18 @@ class EstatesState extends ChangeNotifier {
     );
     final problem = t.problem;
     if (problem != null) throw ArgumentError(problem);
-    return repo.recordTransfer(
-      t,
-      summary: 'moved ${Money.format(amount)} from ${accountName(fromAccountId)} '
-          'to ${accountName(toAccountId)} — "${t.reason}"'
-          '${needsApproval ? ', waiting for two owners' : ''}',
-    );
+    return repo
+        .recordTransfer(
+          t,
+          summary: 'moved ${Money.format(amount)} from ${accountName(fromAccountId)} '
+              'to ${accountName(toAccountId)} — "${t.reason}"'
+              '${needsApproval ? ', waiting for two owners' : ''}',
+        )
+        .then((_) async {
+      if (t.status == TransferStatus.pending) {
+        await _tell(PushKind.transferApproval, t.id);
+      }
+    });
   }
 
   /// Records what the bank statement said, and the gap against the ledger.
