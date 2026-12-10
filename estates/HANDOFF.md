@@ -100,10 +100,11 @@ Decided with Matty: **the APK goes to a GitHub Release**, not the repo — it is
 ~40MB and the repo is public. `gh release create`, then the landing page links
 to the asset.
 
-**Blocked.** The APK cannot be built here — see §4. The section is built and
-committed (`43267ce`); its download button points at the repo's **releases
-page**, which has Mystic Ledger's v1.0.0 and v1.1.0 but nothing for Tewekay
-yet. When an APK exists:
+**The section is live.** Built in `43267ce`, deployed, and verified on
+https://estates-app-seven.vercel.app — both languages, with `/app/` still
+booting and its `main.dart.js` hashing equal to the local build. Its download
+button points at the repo's **releases page** for now, which has Mystic
+Ledger's v1.0.0 and v1.1.0 but nothing for Tewekay yet. When an APK exists:
 
 ```
 gh release create tewekay-v0.1.0 <path-to.apk> --title "Tewekay Profile v0.1.0"
@@ -248,6 +249,17 @@ Deploy recipes are in `README.md`. Two traps, both already sprung once:
   ```
   PATH="/opt/homebrew/opt/ruby/bin:$PATH" GEM_HOME=/opt/homebrew/Cellar/cocoapods/1.17.0/libexec flutterfire configure …
   ```
+- **`flutter_local_notifications` needs core library desugaring.** It
+  schedules with `java.time`, which arrived in API 26, and its AAR metadata
+  refuses to build against an app that has not enabled desugaring — the
+  release APK failed on `:app:checkReleaseAarMetadata` with nothing but that
+  message, 33 minutes in. `isCoreLibraryDesugaringEnabled = true` plus the
+  `coreLibraryDesugaring` dependency, in `android/app/build.gradle.kts`
+  (`a33199c`). Pinned to **2.1.4** because that is the version already in the
+  Gradle cache, and on this connection a Maven download is not a given.
+- **An Android build on this machine takes over half an hour** and the Maven
+  downloads time out as often as not. Treat it as a background job, log to a
+  file, and do not assume a stalled log means a hung build.
 - **The Vercel CLI's output does not survive a pipe** for some subcommands
   (`whoami`, `project ls`, `link`). Redirect to a file and read it.
 - **`firebase use` writes no `.firebaserc`** — it stores the alias in the
