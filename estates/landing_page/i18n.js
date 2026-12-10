@@ -211,7 +211,7 @@ export const TRANSLATIONS = {
     dmEye: 'LIVE DEMO',
     dmTitle: 'The TAMSS building, already filled in.',
     dmLead:
-      'A whole year of a ten-floor Addis building is loaded and waiting: tenants on every floor, rent collected and rent still owed, bills waiting for a second owner to agree, staff paid, and the month’s tax worked out. Open it and press anything.',
+      'A ten-floor Addis building with its books already open: tenants in most of its 54 units, rent collected and rent still owed, bills waiting for a second owner to agree, staff paid, and the month’s tax worked out. Open it and press anything.',
     dmLaunch: 'Open the Demo →',
     dmTerms:
       'No sign-in, no email, nothing to install. Nothing you do is saved — reload the page and the building is back exactly as it was.',
@@ -256,7 +256,7 @@ export const TRANSLATIONS = {
     dmS3Badge: '03 · PAYROLL',
     dmS3Title: 'Last month sealed, the tax still to hand over',
     dmS3Desc:
-      'Five staff, each line worked out from the salary and the income-tax brackets, with pension at 7% from them and 11% from the building. Sealed, so the figures are what was actually paid — and the card still asks whether the tax and the pension have been handed over.',
+      'Six staff, each line worked out from the salary and the income-tax brackets, with pension at 7% from them and 11% from the building. Sealed, so the figures are what was actually paid — and the card still asks whether the tax and the pension have been handed over.',
     dmS4Badge: '04 · TAX CENTER',
     dmS4Title: 'The month’s returns, and the Ethiopian year',
     dmS4Desc:
@@ -530,7 +530,7 @@ export const TRANSLATIONS = {
     dmEye: 'ቀጥታ ማሳያ',
     dmTitle: 'የTAMSS ሕንፃ፣ አስቀድሞ የተሞላ።',
     dmLead:
-      'የአንድ ዓመት ሙሉ የአዲስ አበባ አሥር ፎቅ ሕንፃ መረጃ ተጭኖ ይጠብቃል፦ በየፎቁ ተከራዮች፣ የተሰበሰበና ያልተሰበሰበ ኪራይ፣ ሁለተኛ ባለቤት እንዲያጸድቅ የሚጠብቁ ወጪዎች፣ የተከፈለ ደመወዝ፣ እና የወሩ ታክስ ተሰርቶ። ይክፈቱትና የፈለጉትን ይጫኑ።',
+      'የአዲስ አበባ አሥር ፎቅ ሕንፃ መዝገቡ ተከፍቶ ይጠብቃል፦ ከ54 ክፍሎች አብዛኞቹ ተከራይተዋል፣ የተሰበሰበና ያልተሰበሰበ ኪራይ፣ ሁለተኛ ባለቤት እንዲያጸድቅ የሚጠብቁ ወጪዎች፣ የተከፈለ ደመወዝ፣ እና የወሩ ታክስ ተሰርቶ። ይክፈቱትና የፈለጉትን ይጫኑ።',
     dmLaunch: 'ማሳያውን ክፈት →',
     dmTerms:
       'መግባት፣ ኢሜይል ወይም መጫን አያስፈልግም። የሚያደርጉት ምንም አይቀመጥም — ገጹን ሲያድሱ ሕንፃው እንደነበረ ይመለሳል።',
@@ -575,7 +575,7 @@ export const TRANSLATIONS = {
     dmS3Badge: '03 · ደመወዝ',
     dmS3Title: 'ያለፈው ወር ተዘግቷል፤ ታክሱ ግን አልተላለፈም',
     dmS3Desc:
-      'አምስት ሠራተኞች፤ የየራሳቸው መስመር ከደመወዛቸውና ከገቢ ታክስ እርከኖች ተሰርቶ፣ ጡረታ ከሠራተኛው 7% ከሕንፃው 11%። ተዘግቷል፤ ስለዚህ አኃዞቹ በእውን የተከፈለው ናቸው — ካርዱም ታክሱና ጡረታው መተላለፋቸውን አሁንም ይጠይቃል።',
+      'ስድስት ሠራተኞች፤ የየራሳቸው መስመር ከደመወዛቸውና ከገቢ ታክስ እርከኖች ተሰርቶ፣ ጡረታ ከሠራተኛው 7% ከሕንፃው 11%። ተዘግቷል፤ ስለዚህ አኃዞቹ በእውን የተከፈለው ናቸው — ካርዱም ታክሱና ጡረታው መተላለፋቸውን አሁንም ይጠይቃል።',
     dmS4Badge: '04 · የታክስ ማዕከል',
     dmS4Title: 'የወሩ ማስታወቂያዎች፣ እና የኢትዮጵያ ዓመት',
     dmS4Desc:
