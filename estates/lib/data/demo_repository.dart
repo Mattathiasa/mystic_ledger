@@ -41,7 +41,8 @@ class DemoEstatesRepository implements EstatesRepository {
   String get buildingId => 'demo';
 
   /// Demo only: who the app is acting as. Change it to see the screens as a
-  /// stakeholder or finance member.
+  /// stakeholder or finance member — `Members & Audit` does exactly that when
+  /// a row is tapped, which is the only way anyone finds it.
   @override
   String currentUid = 'tizita';
 
@@ -418,6 +419,13 @@ class DemoEstatesRepository implements EstatesRepository {
       Member(uid: 'almaz', name: 'Almaz', email: 'almaz@example.com', role: MemberRole.owner, note: 'Resident · 9-PH'),
       Member(uid: 'netsanet', name: 'Netsanet', email: 'netsanet@example.com', role: MemberRole.finance, note: 'Front office'),
       Member(uid: 'accountant', name: '[Outsourced accountant]', email: 'accountant@example.com', role: MemberRole.finance, note: 'External · books and filings'),
+      // One read-only member, so the role the whole app is arranged around can
+      // actually be looked at: tap this row in Members & Audit and every
+      // button that writes anything disappears. A placeholder name, like the
+      // accountant — a real stakeholder is invited, not seeded. Holds no
+      // share, which is correct: sharesProblem() requires a shareholder to be
+      // an owner, so the five twentieths are untouched.
+      Member(uid: 'stakeholder', name: '[Stakeholder]', email: 'stakeholder@example.com', role: MemberRole.stakeholder, note: 'Read-only · sees the numbers, changes nothing'),
     ]);
 
     // The building the design was drawn for, expanded from the SAME preset the

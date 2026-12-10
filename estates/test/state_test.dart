@@ -532,13 +532,17 @@ void main() {
           s.members.where((m) => m.uid == uid).firstOrNull?.role.name;
       expect(s.members.map((m) => m.name), [
         'Tizita', 'Mekides', 'Samuel', 'Sintayehu', 'Almaz',
-        'Netsanet', '[Outsourced accountant]',
+        'Netsanet', '[Outsourced accountant]', '[Stakeholder]',
       ]);
       for (final uid in ['tizita', 'mekides', 'samuel', 'sintayehu', 'almaz']) {
         expect(roleOf(uid), 'owner', reason: uid);
       }
       expect(roleOf('netsanet'), 'finance');
       expect(roleOf('accountant'), 'finance', reason: 'the accounting is outsourced');
+      // One read-only member, so the role the app is arranged around can be
+      // looked at rather than only described. A placeholder, like the
+      // accountant: a real stakeholder is invited, not seeded.
+      expect(roleOf('stakeholder'), 'stakeholder');
       // Five owners, which is what lets the demo show two-owner approval and
       // the seal; and the demo acts as an owner unless told otherwise.
       expect(s.members.where((m) => m.role == MemberRole.owner), hasLength(5));

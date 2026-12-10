@@ -442,7 +442,7 @@ class _DemoBanner extends StatelessWidget {
         Text(
           broken
               ? tr('FIREBASE DID NOT START · SHOWING THE SAMPLE BUILDING')
-              : tr('SAMPLE BUILDING · NOTHING IS SAVED · CONNECT FIREBASE TO USE REAL DATA'),
+              : tr('SAMPLE BUILDING · NOTHING YOU DO IS SAVED'),
           style: Grimoire.label(size: 10, color: broken ? Grimoire.oxblood : Grimoire.onGoldWash),
           textAlign: TextAlign.center,
         ),
