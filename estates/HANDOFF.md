@@ -110,10 +110,16 @@ Ledger's v1.0.0 and v1.1.0 but nothing for Tewekay yet. When an APK exists:
 gh release create tewekay-v0.1.0 <path-to.apk> --title "Tewekay Profile v0.1.0"
 ```
 
-and point the button at the asset rather than the page. Note a release APK
-built without `android/key.properties` is signed with the **debug key** — fine
-for passing round, wrong for anything public and rejected by Play. Create the
-keystore first.
+and point the button at the asset rather than the page.
+
+**An APK now builds** — `build/app/outputs/flutter-apk/app-release.apk`, 58MB,
+after the desugaring fix in `a33199c`. It was **not** published, on purpose:
+`apksigner` reports its signer as `CN=Android Debug`, because there is no
+`android/key.properties`, and a debug-signed APK is fine for passing round but
+wrong on a public download page and rejected by Play outright. So the keystore
+really does come first, and the `keytool` line is at `README.md:38-57`. That
+decision — publish a debug-signed build now, or create the upload keystore
+first — is Matty's; the APK is sitting there either way.
 
 ### B · Push notifications (the earlier plan's Step 6)
 
@@ -124,7 +130,7 @@ keystore first.
 | device-token rules + tests | **done**, `388d5fa` — 7 tests, 109 passing |
 | the sending server | **done**, `81cdef3` — `estates/server/`, 9 tests |
 | the web service worker | **done**, `5f567b4` — `web/firebase-messaging-sw.js` |
-| the app: register a token, ask for a send | **not built** — see below |
+| the app: register a token, ask for a send | **done**, `470cd3c` — 7 tests, 348 passing |
 
 `estates/server/README.md` is the full account of the server: three kinds of
 notification and no more, the caller never supplies the words, and the three
@@ -138,21 +144,41 @@ the copy inside `app/`. A rewrite, not a second committed copy, so there is
 one file to keep in step with `firebase_options.dart` (whose web block is
 repeated inside it, because a worker cannot read the Dart app's memory).
 
-**Still to do in the app**, and it needs a `pubspec` change so it could not be
-done while the release APK was building:
+**No code is left.** What remains is three things only Matty can do, and
+until all three are done the app simply never pushes — which is why nothing
+is broken in the meantime:
 
-- `firebase_messaging` — version-matched to the **2.x/4.x** Firebase
-  generation already in `pubspec.yaml`, so the `^14.9.x` line, not 15.x.
-- A service that asks permission, reads the token, and writes
-  `userBuildings/{uid}/devices/{token}` with `platform` and `updatedAt` — the
-  only three things the rules will accept there.
-- A **VAPID key** for the web, from Firebase console → Cloud Messaging → Web
-  Push certificates. Matty's to generate; `getToken` needs it on web and
-  silently returns null without it.
-- One call to the server after each of the three writes, failing quietly: the
-  entry is already saved, and the in-app list is the source of truth.
-- An Android notification channel named `tewekay_approvals` — the server
-  already sends that channel id.
+1. **Deploy `estates/server`** as its own Vercel project and set its
+   environment variables. The service-account key comes from Firebase console
+   → Project settings → **Service accounts** → Generate new private key. It is
+   a full admin credential that bypasses `firestore.rules` entirely, so it
+   belongs in Vercel's environment and nowhere else. `server/README.md` has
+   the commands and the variable names.
+2. **Generate a VAPID key** — Firebase console → Cloud Messaging → **Web Push
+   certificates**. On the web `getToken` returns null without it and says
+   nothing, which is why `push.dart` checks for it and logs instead.
+3. **Rebuild the web app with the two defines** and redeploy:
+   `--dart-define=ESTATES_PUSH_URL=…` and `--dart-define=ESTATES_VAPID_KEY=…`.
+   The recipe in `README.md` carries them. Leave both off the demo build.
+
+How the app side works, for whoever reads it next:
+
+- `lib/services/push.dart` registers the device, follows token refreshes,
+  shows a foreground message through the plugin `LocalAlerts` has already
+  initialised (Android will not display a notification to an app that is
+  open), and routes a tap to the screen the server named.
+- `EstatesState` takes a `Nudge` and calls it after a write somebody else has
+  to act on — **and only then**. A spend under the approval limit needs no
+  decision, and one owner's approval out of two decides nothing yet, so
+  neither wakes anybody. There are tests for both.
+- `PushKind` lives in `lib/domain/push_kind.dart`, not beside the service, so
+  the state can name a kind without the whole widget tree pulling in
+  `firebase_messaging`.
+- The nudge **never throws**, and is null on the demo and in any build with no
+  `ESTATES_PUSH_URL`.
+- The channel is `tewekay_approvals`, separate from `estates_alerts`, so a
+  phone can silence rent reminders without silencing an approval somebody is
+  waiting on.
 
 The design decisions below are settled:
 
