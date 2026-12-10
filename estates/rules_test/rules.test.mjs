@@ -1215,3 +1215,59 @@ describe('sealing the opening position', () => {
     });
   });
 });
+
+describe('the devices a person is reachable on', () => {
+  const device = (extra = {}) => ({
+    platform: 'android',
+    updatedAt: serverTimestamp(),
+    label: 'Pixel 8',
+    ...extra,
+  });
+  const ref = (owner, who = owner, token = 'tok1') =>
+    doc(as(who), 'userBuildings', owner, 'devices', token);
+
+  it('a person registers their own device, and updates it', async () => {
+    await assertSucceeds(setDoc(ref('owner'), device()));
+    await assertSucceeds(setDoc(ref('owner'), device({ label: 'Pixel 8 Pro' })));
+  });
+
+  it('every platform the app runs on is allowed, and nothing else', async () => {
+    for (const platform of ['android', 'ios', 'web', 'macos']) {
+      await assertSucceeds(setDoc(ref('owner', 'owner', platform), device({ platform })));
+    }
+    await assertFails(setDoc(ref('owner', 'owner', 'bad'), device({ platform: 'nintendo' })));
+  });
+
+  it('nobody reads or writes anybody else\'s devices', async () => {
+    await assertSucceeds(setDoc(ref('owner'), device()));
+    // Not even another owner of the same building: who is reachable on which
+    // phone is not a list a member should be able to assemble.
+    await assertFails(getDoc(ref('owner', 'owner2')));
+    await assertFails(setDoc(ref('owner', 'owner2'), device()));
+    await assertFails(deleteDoc(ref('owner', 'fin')));
+    await assertFails(getDoc(ref('owner', 'stake')));
+  });
+
+  it('a signed-out stranger gets nothing', async () => {
+    const anon = env.unauthenticatedContext().firestore();
+    await assertFails(getDoc(doc(anon, 'userBuildings', 'owner', 'devices', 'tok1')));
+    await assertFails(setDoc(doc(anon, 'userBuildings', 'owner', 'devices', 'tok1'), device()));
+  });
+
+  it('a device record carries only what sending needs', async () => {
+    await assertFails(setDoc(ref('owner'), { platform: 'android' }));
+    await assertFails(setDoc(ref('owner'), { updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(ref('owner'), device({ label: 'x'.repeat(200) })));
+  });
+
+  it('a person removes their own device, which is how a sign-out is honoured', async () => {
+    await assertSucceeds(setDoc(ref('owner'), device()));
+    await assertSucceeds(deleteDoc(ref('owner')));
+  });
+
+  it('registering a device grants nothing in any building', async () => {
+    await assertSucceeds(setDoc(ref('stake'), device()));
+    // A stakeholder with a phone is still a stakeholder.
+    await assertFails(setDoc(doc(as('stake'), path('expenses', 'x')), expense('stake', 100, 'approved')));
+  });
+});

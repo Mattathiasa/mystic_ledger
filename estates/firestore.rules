@@ -687,6 +687,29 @@ service cloud.firestore {
       allow read, write: if signedIn() && request.auth.uid == uid;
     }
 
+    // ── The devices a person is reachable on ────────────────────────────
+    //
+    // One document per device, keyed by the messaging token, holding only
+    // what is needed to send to it. Nobody reads anybody else's: a list of
+    // whose phone is where is not something a member of a building should be
+    // able to assemble.
+    //
+    // NOT on members/{uid}: that document deliberately refuses a self-write
+    // (`isOwner() && uid != request.auth.uid`), so a person cannot edit their
+    // own membership. Putting a token there would mean opening that.
+    //
+    // The sender is a Vercel Function with a service-account key, which
+    // bypasses these rules — the same arrangement the billing path uses.
+    match /userBuildings/{uid}/devices/{token} {
+      allow read, write: if signedIn() && request.auth.uid == uid
+        && (request.method == 'delete' || (
+          // What it is, when it was last seen, and nothing else.
+          data().platform in ['android', 'ios', 'web', 'macos']
+          && data().updatedAt is timestamp
+          && optString('label', 120)
+        ));
+    }
+
     // "Which buildings am I in?" — a collection-group query over every
     // members collection, filtered to your own uid.
     //
