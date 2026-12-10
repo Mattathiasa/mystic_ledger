@@ -1,0 +1,16 @@
+{
+  "name": "tewekay-push",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Sends the one kind of notification a phone cannot work out for itself: somebody else did something that needs you.",
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}
