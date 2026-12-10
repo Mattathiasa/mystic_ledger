@@ -303,25 +303,50 @@ npx vercel deploy --prod build/web
 ```
 
 **Which build you are shipping matters**, because there are two of them and
-two places they can go:
+they go to different paths:
 
-| | URL | Vercel project |
+| | URL | serves |
 |---|---|---|
-| demo | https://mysticledger-estates.vercel.app | `mystic_ledger-estates` |
-| Tewekay, live | https://estates-app-seven.vercel.app | `estates-app` |
+| the site | https://estates-app-seven.vercel.app | landing page `/`, demo page `/demo`, demo app `/demo/app/`, real app `/app/` |
+| superseded | https://mysticledger-estates.vercel.app | the old standalone demo, still up, no longer deployed to |
 
-The live site serves the **landing page** at `/` with the **app** at `/app/`,
-so it is deployed from `landing_page/`, not from `build/web`:
+Everything ships from **`landing_page/`** — one deployment, one Vercel project
+(`estates-app`), three things inside it. The demo and the real app are separate
+Flutter builds that differ only by a `--dart-define`, so they must be built
+separately and copied to separate directories.
+
+**The real app**, at `/app/`:
 
 ```bash
 flutter build web --release --base-href=/app/ \
   --dart-define=ESTATES_PUSH_URL=https://tewekay-push.vercel.app \
   --dart-define=ESTATES_VAPID_KEY=PASTE_THE_WEB_PUSH_KEY
 rm -rf landing_page/app && cp -R build/web landing_page/app
+```
+
+**The demo**, at `/demo/app/` — a different base href, the flag, and
+deliberately none of the push defines:
+
+```bash
+flutter build web --release --base-href=/demo/app/ --dart-define=ESTATES_DEMO=true
+rm -rf landing_page/demo/app && mkdir -p landing_page/demo && cp -R build/web landing_page/demo/app
+```
+
+**Then deploy once**, with whichever of the two you rebuilt now sitting beside
+the other:
+
+```bash
 vercel link --yes --project estates-app --cwd landing_page
 rm -f landing_page/.env.local
 vercel deploy --prod --yes --archive=tgz --cwd landing_page
 ```
+
+Both `landing_page/app/` and `landing_page/demo/app/` are gitignored build
+output, so **whichever you do not rebuild is whatever was last copied there**.
+Check the base href in each `index.html` before deploying if in doubt — and
+note the demo build has no Firebase config compiled into it at all
+(`ESTATES_DEMO` is a compile-time const, so the whole initialisation branch is
+tree-shaken), which is a quick way to tell the two `main.dart.js` apart.
 
 The two push defines are optional and the build is fine without them — it
 simply never registers a device or asks for a send. `ESTATES_PUSH_URL` is
@@ -330,23 +355,12 @@ comes from Firebase console → Cloud Messaging → **Web Push certificates**, a
 on the web `getToken` returns null without it and says nothing. Leave both off
 the demo build: the sample building has nobody to notify.
 
-`landing_page/app/` is gitignored — it is build output. The demo still ships
-from `build/web`:
-
-```bash
-# the demo
-flutter build web --release --dart-define=ESTATES_DEMO=true
-vercel link --yes --project mystic_ledger-estates --cwd build/web
-rm -f build/web/.env.local
-vercel deploy --prod --yes --archive=tgz --cwd build/web
-```
-
-The re-link is not optional. `flutter build web` wipes `build/`, taking the
-`.vercel` link with it, so a deploy goes to whichever project was linked
-last — which is how the real app ends up on the demo's URL. The `rm` is for
-the live `VERCEL_OIDC_TOKEN` that `vercel link` writes into
-`build/web/.env.local`; `web/.vercelignore` already keeps it out of the
-upload, and deleting it means not relying on that.
+The re-link is not optional. `flutter build web` wipes `build/`, taking any
+`.vercel` link inside it with it, so a deploy goes to whichever project was
+linked last — which is how the real app once ended up on the demo's URL. The
+`rm` is for the live `VERCEL_OIDC_TOKEN` that `vercel link` writes into
+`landing_page/.env.local`; `landing_page/.vercelignore` already keeps it out
+of the upload, and deleting it means not relying on that.
 
 Run both from `estates/`, not the repo root. The root `vercel.json` and
 `.vercelignore` belong to the **landing page**: they rewrite every request

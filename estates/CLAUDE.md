@@ -89,20 +89,29 @@ shapes. **Every amount and bank in them is sample data** — never seed a figure
 or a bank from a mockup.
 
 Names are where the line moved (Matty, Dec 2026). The **demo repository** is
-the TAMSS building: Tizita, Mekides, Samuel and Sintayehu as owners, Netsanet
-on finance, and Almaz reading as a stakeholder while she lives in the
-ninth-floor tent house. That is deliberate and tested — don't put
-`[Building name]` back. A **real Firestore building** still enters its own
-name, members and shares through Admin and invites, and the demo seeds no
-shares at all, so the Overview keeps asking for them.
+the TAMSS building: Tizita, Mekides, Samuel, Sintayehu **and Almaz** as
+owners, Netsanet and an outsourced accountant on finance, and one
+`[Stakeholder]` who reads everything and writes nothing. That is deliberate
+and tested — don't put `[Building name]` back. A **real Firestore building**
+still enters its own name, members and shares through Admin and invites.
 
-Two things the cast is carrying:
+Three things the cast is carrying:
 
-- **Four owners, because the demo has to show two-owner approval and the
+- **Five owners, because the demo has to show two-owner approval and the
   seal.** One owner alone can do neither.
-- **Almaz is in the name but is not an owner**, so she holds no share:
-  `sharesProblem()` requires a shareholder to be an owner. She is the one
-  stakeholder, which is also what makes the read-only role demonstrable.
+- **Shares ARE seeded** — five holders at 20% each (`demo_repository.dart`),
+  which is what makes the Overview read "The Five Shares" rather than ask for
+  them. `sharesProblem()` requires every shareholder to be an owner, which is
+  why the stakeholder holds none.
+- **`[Stakeholder]` is a placeholder, like `[Outsourced accountant]`** — a
+  real one is invited, never seeded. It exists so the read-only role can be
+  *looked at*: tap the row in Members & Audit and every button that writes
+  anything goes.
+
+What the demo **deliberately leaves blank** is the building's own details —
+`goLiveDate` unset, `ownership` unset — so Admin's eight-step strip has
+something real to ask for. `test/setup_progress_test.dart` says so in as many
+words. Don't "fix" it.
 
 All twelve steps of the build-out are done:
 
@@ -323,19 +332,45 @@ and staff reuse `setting`.
 Adding a value to `AuditKind` also means adding a case to the colour switch
 in `members_screen.dart`, which the analyzer will insist on.
 
-Web: **two deployments, two Vercel projects, one flag between them.**
+Web: **one deployment, four things inside it.** Everything ships from
+`landing_page/` to the `estates-app` project.
 
-| | URL | Vercel project | built with |
-|---|---|---|---|
-| demo | https://mysticledger-estates.vercel.app | `mystic_ledger-estates` | `--dart-define=ESTATES_DEMO=true`, deployed from `build/web` |
-| Tewekay, live | https://estates-app-seven.vercel.app | `estates-app` | landing page at `/`, app at `/app/`, deployed from `landing_page/` |
+| path | what | built with |
+|---|---|---|
+| `/` | the landing page | `landing_page/index.html`, static |
+| `/demo` | the demo page, the link to hand out | `landing_page/demo.html`, static |
+| `/demo/app/` | the sample building | `--base-href=/demo/app/ --dart-define=ESTATES_DEMO=true` → `landing_page/demo/app/` |
+| `/app/` | the real ledger | `--base-href=/app/` → `landing_page/app/` |
 
-The live site is **the landing page with the app inside it**, not the app on
-its own: `landing_page/index.html` at `/`, and `flutter build web --release
---base-href=/app/` copied into `landing_page/app/` (gitignored). Deploy the
-whole `landing_page/` directory. Its `vercel.json` routes `/app/*` to the
-Flutter entry; the `vercel.json` the Flutter build leaves inside `app/` is
-ignored by Vercel and `.vercelignore` keeps it out of the upload.
+`mysticledger-estates.vercel.app` is **superseded** — the old standalone demo.
+Still up, no longer deployed to; `/demo/app/` is the canonical one.
+
+Both app directories are gitignored build output, so **whichever you do not
+rebuild is whatever was last copied there**. The two builds differ only by a
+`--dart-define`, and the quickest way to tell them apart is that the demo's
+`main.dart.js` contains **no Firebase config at all**: `ESTATES_DEMO` is a
+compile-time const, so the whole initialisation branch is tree-shaken and the
+demo build cannot reach the real database even by accident.
+
+`landing_page/vercel.json` routes it: `/demo` → `demo.html` explicitly (so the
+`demo/` directory beside it is never consulted for the bare path), then the two
+SPA fallbacks. The `vercel.json` each Flutter build leaves inside its own
+directory is ignored by Vercel — only the deploy root's counts — and
+`.vercelignore` keeps both out of the upload along with any `.vercel` link.
+
+**`demo.html` does not load `app.js`.** That file is 41KB and builds a Three.js
+scene bound to the landing page's own canvas. The demo page loads `styles.css`
+and a 40-line `demo.js`; the landing page's GSAP reveals are all `gsap.from()`,
+so markup sits in its natural visible state without them and the page reads
+correctly with no JavaScript at all. Keep it that way.
+
+**`lang.js` holds the language choice** (`localStorage`, `tewekay.lang`), read
+and written by both pages. It used to be a local variable in `app.js`, so
+switching to Amharic and clicking through to another page lost it.
+
+**Two different things were called "demo".** The nav's and the CTA's buttons
+open a *walkthrough-request form*, not a demo — they say "Book a Walkthrough"
+now. "Live Demo" / "Open the Demo" always means `/demo`.
 
 **`estates-app` is git-linked and was publishing the wrong site.** A push
 built the repo root, whose `vercel.json` publishes the *Mystic Ledger*
@@ -343,38 +378,21 @@ landing page, and it replaced Tewekay with it. Its Ignored Build Step is now
 `exit 0`, the same guard the demo project has. Don't remove it: Vercel cannot
 build Flutter, so a git deploy can only ever publish the wrong thing.
 
-The flag is what `main.dart` reads to open the sample building without
-touching Firebase. The demo URL was a demo only because the config stub
-threw; now that Firebase is configured, a plain build deployed there would be
-the real ledger wearing the demo's address.
-
-`flutter build web` wipes `build/`, taking the `.vercel` link with it — so
-whichever project was linked last is where a deploy goes. **Re-link before
-every deploy**, or the wrong app lands on the wrong URL:
-
-```
-vercel link --yes --project estates-app --cwd build/web
-```
-
-`vercel link` also drops a live `VERCEL_OIDC_TOKEN` into
-`build/web/.env.local`. `web/.vercelignore` keeps it out of the upload;
-delete it anyway.
+`flutter build web` wipes `build/`, so **build one, copy it out, build the
+other, copy it out, then deploy `landing_page/` once.** `vercel link` drops a
+live `VERCEL_OIDC_TOKEN` into `landing_page/.env.local`;
+`landing_page/.vercelignore` keeps it out of the upload — delete it anyway.
 
 Firebase: project **`mystic-ledger-estates`** (on the shimelesbezawork
 account), Firestore in **eur3**. `.firebaserc` records it.
 
-Deploy with `flutter build web --release` then, from `estates/`,
-`vercel deploy --prod --yes --archive=tgz --cwd build/web`. The root
-`vercel.json`/`.vercelignore` belong to the landing page; `web/vercel.json`
-and `web/.vercelignore` are copied into `build/web` by every build.
-
 Don't change these project settings: Root Directory **empty** (an upload of
-`build/web` has no `estates/` inside it) and Ignored Build Step **`exit 0`**
+`landing_page/` has no `estates/` inside it) and Ignored Build Step **`exit 0`**
 (the project auto-deploys `main`, but Vercel cannot build Flutter, and with
-an empty root it would publish the *landing page* over Estates — so git
-deploys are cancelled and CLI deploys are the only way this ships).
-`--archive=tgz` matters: without it the upload stalls on the thousands of
-files in `canvaskit/` and `assets/`. See README → "Put it on the web".
+an empty root a git deploy publishes the *Mystic Ledger* landing page over
+Tewekay — so git deploys are cancelled and CLI deploys are the only way this
+ships). `--archive=tgz` matters: without it the upload stalls on the thousands
+of files in two `canvaskit/` directories. See README → "Put it on the web".
 
 ## It is a platform, not one building
 

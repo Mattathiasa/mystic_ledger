@@ -121,6 +121,43 @@ really does come first, and the `keytool` line is at `README.md:38-57`. That
 decision — publish a debug-signed build now, or create the upload keystore
 first — is Matty's; the APK is sitting there either way.
 
+### A2 · The demo, and the link to send (done)
+
+Matty asked for *"a demo page to show the stakeholders and the link available
+from the landing page"*. **The link is https://estates-app-seven.vercel.app/demo.**
+
+| path | what |
+|---|---|
+| `/demo` | the page: open it, who you are, five screens, and that it is all invented |
+| `/demo/app/` | the sample building itself, `--dart-define=ESTATES_DEMO=true` |
+
+Four things worth knowing about it:
+
+- **`demo.html` loads no `app.js`.** That file is 41KB and builds a Three.js
+  scene bound to the landing page's own canvas. The demo page takes
+  `styles.css` and a 40-line `demo.js`, and because the landing page's GSAP
+  reveals are all `gsap.from()` it reads correctly with no JavaScript at all.
+- **`lang.js`** now holds the language choice in `localStorage`. It used to be
+  a local variable in `app.js`, so switching to Amharic and clicking through
+  to another page lost it.
+- **"Book Demo" never opened a demo** — it opens a walkthrough-request form.
+  Those buttons say "Book a Walkthrough" now. Don't let the word drift back.
+- **The demo build has no Firebase config compiled into it**, because
+  `ESTATES_DEMO` is a compile-time const and the whole initialisation branch is
+  tree-shaken. It cannot reach the real database even by accident — and it is
+  the quickest way to tell the two `main.dart.js` files apart.
+
+The sample building gained one `[Stakeholder]` member so the read-only role can
+be *looked at* rather than only described: tap the row in Members & Audit and
+every button that writes anything disappears. What the demo still leaves blank
+on purpose is the building's own details, so Admin's eight-step strip has
+something real to ask for — `test/setup_progress_test.dart` says so, so don't
+fix it.
+
+Redeploying it is in `README.md` → "Put it on the web": build both web apps
+into their two directories, then deploy `landing_page/` once. Whichever you do
+not rebuild is whatever was last copied there.
+
 ### B · Push notifications (the earlier plan's Step 6)
 
 **Three of the four pieces are now built.** What is left is the Dart side.
