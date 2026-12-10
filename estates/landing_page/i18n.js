@@ -183,6 +183,22 @@ export const TRANSLATIONS = {
     faq4A:
       'Each unit is tagged as Commercial or Residential. Commercial units automatically apply 15% VAT (Proc. 1341/2024), while residential apartments remain VAT-exempt, and rental income tax (Proc. 1395/2025) is estimated per co-owner share.',
 
+    getEye: 'GET THE APP',
+    getTitle: 'Two ways in. The same ledger.',
+    getDesc:
+      'The web app runs in any browser and needs nothing installed. The Android app adds reminders that arrive on the phone — rent days, filing dates, a lease about to end — and keeps working when the connection does not.',
+    getWebKicker: 'BROWSER',
+    getWebTitle: 'Web app',
+    getWebBody:
+      'Sign in and the building opens. Best on a laptop, where the whole floor map and every figure fit on one screen.',
+    getWebCta: 'Open the Web App',
+    getApkKicker: 'ANDROID',
+    getApkTitle: 'Android app',
+    getApkBody:
+      'Everything the web app does, plus reminders on the phone and a ledger that still opens with no signal.',
+    getApkCta: 'Download the APK',
+    getApkNote:
+      'Installing an APK asks Android to allow apps from this source — that is expected. iPhone: open the web app and add it to your Home Screen.',
     ctaEye: 'READY FOR CLARITY',
     ctaTitle: 'Give every owner a clear view of the building.',
     ctaDesc:
@@ -411,6 +427,22 @@ export const TRANSLATIONS = {
     faq4A:
       'እያንዳንዱ ክፍል ንግድ ወይም መኖሪያ ተብሎ ይመዘገባል። የንግድ ክፍሎች 15% ቫት (አዋጅ 1341/2024) ሲያስሉ፣ የመኖሪያ ቤቶች ከቫት ነፃ ይሆናሉ፤ የኪራይ ገቢ ግብርም (አዋጅ 1395/2025) በባለቤትነት ድርሻ ይሰላል።',
 
+    getEye: 'መተግበሪያውን ያግኙ',
+    getTitle: 'ሁለት መንገድ። አንድ መዝገብ።',
+    getDesc:
+      'የዌብ መተግበሪያው በማንኛውም ማሰሻ (browser) ይሠራል፤ ምንም መጫን አያስፈልግም። የአንድሮይድ መተግበሪያው ደግሞ ማስታወሻዎችን ወደ ስልክዎ ያደርሳል — የኪራይ ቀናት፣ የማስታወቂያ ቀናት፣ ሊያልቅ የተቃረበ ውል — እና ኔትወርክ ባይኖርም መሥራቱን ይቀጥላል።',
+    getWebKicker: 'ማሰሻ',
+    getWebTitle: 'የዌብ መተግበሪያ',
+    getWebBody:
+      'ይግቡ፤ ሕንፃው ይከፈታል። በላፕቶፕ ላይ የተሻለ ነው — ሙሉው የወለል ካርታና እያንዳንዱ አኃዝ በአንድ ማያ ገጽ ላይ ይገባል።',
+    getWebCta: 'የዌብ መተግበሪያውን ክፈት',
+    getApkKicker: 'አንድሮይድ',
+    getApkTitle: 'የአንድሮይድ መተግበሪያ',
+    getApkBody:
+      'የዌብ መተግበሪያው የሚያደርገውን ሁሉ፣ በተጨማሪም በስልክ ላይ ማስታወሻዎችና ኔትወርክ ሳይኖር የሚከፈት መዝገብ።',
+    getApkCta: 'APK አውርድ',
+    getApkNote:
+      'APK መጫን አንድሮይድ ከዚህ ምንጭ መተግበሪያዎችን እንዲፈቅድ ይጠይቃል — ይህ የተለመደ ነው። አይፎን፦ የዌብ መተግበሪያውን ከፍተው ወደ መነሻ ማያ ገጽዎ ያክሉት።',
     ctaEye: 'ለግልጽነት ዝግጁ ነዎት?',
     ctaTitle: 'ለእያንዳንዱ ባለቤት የሕንፃውን ግልጽ ሁኔታ ያሳዩ።',
     ctaDesc:
