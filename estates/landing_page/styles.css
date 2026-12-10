@@ -1910,3 +1910,105 @@ h3 {
   font-size: 0.82rem;
   line-height: 1.55;
 }
+
+/* ── The demo page (demo.html) ───────────────────────────────────────────────
+   A separate page with no Three.js stage behind it, so it sets its own ground
+   and reuses everything else: .section-pad, .section-head, .roles-grid,
+   .role-card, .step-badge, .cta-banner. Only what has no equivalent is new. */
+
+.page-plain {
+  background-image: radial-gradient(
+    120% 80% at 50% -10%,
+    rgba(201, 169, 98, 0.1),
+    transparent 60%
+  );
+  background-repeat: no-repeat;
+}
+
+.demo-h1 {
+  /* The landing page's h2 size: this is an h1 for the document outline, not a
+     louder heading. */
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 5vw, 3.4rem);
+  line-height: 1.1;
+  margin: 0;
+}
+
+.demo-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-block-start: 2.25rem;
+}
+
+.demo-launch {
+  font-size: 1.05rem;
+  padding-inline: clamp(1.75rem, 4vw, 2.75rem);
+}
+
+.demo-terms {
+  margin: 0;
+  max-width: 46ch;
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: var(--parchment-dim);
+}
+
+/* Five items, so auto-fit rather than the timeline's fixed three columns —
+   otherwise the last row is left with two cards and a hole. */
+.demo-steps {
+  list-style: none;
+  margin: 2.5rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1.35rem;
+  counter-reset: demo-step;
+}
+
+.demo-step {
+  background: var(--glass);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: clamp(1.5rem, 3vw, 2rem);
+  box-shadow: var(--shadow-glow);
+}
+
+.demo-step h3 {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 2vw, 1.4rem);
+  line-height: 1.25;
+}
+
+.demo-step p {
+  margin: 0;
+  color: var(--parchment-dim);
+}
+
+/* The demo page's role cards carry no tilt-card, because app.js (which drives
+   the tilt) is deliberately not loaded here. Keep the hover lift, though. */
+.page-plain .role-card:hover {
+  transform: translateY(-3px);
+}
+
+/* A quiet fourth option in the hero, under the three buttons: a link rather
+   than a button, because it leads somewhere instead of doing something. */
+.hero-demo-link {
+  align-self: center;
+  font-family: var(--font-label);
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  color: var(--gold-leaf);
+  text-decoration: none;
+  border-block-end: 1px solid transparent;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.hero-demo-link:hover,
+.hero-demo-link:focus-visible {
+  color: var(--gold-glow);
+  border-block-end-color: var(--gold-glow);
+}

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { TRANSLATIONS } from './i18n.js';
+import { savedLang, saveLang } from './lang.js';
 
 /* ============================================================================
  * 1. Responsive Navbar (ResizeObserver + Popover sync)
@@ -1024,7 +1025,8 @@ function initInteractions(sceneCtrl) {
   // English / Amharic (EN | አማ) Language Toggle (full-page coverage)
   const langBtn = document.getElementById('lang-toggle');
   if (langBtn) {
-    let lang = 'en';
+    // Remembered across pages, so clicking through to /demo keeps the choice.
+    let lang = savedLang();
     const applyLang = (nextLang) => {
       lang = nextLang;
       document.documentElement.lang = lang;
@@ -1044,8 +1046,14 @@ function initInteractions(sceneCtrl) {
       recalcEstimator();
     };
 
+    // Every render function applyLang calls is defined above this point, so
+    // applying a stored choice here is the same work the click handler does.
+    if (lang !== 'en') applyLang(lang);
+
     langBtn.addEventListener('click', () => {
-      applyLang(lang === 'en' ? 'am' : 'en');
+      const next = lang === 'en' ? 'am' : 'en';
+      saveLang(next);
+      applyLang(next);
     });
   }
 

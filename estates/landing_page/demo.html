@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111315">
+  <meta name="description" content="Open the Tewekay Profile demo — the TAMSS building, already filled in. No sign-in, nothing saved. See what an owner, the finance team and a read-only stakeholder each see.">
+  <title>Live Demo | Tewekay Profile</title>
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+Ethiopic:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=7">
+</head>
+<body class="page-plain">
+  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+
+  <!-- Site Header / Responsive Navbar. Same markup as the landing page, with
+       every in-page anchor absolute (/#…) because this is a different page. -->
+  <header class="site-header" id="site-header">
+    <div class="header-inner">
+      <a class="site-logo" href="/" aria-label="Tewekay Profile home">
+        <img src="logo.svg" alt="" width="38" height="38" class="logo-svg">
+        <span class="logo-text">
+          <span class="logo-title">Tewekay Profile</span>
+          <span class="logo-sub" lang="am">ተወካይ ፕሮፋይል</span>
+        </span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <button
+          class="menu-button"
+          type="button"
+          popovertarget="site-menu"
+          popovertargetaction="toggle"
+          aria-controls="site-menu"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+          <span data-i18n="menuBtn">Menu</span>
+        </button>
+
+        <ul id="site-menu" class="site-menu" popover="auto">
+          <li><a href="/#clarity" data-i18n="navClarity">Clarity</a></li>
+          <li><a href="/#architecture" data-i18n="navEngine">10-Floor Engine</a></li>
+          <li><a href="/#roles" data-i18n="navRoles">Stakeholders</a></li>
+          <li><a href="/#pricing" data-i18n="navPricing">Pricing</a></li>
+          <li>
+            <button type="button" id="lang-toggle" class="lang-toggle" aria-label="Switch language to Amharic">EN · አማ</button>
+          </li>
+          <li><a href="/app/" class="nav-login" data-i18n="navLogin">Log In</a></li>
+          <li>
+            <a href="/demo/app/" class="nav-cta" data-i18n="navTryDemo">Open the Demo</a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <!-- 1 · OPEN IT -->
+    <section class="section-pad demo-open" id="open-it">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow" data-i18n="dmEye">LIVE DEMO</p>
+          <h1 class="reveal-title demo-h1" data-i18n="dmTitle">The TAMSS building, already filled in.</h1>
+          <p class="section-desc" data-i18n="dmLead">
+            A whole year of a ten-floor Addis building is loaded and waiting: tenants on
+            every floor, rent collected and rent still owed, bills waiting for a second
+            owner to agree, staff paid, and the month's tax worked out. Open it and press
+            anything.
+          </p>
+        </div>
+
+        <div class="demo-actions">
+          <a href="/demo/app/" class="btn-primary magnetic demo-launch" data-i18n="dmLaunch">Open the Demo →</a>
+          <p class="demo-terms" data-i18n="dmTerms">
+            No sign-in, no email, nothing to install. Nothing you do is saved — reload the
+            page and the building is back exactly as it was.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 · WHO YOU ARE SIGNED IN AS -->
+    <section class="section-pad" id="who">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow" data-i18n="dmWhoEye">WHO YOU ARE</p>
+          <h2 class="reveal-title" data-i18n="dmWhoTitle">You open it as an owner. You can become anyone.</h2>
+          <p class="section-desc" data-i18n="dmWhoDesc">
+            The demo signs you in as <strong>Tizita</strong>, one of the five owners. The part
+            most people never find: go to <strong>Members &amp; Audit</strong> and tap any
+            name — the whole app reloads as that person, with exactly what they are allowed
+            to see and do. It is the quickest way to understand how the ledger keeps one set
+            of numbers and three different sets of permissions.
+          </p>
+        </div>
+
+        <div class="roles-grid">
+          <article class="role-card">
+            <span class="role-stamp" data-i18n="dmR1Stamp">OWNER · YOU START HERE</span>
+            <h3 data-i18n="dmR1Title">Tizita, Mekides, Samuel, Sintayehu, Almaz</h3>
+            <p data-i18n="dmR1Desc">
+              Sees every figure, approves spending, and edits the building itself. A bill at
+              or above the limit needs <strong>two different owners</strong> — so even here,
+              acting alone will not get one through.
+            </p>
+            <div class="role-chips">
+              <span data-i18n="dmR1ChipA">Approves spending</span>
+              <span data-i18n="dmR1ChipB">Holds a fifth</span>
+              <span data-i18n="dmR1ChipC">Edits everything</span>
+            </div>
+          </article>
+
+          <article class="role-card">
+            <span class="role-stamp" data-i18n="dmR2Stamp">FINANCE</span>
+            <h3 data-i18n="dmR2Title">Netsanet, and an outsourced accountant</h3>
+            <p data-i18n="dmR2Desc">
+              Raises invoices, records payments and bills, runs payroll, keeps the books. May
+              enter a spend but cannot approve one, and cannot change who the owners are or
+              what they own.
+            </p>
+            <div class="role-chips">
+              <span data-i18n="dmR2ChipA">Invoices &amp; payments</span>
+              <span data-i18n="dmR2ChipB">Payroll</span>
+              <span data-i18n="dmR2ChipC">No approvals</span>
+            </div>
+          </article>
+
+          <article class="role-card">
+            <span class="role-stamp" data-i18n="dmR3Stamp">STAKEHOLDER</span>
+            <h3 data-i18n="dmR3Title">Family, silent partners, a bank</h3>
+            <p data-i18n="dmR3Desc">
+              Reads the same numbers as the owners and writes nothing at all. Tap
+              <strong>[Stakeholder]</strong> in the demo and watch every button that saves
+              something disappear — the transparency is real and so is the limit.
+            </p>
+            <div class="role-chips">
+              <span data-i18n="dmR3ChipA">Read-only</span>
+              <span data-i18n="dmR3ChipB">Same figures</span>
+              <span data-i18n="dmR3ChipC">Full audit log</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 · START HERE -->
+    <section class="section-pad" id="start-here">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow" data-i18n="dmStartEye">WHERE TO LOOK</p>
+          <h2 class="reveal-title" data-i18n="dmStartTitle">Five screens, in this order.</h2>
+          <p class="section-desc" data-i18n="dmStartDesc">
+            Everything below is already in the demo. Ten minutes end to end.
+          </p>
+        </div>
+
+        <ol class="demo-steps">
+          <li class="demo-step">
+            <span class="step-badge" data-i18n="dmS1Badge">01 · TODAY</span>
+            <h3 data-i18n="dmS1Title">What is in the bank, and who owes rent</h3>
+            <p data-i18n="dmS1Desc">
+              Three accounts with their balances, the total, and the date the figures last
+              agreed with a bank statement. Then the month's rent: collected, outstanding,
+              and which units are behind.
+            </p>
+          </li>
+          <li class="demo-step">
+            <span class="step-badge" data-i18n="dmS2Badge">02 · EXPENSES</span>
+            <h3 data-i18n="dmS2Title">Two bills waiting for a second owner</h3>
+            <p data-i18n="dmS2Desc">
+              A water pump and a lobby repaint, both over the building's limit. Approve one
+              and it stays pending: it is still short an owner. One owner alone <em>can</em>
+              refuse it, though — agreement is needed to spend, not to decline.
+            </p>
+          </li>
+          <li class="demo-step">
+            <span class="step-badge" data-i18n="dmS3Badge">03 · PAYROLL</span>
+            <h3 data-i18n="dmS3Title">Last month sealed, the tax still to hand over</h3>
+            <p data-i18n="dmS3Desc">
+              Five staff, each line worked out from the salary and the income-tax brackets,
+              with pension at 7% from them and 11% from the building. Sealed, so the figures
+              are what was actually paid — and the card still asks whether the tax and the
+              pension have been handed over.
+            </p>
+          </li>
+          <li class="demo-step">
+            <span class="step-badge" data-i18n="dmS4Badge">04 · TAX CENTER</span>
+            <h3 data-i18n="dmS4Title">The month's returns, and the Ethiopian year</h3>
+            <p data-i18n="dmS4Desc">
+              VAT, supplier withholding, employee income tax and pension for the month. Then
+              the fiscal year — Hamle 1 to Sene 30 — in four Ethiopian quarters, with the
+              yearly reckoning underneath. No filing date is the app's: those come from your
+              accountant.
+            </p>
+          </li>
+          <li class="demo-step">
+            <span class="step-badge" data-i18n="dmS5Badge">05 · ADMIN</span>
+            <h3 data-i18n="dmS5Title">The eight steps of moving a building in</h3>
+            <p data-i18n="dmS5Desc">
+              The sample building is deliberately left half set up, so you can see the strip
+              across the top working out what is still missing from what has actually been
+              entered — never from a ticked box. This is the screen a real building starts on.
+            </p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 4 · THIS IS SAMPLE DATA -->
+    <section class="section-pad cta-section" id="sample-data">
+      <div class="container">
+        <div class="cta-banner">
+          <div>
+            <p class="eyebrow" data-i18n="dmSampleEye">ONE THING TO BE CLEAR ABOUT</p>
+            <h2 data-i18n="dmSampleTitle">Every figure in it is invented.</h2>
+            <p class="section-desc" data-i18n="dmSampleDesc">
+              TAMSS is a worked example, not a real set of books. The banks are
+              <em>[Bank]</em>, the balances are made up, and the tenants are nobody. A real
+              building enters its own name, its own members, its own shares and its own
+              accounts — and from that moment nothing in it came from us.
+            </p>
+          </div>
+          <div class="cta-actions">
+            <a href="/demo/app/" class="btn-primary magnetic" data-i18n="dmSampleOpen">Open the Demo</a>
+            <a href="/app/" class="btn-secondary magnetic" data-i18n="dmSampleReal">Go to the Real App</a>
+            <a href="/#pricing" class="btn-ghost" data-i18n="dmSamplePricing">See Pricing</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand-row">
+        <img src="logo.svg" alt="" width="34" height="34" class="logo-svg">
+        <div>
+          <strong class="footer-brand">Tewekay Profile</strong>
+          <span lang="am" class="footer-am">ተወካይ ፕሮፋይል</span>
+          <p class="footer-copy" data-i18n="footerCopy">A clear building ledger for owners, finance teams, and stakeholders.</p>
+        </div>
+      </div>
+      <p class="footer-meta" data-i18n="footerMeta">Addis Ababa · Built for Mixed-Use Real Estate</p>
+    </div>
+  </footer>
+
+  <script type="module" src="demo.js?v=1"></script>
+</body>
+</html>
