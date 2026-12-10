@@ -100,7 +100,19 @@ Decided with Matty: **the APK goes to a GitHub Release**, not the repo — it is
 ~40MB and the repo is public. `gh release create`, then the landing page links
 to the asset.
 
-**Blocked.** The APK cannot be built — see §4.
+**Blocked.** The APK cannot be built here — see §4. The section is built and
+committed (`43267ce`); its download button points at the repo's **releases
+page**, which has Mystic Ledger's v1.0.0 and v1.1.0 but nothing for Tewekay
+yet. When an APK exists:
+
+```
+gh release create tewekay-v0.1.0 <path-to.apk> --title "Tewekay Profile v0.1.0"
+```
+
+and point the button at the asset rather than the page. Note a release APK
+built without `android/key.properties` is signed with the **debug key** — fine
+for passing round, wrong for anything public and rejected by Play. Create the
+keystore first.
 
 ### B · Push notifications (the earlier plan's Step 6)
 
@@ -161,7 +173,19 @@ itself: *somebody else did something that needs you.*
    ```
    flutter config --jdk-dir /opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
    ```
-   Everything in §3A and §3C waits on this.
+   That was only half of it. The AGP version was the other half — Flutter
+   3.50 refuses to apply its Gradle plugin below **9.1.1** and the project
+   pinned 9.1.0; fixed in `66b2c0e`. With both right, the build gets as far as
+   resolving dependencies.
+
+   **The third thing is the network.** Gradle's dependency downloads from
+   Maven Central time out on this connection — the Kotlin plugin jar alone
+   did not finish in 25 seconds. Raising the timeouts gets further:
+   ```
+   -Dorg.gradle.internal.http.socketTimeout=180000    -Dorg.gradle.internal.http.connectionTimeout=180000
+   ```
+   A release APK has still not been produced here. Try it on a better
+   connection; once Gradle has filled its cache the problem goes away.
 
 2. **Firebase sign-up is disabled.** Email/Password *is* enabled, but a probe
    of the sign-up endpoint returns `ADMIN_ONLY_OPERATION` — Google now
