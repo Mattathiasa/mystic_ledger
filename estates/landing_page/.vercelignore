@@ -1,5 +1,5 @@
-# This directory is the deploy root: the Tewekay landing page at /, with the
-# Flutter web app prebuilt into app/.
+# This directory is the deploy root: the Tewekay landing page at /, the real
+# Flutter web app prebuilt into app/, and the demo build into demo/app/.
 #
 # `vercel link` drops a .env.local holding a live VERCEL_OIDC_TOKEN into the
 # directory it links, and the Flutter build leaves its own vercel.json and a
@@ -10,3 +10,5 @@
 .vercel
 app/.vercel
 app/vercel.json
+demo/app/.vercel
+demo/app/vercel.json
