@@ -150,9 +150,11 @@ Four things worth knowing about it:
 The sample building gained one `[Stakeholder]` member so the read-only role can
 be *looked at* rather than only described: tap the row in Members & Audit and
 every button that writes anything disappears. What the demo still leaves blank
-on purpose is the building's own details, so Admin's eight-step strip has
-something real to ask for — `test/setup_progress_test.dart` says so, so don't
-fix it.
+on purpose is the building's own TIN and start date, so Admin's eight-step
+strip still has something real to ask for — `test/setup_progress_test.dart`
+says so, so don't fix either one. `ownership` is no longer one of the blanks:
+it's `OwnershipType.company` now, settling the open question `CLAUDE.md`
+carried since the start (the owners confirmed TAMSS is a business).
 
 Redeploying it is in `README.md` → "Put it on the web": build both web apps
 into their two directories, then deploy `landing_page/` once. Whichever you do
