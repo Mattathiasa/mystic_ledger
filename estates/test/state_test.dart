@@ -140,6 +140,11 @@ void main() {
 
   test('tax estimate appears once ownership is set', () async {
     final s = await load();
+    // The demo now seeds ownership as company, so unsetting it first proves
+    // the same point the test always has — no estimate while it is unset,
+    // one once it's set — independent of where the seed itself starts.
+    await s.setOwnership(OwnershipType.unset, const []);
+    await _settle();
     expect(s.rentalTaxSoFar, isNull);
     await s.setOwnership(OwnershipType.company, const []);
     await _settle();
