@@ -370,11 +370,30 @@ The splash removes itself when Flutter mounts `flutter-view`/`flt-glass-pane`,
 with a 30s timeout so a renamed element means an overstaying splash and never
 a hidden app. Don't give it a percentage — nothing there knows the progress.
 
-**`demo.html` does not load `app.js`.** That file is 41KB and builds a Three.js
-scene bound to the landing page's own canvas. The demo page loads `styles.css`
-and a 40-line `demo.js`; the landing page's GSAP reveals are all `gsap.from()`,
-so markup sits in its natural visible state without them and the page reads
-correctly with no JavaScript at all. Keep it that way.
+**`demo.html` now carries the full Three.js/GSAP treatment, on purpose —
+this reverses an earlier decision.** It used to load neither, deliberately,
+to stay light for a stakeholder clicking straight through to "Open the Demo."
+Overridden explicitly: the ask was for the same award-winning feel as the
+landing page, not a lighter version of it. Don't "fix" it back to being
+JS-free — that is no longer the intent.
+
+What made the reversal affordable is `scene.js`: the one-third of `app.js`
+that never belonged to the landing page alone — the Three.js tower
+(`initBuildingScene`), the custom cursor and magnetic buttons
+(`initCursorAndMagnets`), and the generic `.section-pad`/`.section-head`
+reveal (`revealSections`, pure class selectors, no page-specific markup).
+`app.js` now imports all three from there instead of defining them inline;
+`index.html`'s behaviour is unchanged, only reorganised — it's the same
+functions, called from the same places. `demo.html` imports the same three,
+plus its own `demo.js` choreography: a gentler four-stage scroll/camera
+story than the landing page's own (this is a walkthrough, not a hero
+sequence), and `setGlow(role)` — a new capability on the scene controller —
+washing every floor gold, emerald, or dimmed grey as the three role cards
+come into view, so the model answers what the card next to it says in
+words. The role glow is bound to hover above `.roles-grid`'s 960px
+breakpoint (a fixed 3-column row there, so scroll position can't tell the
+cards apart) and to scroll below it (where they stack and pass one at a
+time) — never both on the same visit.
 
 **`lang.js` holds the language choice** (`localStorage`, `tewekay.lang`), read
 and written by both pages. It used to be a local variable in `app.js`, so

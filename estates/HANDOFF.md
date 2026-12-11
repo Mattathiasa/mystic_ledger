@@ -133,10 +133,19 @@ from the landing page"*. **The link is https://estates-app-seven.vercel.app/demo
 
 Four things worth knowing about it:
 
-- **`demo.html` loads no `app.js`.** That file is 41KB and builds a Three.js
-  scene bound to the landing page's own canvas. The demo page takes
-  `styles.css` and a 40-line `demo.js`, and because the landing page's GSAP
-  reveals are all `gsap.from()` it reads correctly with no JavaScript at all.
+- **`demo.html` now carries the full Three.js/GSAP treatment** — reversing
+  the earlier "stays light" decision, on Matty's explicit ask for the same
+  award-winning feel as the landing page. `scene.js` is new: the reusable
+  third of `app.js` (the Three.js tower, the custom cursor and magnetic
+  buttons, and the generic section-reveal pattern), which `app.js` now
+  imports instead of defining inline — `index.html`'s own behaviour is
+  unchanged, just reorganised. `demo.html` imports the same three pieces,
+  plus its own `demo.js` choreography: a gentler scroll/camera story, and a
+  new `setGlow(role)` on the scene controller that washes every floor gold,
+  emerald or dimmed as the three role cards come into view (hover above
+  `.roles-grid`'s 960px breakpoint, scroll below it — the grid is a fixed
+  3-column row above that width, so scroll position alone can't tell the
+  cards apart there).
 - **`lang.js`** now holds the language choice in `localStorage`. It used to be
   a local variable in `app.js`, so switching to Amharic and clicking through
   to another page lost it.
