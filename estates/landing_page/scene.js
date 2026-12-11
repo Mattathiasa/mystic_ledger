@@ -175,6 +175,41 @@ export function initBuildingScene() {
     });
   };
 
+  // One uniform colour wash across every floor, for demo.html's "who you
+  // are" section: gold for the owner, emerald for finance, a dimmed grey
+  // read as "same building, read-only" for the stakeholder. null restores
+  // each floor to its own ordinary colour (gold for the commercial floors,
+  // emerald for the residential ones) — the resting state applyFilter also
+  // assumes, so the two never fight over what "normal" looks like.
+  const goldGlow = new THREE.Color(0xffe088);
+  const emeraldGlow = new THREE.Color(0x4a9d7c);
+  const dimGrey = new THREE.Color(0x6b6b6b);
+
+  const setGlow = (role) => {
+    const dimmed = role === 'stakeholder';
+    floors.forEach((f) => {
+      const target =
+        role === 'owner' ? goldGlow
+        : role === 'finance' ? emeraldGlow
+        : dimmed ? dimGrey
+        : f.isCommercial ? commercialColor : residentialColor;
+      const emissiveIntensity = dimmed ? 0.22 : role ? 1.15 : 0.55;
+      const lineOpacity = dimmed ? 0.18 : 0.42;
+      if (typeof window.gsap === 'undefined') {
+        f.trimMat.color.copy(target);
+        f.lineMat.color.copy(target);
+        f.trimMat.emissiveIntensity = emissiveIntensity;
+        f.lineMat.opacity = lineOpacity;
+        return;
+      }
+      const tween = { duration: 0.6, ease: 'power2.out' };
+      window.gsap.to(f.trimMat.color, { r: target.r, g: target.g, b: target.b, ...tween });
+      window.gsap.to(f.lineMat.color, { r: target.r, g: target.g, b: target.b, ...tween });
+      window.gsap.to(f.trimMat, { emissiveIntensity, ...tween });
+      window.gsap.to(f.lineMat, { opacity: lineOpacity, ...tween });
+    });
+  };
+
   let rafId = 0;
   let elapsed = 0;
   const clock = new THREE.Clock();
@@ -220,6 +255,7 @@ export function initBuildingScene() {
     towerGroup,
     camera,
     applyFilter,
+    setGlow,
     setPaused(paused) {
       state.paused = paused;
     },
