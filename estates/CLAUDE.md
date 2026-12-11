@@ -108,10 +108,16 @@ Three things the cast is carrying:
   *looked at*: tap the row in Members & Audit and every button that writes
   anything goes.
 
-What the demo **deliberately leaves blank** is the building's own details —
-`goLiveDate` unset, `ownership` unset — so Admin's eight-step strip has
+What the demo **deliberately leaves blank** is the building's own TIN and
+start date — `tin`, `goLiveDate` — so Admin's eight-step strip still has
 something real to ask for. `test/setup_progress_test.dart` says so in as many
-words. Don't "fix" it.
+words. Don't "fix" either of them.
+
+`ownership` is **not** one of the blanks: it's `OwnershipType.company` (Dec
+2026 — the owners confirmed TAMSS is a business, not individual co-owners).
+Step 1 of the setup strip reads any one of name/TIN/ownership/go-live being
+missing as "not done," so `tin` and `goLiveDate` alone keep it that way —
+`ownership` being set doesn't complete it on its own.
 
 All twelve steps of the build-out are done:
 
