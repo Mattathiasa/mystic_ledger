@@ -145,10 +145,10 @@ List<Unit> unitsFromPlans(List<FloorPlan> plans) {
 /// ground-floor offices, an office on 1, four apartments each on 2–8, a
 /// penthouse on 9 and the roof terrace on 10.
 ///
-/// 34 units plus 20 parking bays. Rent and sizes are deliberately left at 0:
+/// 34 units plus 7 parking bays. Rent and sizes are deliberately left at 0:
 /// they are the building's real figures and are entered in Admin.
 List<FloorPlan> mixedUseBGPlus10() => const [
-      FloorPlan(fromFloor: -1, toFloor: -1, unitsPerFloor: 20, type: UnitType.parking),
+      FloorPlan(fromFloor: -1, toFloor: -1, unitsPerFloor: 7, type: UnitType.parking),
       FloorPlan(fromFloor: 0, toFloor: 0, unitsPerFloor: 3, type: UnitType.office),
       FloorPlan(fromFloor: 1, toFloor: 1, unitsPerFloor: 1, type: UnitType.office),
       FloorPlan(fromFloor: 2, toFloor: 8, unitsPerFloor: 4, type: UnitType.apartment),
