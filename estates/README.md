@@ -420,9 +420,9 @@ nothing.
 1. **Sign up.** The first account becomes the building's first owner.
 2. **Setup wizard** — name, city, then the floor groups. For the building the
    design was drawn for, press **Use "Mixed-use B + G + 10"**: one basement
-   of 20 parking bays, 3 ground-floor offices, an office on 1, 4 apartments
+   of 7 parking bays, 3 ground-floor offices, an office on 1, 4 apartments
    each on 2–8, the penthouse on 9 and the roof terrace on 10. 34 units and
-   20 bays, named `P1`…`P20`, `G-01`…`G-03`, `1-01`, `2-01`…`8-04`, `9-PH`,
+   7 bays, named `P1`…`P7`, `G-01`…`G-03`, `1-01`, `2-01`…`8-04`, `9-PH`,
    `10-T`.
 3. **Admin → Building & Company** — name, TIN, VAT registration number, legal
    form, and the **start date**. Do this before anything else: an opening
