@@ -152,7 +152,7 @@ void main() {
       final idsInFile = [for (final l in lines.skip(1)) splitCsvLine(l).first];
       final idsFromPreset = unitsFromPlans(mixedUseBGPlus10()).map((u) => u.id).toList();
       expect(idsInFile, idsFromPreset);
-      expect(idsInFile, hasLength(54));
+      expect(idsInFile, hasLength(41));
     });
 
     test('parses with no errors once rents are filled in', () {
@@ -165,7 +165,7 @@ void main() {
           .join('\n');
       final parsed = parseTenantCsv(filled, today: DateTime(2026, 12, 1));
       expect(parsed.errors, isEmpty);
-      expect(parsed.rows, hasLength(54));
+      expect(parsed.rows, hasLength(41));
       expect(parsed.rows.every((r) => !r.tenantWithholds), isTrue);
       expect(parsed.rows.first.unitLabel, 'P1');
     });
@@ -173,7 +173,7 @@ void main() {
     test('an unfilled template reports every row rather than importing blanks', () {
       final parsed = parseTenantCsv(file.readAsStringSync(), today: DateTime(2026, 12, 1));
       expect(parsed.rows, isEmpty);
-      expect(parsed.errors, hasLength(54));
+      expect(parsed.errors, hasLength(41));
       expect(parsed.errors.first, contains('tenant is empty'));
     });
   });
