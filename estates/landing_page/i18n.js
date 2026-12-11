@@ -270,6 +270,8 @@ export const TRANSLATIONS = {
     dmSampleTitle: 'Every figure in it is invented.',
     dmSampleDesc:
       'TAMSS is a worked example, not a real set of books. The banks are <em>[Bank]</em>, the balances are made up, and the tenants are nobody. A real building enters its own name, its own members, its own shares and its own accounts — and from that moment nothing in it came from us.',
+    dmHistory:
+      'TAMSS itself is real: a ten-floor Addis Ababa building that used to be a hotel, now split between offices and apartments. That is exactly why a ledger like this exists — so an owner, a bank or a family member never has to take one person’s word for where the money went.',
     dmSampleOpen: 'Open the Demo',
     dmSampleReal: 'Go to the Real App',
     dmSamplePricing: 'See Pricing',
@@ -589,6 +591,8 @@ export const TRANSLATIONS = {
     dmSampleTitle: 'በውስጡ ያለው እያንዳንዱ አኃዝ የተፈጠረ ነው።',
     dmSampleDesc:
       'TAMSS የተሰራ ምሳሌ ነው፤ እውነተኛ መዝገብ አይደለም። ባንኮቹ <em>[ባንክ]</em> ናቸው፣ ቀሪ ሂሳቦቹ የተፈጠሩ ናቸው፣ ተከራዮቹም ማንም አይደሉም። እውነተኛ ሕንፃ የራሱን ስም፣ የራሱን አባላት፣ የራሱን ድርሻና የራሱን ሂሳቦች ያስገባል — ከዚያ ቅጽበት ጀምሮ በውስጡ ያለው ምንም ከእኛ አልመጣም።',
+    dmHistory:
+      'TAMSS ራሱ እውነተኛ ነው፦ ቀደም ሲል ሆቴል የነበረ፣ አሁን በቢሮዎችና አፓርትመንቶች መካከል የተከፈለ የአዲስ አበባ አሥር ፎቅ ሕንፃ። መዝገብ እንደዚህ ያለው የሚኖረው ለዚህ ነው — ባለቤት፣ ባንክ ወይም የቤተሰብ አባል ገንዘቡ የት እንደሄደ ለማወቅ በአንድ ሰው ቃል ብቻ እንዳይተማመኑ።',
     dmSampleOpen: 'ማሳያውን ክፈት',
     dmSampleReal: 'ወደ እውነተኛው መተግበሪያ',
     dmSamplePricing: 'ዋጋ ይመልከቱ',
