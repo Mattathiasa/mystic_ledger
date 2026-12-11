@@ -461,9 +461,9 @@ class DemoEstatesRepository implements EstatesRepository {
     // and an empty top floor is what the occupancy bar is for.
     const vacant = {'G-03', '5-03', '8-02', '10-T'};
 
-    // Only the first eight bays are let; the rest are free. Parking is sold
+    // Six of the building's seven bays are let; one is free. Parking is sold
     // per bay, so a building rarely has them all taken.
-    const parkingLet = 8;
+    const parkingLet = 6;
 
     // A few leases run out soon, so the expiry banner has something to show.
     // Keyed by unit id → days from today the lease ends.
