@@ -358,6 +358,12 @@ SPA fallbacks. The `vercel.json` each Flutter build leaves inside its own
 directory is ignored by Vercel — only the deploy root's counts — and
 `.vercelignore` keeps both out of the upload along with any `.vercel` link.
 
+**`web/index.html` carries a loading splash**, and both builds copy it. A cold
+load is ~4MB over the wire and Flutter paints nothing until it has all landed.
+The splash removes itself when Flutter mounts `flutter-view`/`flt-glass-pane`,
+with a 30s timeout so a renamed element means an overstaying splash and never
+a hidden app. Don't give it a percentage — nothing there knows the progress.
+
 **`demo.html` does not load `app.js`.** That file is 41KB and builds a Three.js
 scene bound to the landing page's own canvas. The demo page loads `styles.css`
 and a 40-line `demo.js`; the landing page's GSAP reveals are all `gsap.from()`,

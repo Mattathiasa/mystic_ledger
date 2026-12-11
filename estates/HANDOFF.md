@@ -165,12 +165,20 @@ tapping `[Stakeholder]` in Members & Audit strips every ⋮ menu, "+ INVITE
 MEMBER" and "+ RECORD PAYMENT" while leaving every figure and "EXPORT REPORT"
 in place — which is exactly what the page claims happens.
 
-**It takes about twenty seconds to open**, cold, on a normal connection:
-3.3MB of `main.dart.js` and a 7MB canvaskit wasm, and Flutter shows nothing at
-all until both have arrived. A stakeholder clicking the link will see a blank
-white page for a while. Nothing is broken, but if that turns out to matter, the
-fix is a loading splash in `web/index.html` — the entry file both builds copy
-— and not something in the Dart.
+**A cold load fetches about 4MB** over the wire (a megabyte of
+`main.dart.js`, nearly three of `canvaskit.wasm`), and Flutter paints nothing
+until both have landed — twenty seconds of white page on a slow connection.
+There is now a **loading splash** in `web/index.html`, which both builds copy,
+so the real ledger and the demo get the same wait. It uses the app's own
+parchment and gold and no webfont, so its removal is not a change of scene; it
+sweeps rather than showing a percentage, because nothing there knows how far
+along the download is.
+
+It goes when Flutter mounts `flutter-view` (or `flt-glass-pane` — which one
+appears has changed between versions, so both are watched; Flutter announces
+no first frame). **The 30-second timeout is the important part**: if a future
+Flutter mounts neither, the splash overstays rather than hiding a working app.
+If you ever see it linger, that is the name having changed, not the app.
 
 ### B · Push notifications (the earlier plan's Step 6)
 
