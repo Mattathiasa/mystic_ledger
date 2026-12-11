@@ -395,6 +395,18 @@ breakpoint (a fixed 3-column row there, so scroll position can't tell the
 cards apart) and to scroll below it (where they stack and pass one at a
 time) — never both on the same visit.
 
+**`setGlow` tweens `glassMat.emissive`, not the trim band, and opacity, not
+just colour — both learned by shipping the wrong version first and checking
+it in a browser.** `trimMat`/`lineMat` are a thin accent strip; `glassMat`
+is the floor's whole visible face and is what actually has to change for a
+wash to read at all. And colour alone doesn't read as "dimmed": the scene
+carries two *fixed* point lights, one gold one emerald, always on, so even
+a grey material keeps picking up their cast — fading every material's
+*opacity* is the one thing those lights can't relight. If you touch
+`setGlow` again, check it against a screenshot, not just the diff.
+`trimMat.emissiveIntensity` is left alone on purpose: `renderFrame` already
+overwrites it every frame for the active-floor pulse.
+
 **`lang.js` holds the language choice** (`localStorage`, `tewekay.lang`), read
 and written by both pages. It used to be a local variable in `app.js`, so
 switching to Amharic and clicking through to another page lost it.
