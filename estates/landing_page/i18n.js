@@ -211,7 +211,7 @@ export const TRANSLATIONS = {
     dmEye: 'LIVE DEMO',
     dmTitle: 'The TAMSS building, already filled in.',
     dmLead:
-      'A ten-floor Addis building with its books already open: tenants in most of its 54 units, rent collected and rent still owed, bills waiting for a second owner to agree, staff paid, and the month’s tax worked out. Open it and press anything.',
+      'A ten-floor Addis building with its books already open: tenants in most of its 41 units, rent collected and rent still owed, bills waiting for a second owner to agree, staff paid, and the month’s tax worked out. Open it and press anything.',
     dmLaunch: 'Open the Demo →',
     dmTerms:
       'No sign-in, no email, nothing to install. Nothing you do is saved — reload the page and the building is back exactly as it was.',
@@ -530,7 +530,7 @@ export const TRANSLATIONS = {
     dmEye: 'ቀጥታ ማሳያ',
     dmTitle: 'የTAMSS ሕንፃ፣ አስቀድሞ የተሞላ።',
     dmLead:
-      'የአዲስ አበባ አሥር ፎቅ ሕንፃ መዝገቡ ተከፍቶ ይጠብቃል፦ ከ54 ክፍሎች አብዛኞቹ ተከራይተዋል፣ የተሰበሰበና ያልተሰበሰበ ኪራይ፣ ሁለተኛ ባለቤት እንዲያጸድቅ የሚጠብቁ ወጪዎች፣ የተከፈለ ደመወዝ፣ እና የወሩ ታክስ ተሰርቶ። ይክፈቱትና የፈለጉትን ይጫኑ።',
+      'የአዲስ አበባ አሥር ፎቅ ሕንፃ መዝገቡ ተከፍቶ ይጠብቃል፦ ከ41 ክፍሎች አብዛኞቹ ተከራይተዋል፣ የተሰበሰበና ያልተሰበሰበ ኪራይ፣ ሁለተኛ ባለቤት እንዲያጸድቅ የሚጠብቁ ወጪዎች፣ የተከፈለ ደመወዝ፣ እና የወሩ ታክስ ተሰርቶ። ይክፈቱትና የፈለጉትን ይጫኑ።',
     dmLaunch: 'ማሳያውን ክፈት →',
     dmTerms:
       'መግባት፣ ኢሜይል ወይም መጫን አያስፈልግም። የሚያደርጉት ምንም አይቀመጥም — ገጹን ሲያድሱ ሕንፃው እንደነበረ ይመለሳል።',
