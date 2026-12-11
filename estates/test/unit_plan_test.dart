@@ -76,17 +76,18 @@ void main() {
   group('the Mixed-use B + G + 10 preset', () {
     final units = unitsFromPlans(mixedUseBGPlus10());
 
-    test('is 34 units plus 20 parking bays', () {
+    test('is 34 units plus 7 parking bays', () {
       expect(units.where((u) => u.type != UnitType.parking), hasLength(34));
-      expect(units.where((u) => u.type == UnitType.parking), hasLength(20));
-      expect(units, hasLength(54));
+      expect(units.where((u) => u.type == UnitType.parking), hasLength(7));
+      expect(units, hasLength(41));
     });
 
     test('names every unit the way the design does', () {
       final ids = units.map((u) => u.id).toList();
       expect(ids.toSet(), hasLength(ids.length));
       // Basement parking, numbered across the building.
-      expect(ids, containsAll(['P1', 'P20']));
+      expect(ids, containsAll(['P1', 'P7']));
+      expect(ids, isNot(contains('P8')));
       // Three ground-floor offices and one on floor 1.
       expect(ids, containsAll(['G-01', 'G-02', 'G-03', '1-01']));
       // Four apartments each on 2 to 8.
@@ -124,7 +125,7 @@ void main() {
       expect(
         plans.map((p) => '${p.fromFloor}..${p.toFloor}:${p.unitsPerFloor}:${p.type.name}'),
         [
-          '-1..-1:20:parking',
+          '-1..-1:7:parking',
           '0..0:3:office',
           '1..1:1:office',
           '2..8:4:apartment',
@@ -157,7 +158,7 @@ void main() {
         unitsFromPlans(rebuilt).map((u) => u.id),
         unitsFromPlans(mixedUseBGPlus10()).map((u) => u.id),
       );
-      expect(unitsFromPlans(rebuilt), hasLength(54));
+      expect(unitsFromPlans(rebuilt), hasLength(41));
     });
   });
 
@@ -174,13 +175,13 @@ void main() {
       expect(plain[1], 'P10');
     });
 
-    test('a 20-bay row reads P1 … P20, which is what the table shows', () {
+    test('a 7-bay row reads P1 … P7, which is what the table shows', () {
       final units = unitsFromPlans(mixedUseBGPlus10())
           .where((u) => u.type == UnitType.parking)
           .toList()
         ..sort((a, b) => compareUnitLabels(a.label, b.label));
       final group = FloorGroup(floor: -1, type: UnitType.parking, units: units);
-      expect(group.idRange, 'P1 … P20');
+      expect(group.idRange, 'P1 … P7');
     });
 
     test('ordinary unit labels sort by floor number, then within the floor', () {
