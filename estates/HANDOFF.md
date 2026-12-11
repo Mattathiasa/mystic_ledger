@@ -158,6 +158,20 @@ Redeploying it is in `README.md` → "Put it on the web": build both web apps
 into their two directories, then deploy `landing_page/` once. Whichever you do
 not rebuild is whatever was last copied there.
 
+**Verified in a browser, not just by curl**: the page renders in the site's own
+design, the language chosen on `/` carries through to `/demo` (that is
+`lang.js`), the app boots into TAMSS as Tizita behind the gold banner, and
+tapping `[Stakeholder]` in Members & Audit strips every ⋮ menu, "+ INVITE
+MEMBER" and "+ RECORD PAYMENT" while leaving every figure and "EXPORT REPORT"
+in place — which is exactly what the page claims happens.
+
+**It takes about twenty seconds to open**, cold, on a normal connection:
+3.3MB of `main.dart.js` and a 7MB canvaskit wasm, and Flutter shows nothing at
+all until both have arrived. A stakeholder clicking the link will see a blank
+white page for a while. Nothing is broken, but if that turns out to matter, the
+fix is a loading splash in `web/index.html` — the entry file both builds copy
+— and not something in the Dart.
+
 ### B · Push notifications (the earlier plan's Step 6)
 
 **Three of the four pieces are now built.** What is left is the Dart side.
