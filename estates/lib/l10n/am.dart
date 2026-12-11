@@ -335,8 +335,8 @@ const Map<String, String> amharic = {
       'ማንኛውንም ረድፍ ይቀይሩ። እዚህ ያለው ኪራይ መደበኛ ነው፤ እያንዳንዱ ውል ሊለያይ ይችላል።',
   'No units yet. Apply the preset the building was designed around, then change any row — or add units one at a time from Floors & Units.':
       'ገና ክፍሎች የሉም። ሕንፃው የተነደፈበትን ቀድሞ የተዘጋጀ ይተግብሩ፣ ከዚያ ማንኛውንም ረድፍ ይቀይሩ — ወይም ከወለሎችና ክፍሎች አንድ በአንድ ይጨምሩ።',
-  'Writes 20 basement parking bays, 3 ground-floor offices, an office on 1, 4 apartments each on floors 2 to 8, the penthouse on 9 and the roof terrace on 10 — 34 units and 20 bays. Sizes and rents stay empty for you to fill in.':
-      '20 የምድር ቤት መኪና ማቆሚያዎች፣ 3 የምድር ወለል ቢሮዎች፣ በ1 ላይ አንድ ቢሮ፣ በ2 እስከ 8 ወለሎች ላይ በየአንዳንዱ 4 አፓርትመንቶች፣ በ9 ላይ ፔንትሃውስ እና በ10 ላይ የጣራ በረንዳ ይጽፋል — 34 ክፍሎችና 20 ማቆሚያዎች። መጠኖችና ኪራዮች እርስዎ እንዲሞሉ ባዶ ይቀራሉ።',
+  'Writes 7 basement parking bays, 3 ground-floor offices, an office on 1, 4 apartments each on floors 2 to 8, the penthouse on 9 and the roof terrace on 10 — 34 units and 7 bays. Sizes and rents stay empty for you to fill in.':
+      '7 የምድር ቤት መኪና ማቆሚያዎች፣ 3 የምድር ወለል ቢሮዎች፣ በ1 ላይ አንድ ቢሮ፣ በ2 እስከ 8 ወለሎች ላይ በየአንዳንዱ 4 አፓርትመንቶች፣ በ9 ላይ ፔንትሃውስ እና በ10 ላይ የጣራ በረንዳ ይጽፋል — 34 ክፍሎችና 7 ማቆሚያዎች። መጠኖችና ኪራዮች እርስዎ እንዲሞሉ ባዶ ይቀራሉ።',
 
   // ── Shareholders & the Five Shares card ───────────────────────────────────
   'Shareholders': 'ባለአክሲዮኖች',

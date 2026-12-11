@@ -1212,9 +1212,9 @@ class _FloorsSection extends StatelessWidget {
       builder: (c) => AlertDialog(
         backgroundColor: Grimoire.parchment,
         title: Text(tr(mixedUsePresetName), style: Grimoire.display(20)),
-        content: const T('Writes 20 basement parking bays, 3 ground-floor offices, an office on 1, '
+        content: const T('Writes 7 basement parking bays, 3 ground-floor offices, an office on 1, '
             '4 apartments each on floors 2 to 8, the penthouse on 9 and the roof terrace on 10 — '
-            '34 units and 20 bays. Sizes and rents stay empty for you to fill in.'),
+            '34 units and 7 bays. Sizes and rents stay empty for you to fill in.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const T('Cancel')),
           FilledButton(onPressed: () => Navigator.pop(c, true), child: const T('APPLY PRESET')),
