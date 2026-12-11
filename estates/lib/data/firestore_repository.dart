@@ -418,7 +418,7 @@ class FirestoreEstatesRepository implements EstatesRepository {
   @override
   Future<void> saveUnits(List<Unit> units, {required String summary}) async {
     if (units.isEmpty) return;
-    // A Firestore batch holds 500 writes; the preset is 54 units plus one
+    // A Firestore batch holds 500 writes; the preset is 41 units plus one
     // audit entry, so a whole building fits in one.
     if (units.length > 450) throw ArgumentError('Too many units for one batch: ${units.length}');
     final batch = _db.batch();

@@ -2,7 +2,7 @@ import '../models/money.dart';
 import '../models/unit.dart';
 
 /// "Floors 2 to 8 have 4 apartments each" — how an owner describes the
-/// building in the setup wizard instead of typing 54 units by hand.
+/// building in the setup wizard instead of typing 41 units by hand.
 class FloorPlan {
   const FloorPlan({
     required this.fromFloor,
