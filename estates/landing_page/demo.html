@@ -11,10 +11,33 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+Ethiopic:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=7">
+  <link rel="stylesheet" href="styles.css?v=8">
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
 </head>
-<body class="page-plain">
+<body>
   <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+
+  <!-- Persistent WebGL 3D Architectural Stage — shared with index.html,
+       see scene.js -->
+  <div class="canvas-stage" aria-hidden="true">
+    <canvas id="building-canvas"></canvas>
+    <div class="canvas-glow"></div>
+    <div class="canvas-grid-overlay"></div>
+  </div>
+
+  <div class="tp-cursor" id="tp-cursor" aria-hidden="true">
+    <span class="tp-cursor-bracket is-left"></span>
+    <span class="tp-cursor-dot"></span>
+    <span class="tp-cursor-bracket is-right"></span>
+    <span class="tp-cursor-label" id="tp-cursor-label"></span>
+  </div>
 
   <!-- Site Header / Responsive Navbar. Same markup as the landing page, with
        every in-page anchor absolute (/#…) because this is a different page. -->
@@ -102,7 +125,7 @@
         </div>
 
         <div class="roles-grid">
-          <article class="role-card">
+          <article class="role-card tilt-card">
             <span class="role-stamp" data-i18n="dmR1Stamp">OWNER · YOU START HERE</span>
             <h3 data-i18n="dmR1Title">Tizita, Mekides, Samuel, Sintayehu, Almaz</h3>
             <p data-i18n="dmR1Desc">
@@ -117,7 +140,7 @@
             </div>
           </article>
 
-          <article class="role-card">
+          <article class="role-card tilt-card">
             <span class="role-stamp" data-i18n="dmR2Stamp">FINANCE</span>
             <h3 data-i18n="dmR2Title">Netsanet, and an outsourced accountant</h3>
             <p data-i18n="dmR2Desc">
@@ -132,7 +155,7 @@
             </div>
           </article>
 
-          <article class="role-card">
+          <article class="role-card tilt-card">
             <span class="role-stamp" data-i18n="dmR3Stamp">STAKEHOLDER</span>
             <h3 data-i18n="dmR3Title">Family, silent partners, a bank</h3>
             <p data-i18n="dmR3Desc">
@@ -257,6 +280,9 @@
     </div>
   </footer>
 
-  <script type="module" src="demo.js?v=1"></script>
+  <!-- GSAP + ScrollTrigger (synchronous before module) -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script type="module" src="demo.js?v=2"></script>
 </body>
 </html>

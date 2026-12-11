@@ -1912,18 +1912,9 @@ h3 {
 }
 
 /* ── The demo page (demo.html) ───────────────────────────────────────────────
-   A separate page with no Three.js stage behind it, so it sets its own ground
-   and reuses everything else: .section-pad, .section-head, .roles-grid,
-   .role-card, .step-badge, .cta-banner. Only what has no equivalent is new. */
-
-.page-plain {
-  background-image: radial-gradient(
-    120% 80% at 50% -10%,
-    rgba(201, 169, 98, 0.1),
-    transparent 60%
-  );
-  background-repeat: no-repeat;
-}
+   Shares index.html's Three.js stage and interactions now (scene.js), so it
+   needs no ground of its own — only what has no equivalent on the landing
+   page is new here: .demo-h1, .demo-actions, .demo-steps and friends. */
 
 .demo-h1 {
   /* The landing page's h2 size: this is an h1 for the document outline, not a
@@ -1986,12 +1977,6 @@ h3 {
 .demo-step p {
   margin: 0;
   color: var(--parchment-dim);
-}
-
-/* The demo page's role cards carry no tilt-card, because app.js (which drives
-   the tilt) is deliberately not loaded here. Keep the hover lift, though. */
-.page-plain .role-card:hover {
-  transform: translateY(-3px);
 }
 
 /* A quiet fourth option in the hero, under the three buttons: a link rather
