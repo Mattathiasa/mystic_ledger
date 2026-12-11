@@ -548,7 +548,11 @@ class DemoEstatesRepository implements EstatesRepository {
     _invoices.put(invoices);
 
     // Last month: all paid except two (now overdue). This month: three in
-    // four paid, one partial.
+    // four paid, one partial. 1-01 is excluded outright, in both months — it
+    // is the only office or terrace lease left with an active tenant (G-03
+    // and 10-T are vacant; G-01 and G-02 are the other two expiring leases),
+    // so it has to be the one that stays owing: without it, nothing in the
+    // seed demonstrates a tenant actually withholding tax on a payment.
     final payments = <Payment>[];
     var n = 0;
     for (final inv in invoices) {
@@ -556,10 +560,10 @@ class DemoEstatesRepository implements EstatesRepository {
       final isPrev = inv.month == prev.month && inv.year == prev.year;
       Santim amount;
       if (isPrev) {
-        if (inv.unitLabel == '3-02' || inv.unitLabel == '8-04') continue;
+        if (inv.unitLabel == '3-02' || inv.unitLabel == '8-04' || inv.unitLabel == '1-01') continue;
         amount = inv.total;
       } else {
-        if (n % 4 == 0 || inv.unitLabel == '3-02' || inv.unitLabel == '8-04') continue;
+        if (n % 4 == 0 || inv.unitLabel == '3-02' || inv.unitLabel == '8-04' || inv.unitLabel == '1-01') continue;
         amount = n % 9 == 0 ? inv.total ~/ 2 : inv.total;
       }
       final day = inv.dueDate.isAfter(today) ? today : inv.dueDate;
