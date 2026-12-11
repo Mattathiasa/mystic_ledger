@@ -123,7 +123,7 @@ All twelve steps of the build-out are done:
    from the type. The unit **id is the label**: `G-01`, `2-01`, `9-PH`,
    `10-T`, `P1` — rules check `label == id`. VAT by type: office, terrace and
    parking yes; apartment, penthouse, storage no. Admin section 4 has the
-   "Mixed-use B + G + 10" preset (34 units + 20 bays), refused once units
+   "Mixed-use B + G + 10" preset (34 units + 7 bays), refused once units
    exist.
 3. **Shareholder shares** — `Building.shares`, a list of at most 10, totalling
    exactly 10000 bps, enforced in rules by an **unrolled sum** (rules have no
