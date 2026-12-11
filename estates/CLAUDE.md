@@ -391,8 +391,17 @@ Don't change these project settings: Root Directory **empty** (an upload of
 (the project auto-deploys `main`, but Vercel cannot build Flutter, and with
 an empty root a git deploy publishes the *Mystic Ledger* landing page over
 Tewekay — so git deploys are cancelled and CLI deploys are the only way this
-ships). `--archive=tgz` matters: without it the upload stalls on the thousands
-of files in two `canvaskit/` directories. See README → "Put it on the web".
+ships). `--archive=tgz` matters: the CLI's per-file upload has failed here
+with "Not authorized" where the archive path works. (The old reason — that it
+"stalls on thousands of files" — no longer applies: the whole deploy is **102
+files**, since Flutter consolidated canvaskit.)
+
+**Keep the payload down.** Two Flutter builds is 83MB on disk, and three
+`--archive=tgz` deploys of that failed in a row — the upload completed and the
+finalise call then died with `fetch failed`, while a 13.7MB deploy had gone
+through first time. `.vercelignore` now drops `*.symbols`: Flutter writes a
+symbolication map beside each canvaskit variant, 16MB across the two builds,
+and nothing ever fetches them. See README → "Put it on the web".
 
 ## It is a platform, not one building
 

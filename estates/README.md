@@ -341,6 +341,13 @@ rm -f landing_page/.env.local
 vercel deploy --prod --yes --archive=tgz --cwd landing_page
 ```
 
+Two Flutter builds side by side is 83MB, and a deploy that big has failed here
+— the upload finishes and the finalise call dies with `fetch failed`. So
+`landing_page/.vercelignore` drops `*.symbols`: Flutter writes a symbolication
+map beside each canvaskit variant, 16MB across the two builds, that nothing
+fetches at runtime. If a deploy still fails that way, retry — and don't drop
+`--archive=tgz`, because the per-file path has returned "Not authorized" here.
+
 Both `landing_page/app/` and `landing_page/demo/app/` are gitignored build
 output, so **whichever you do not rebuild is whatever was last copied there**.
 Check the base href in each `index.html` before deploying if in doubt — and

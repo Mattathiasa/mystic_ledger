@@ -12,3 +12,8 @@ app/.vercel
 app/vercel.json
 demo/app/.vercel
 demo/app/vercel.json
+
+# Flutter ships a .symbols map beside each canvaskit variant so a crash can be
+# symbolicated by hand. Nothing fetches them at runtime: 16MB across the two
+# builds, for files no browser ever asks for.
+*.symbols
