@@ -363,7 +363,10 @@ class DemoEstatesRepository implements EstatesRepository {
       name: 'TAMSS',
       city: 'Addis Ababa',
       floorCount: 10,
-      ownership: OwnershipType.unset,
+      // A company, not individual co-owners — settled Dec 2026. coOwners
+      // stays empty: company ownership splits profit by shares, below, and
+      // never reads coOwners at all.
+      ownership: OwnershipType.company,
       coOwners: const [],
       vatRegistered: true,
       approvalThreshold: Money.birr(30000),
