@@ -32,8 +32,170 @@
 
   <title>Tewekay Profile</title>
   <link rel="manifest" href="manifest.json">
+
+  <!--
+    Something to look at while Flutter arrives.
+
+    A cold load fetches about 4MB — a megabyte of main.dart.js and nearly
+    three of canvaskit.wasm — and Flutter paints absolutely nothing until both
+    have landed. On a slow connection that is twenty seconds of white page,
+    which reads as broken rather than loading.
+
+    Deliberately self-contained: the colours are the app's own (parchment
+    #FBFBE2, ink, gold), so when it goes there is no change of scene, and no
+    webfont is used because none has loaded yet. This file is copied into
+    BOTH builds, so the real ledger and the demo get the same wait.
+  -->
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; background: #FBFBE2; }
+
+    #boot {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5rem;
+      padding: 2rem;
+      box-sizing: border-box;
+      background: #FBFBE2;
+      color: #1B1D0E;
+      /* No webfont: nothing has loaded yet, and a swap mid-wait is worse
+         than a system face that is right from the first paint. */
+      font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+      text-align: center;
+      transition: opacity 0.35s ease;
+    }
+    #boot.gone { opacity: 0; pointer-events: none; }
+
+    #boot .mark {
+      font-family: ui-serif, Georgia, 'Times New Roman', serif;
+      font-weight: 700;
+      font-style: italic;
+      font-size: clamp(2rem, 7vw, 2.75rem);
+      letter-spacing: -0.01em;
+      line-height: 1;
+    }
+    #boot .sub {
+      margin-top: 0.5rem;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      color: #735C00;
+    }
+
+    /* An indeterminate sweep, not a percentage. Nothing here knows how far
+       along the download is, and inventing a number would be a lie. */
+    #boot .rule {
+      position: relative;
+      width: min(15rem, 60vw);
+      height: 2px;
+      background: #E4E4CC;
+      overflow: hidden;
+      border-radius: 2px;
+    }
+    #boot .rule::after {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inline-size: 40%;
+      background: linear-gradient(90deg, transparent, #D4AF37, #735C00, transparent);
+      animation: sweep 1.4s ease-in-out infinite;
+    }
+    @keyframes sweep {
+      from { transform: translateX(-120%); }
+      to   { transform: translateX(320%); }
+    }
+
+    #boot .says { font-size: 0.9rem; color: #4D4635; margin: 0; }
+
+    /* Only after the wait has gone on long enough to worry somebody. */
+    #boot .slow {
+      margin: 0;
+      max-width: 26rem;
+      font-size: 0.8rem;
+      line-height: 1.55;
+      color: #4D4635;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+    #boot.waiting .slow { opacity: 0.85; }
+
+    @media (prefers-reduced-motion: reduce) {
+      #boot .rule::after { animation: none; inline-size: 100%; opacity: 0.6; }
+      #boot, #boot .slow { transition: none; }
+    }
+  </style>
 </head>
 <body>
+  <div id="boot" role="status" aria-live="polite">
+    <div>
+      <div class="mark">Tewekay</div>
+      <div class="sub">PROFILE</div>
+    </div>
+    <div class="rule" aria-hidden="true"></div>
+    <p class="says" data-en="Opening the ledger…" data-am="መዝገቡ እየተከፈተ ነው…">Opening the ledger…</p>
+    <p class="slow"
+       data-en="First visit — about 4 MB to download. It is quick after that."
+       data-am="የመጀመሪያ ጉብኝት — 4 ሜባ ያህል ይወርዳል። ከዚያ በኋላ ፈጣን ነው።">First visit — about 4 MB to download. It is quick after that.</p>
+  </div>
+
+  <script>
+    (function () {
+      var boot = document.getElementById('boot');
+      if (!boot) return;
+
+      // Speak whichever language the visitor already chose. `tewekay.lang` is
+      // written by the landing page's lang.js and is exactly 'en' or 'am';
+      // the Flutter preference is shared_preferences' own key, whose encoding
+      // is its business, so that one is only tested for containing 'am'.
+      try {
+        var site = localStorage.getItem('tewekay.lang');
+        var app = localStorage.getItem('flutter.estates.language') || '';
+        if (site === 'am' || (site === null && app.indexOf('am') !== -1)) {
+          document.documentElement.lang = 'am';
+          boot.querySelectorAll('[data-am]').forEach(function (el) {
+            el.textContent = el.getAttribute('data-am');
+          });
+        }
+      } catch (e) {
+        // A browser with storage blocked still gets English. Not worth more.
+      }
+
+      var done = false;
+      function finish() {
+        if (done) return;
+        done = true;
+        boot.className = 'gone';
+        setTimeout(function () { boot.remove(); }, 400);
+      }
+
+      // Flutter does not announce its first frame, so watch for the element it
+      // mounts into. Both names are checked because which one appears has
+      // changed between Flutter versions, and the timeout below means that
+      // even if a future version uses neither, the worst case is a splash that
+      // overstays — never one that hides a working app.
+      var found = function () {
+        return document.querySelector('flutter-view, flt-glass-pane');
+      };
+      if (found()) return finish();
+
+      var watch = new MutationObserver(function () {
+        if (found()) { watch.disconnect(); finish(); }
+      });
+      watch.observe(document.body, { childList: true, subtree: true });
+
+      // Say something honest once the wait is long enough to look wrong.
+      setTimeout(function () { if (!done) boot.classList.add('waiting'); }, 4000);
+
+      // The safety net. 30s is past any plausible first load; after that the
+      // splash is doing more harm than good whatever happened underneath.
+      setTimeout(finish, 30000);
+    })();
+  </script>
+
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
