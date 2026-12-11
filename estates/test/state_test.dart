@@ -29,8 +29,8 @@ void main() {
     // B, G and 1 to 10 — twelve storeys, not ten.
     expect(s.unitsByFloor.keys, hasLength(12));
     expect(s.unitsByFloor.keys, containsAll([-1, 0, 10]));
-    expect(s.units, hasLength(54));
-    expect(s.units.where((u) => u.type == UnitType.parking), hasLength(20));
+    expect(s.units, hasLength(41));
+    expect(s.units.where((u) => u.type == UnitType.parking), hasLength(7));
     expect(s.unit('9-PH'), isNotNull);
     expect(s.unit('10-T'), isNotNull);
     expect(s.occupiedCount, lessThan(s.units.length));
@@ -224,10 +224,10 @@ void main() {
     expect(floor2.type, UnitType.apartment);
     expect(floor2.count, 4);
     expect(floor2.idRange, '2-01 … 2-04');
-    // The basement is one group of 20 bays.
+    // The basement is one group of 7 bays.
     final basement = groups.firstWhere((g) => g.floor == -1);
     expect(basement.type, UnitType.parking);
-    expect(basement.count, 20);
+    expect(basement.count, 7);
     expect(groups.first.floor, -1);
   });
 
@@ -269,17 +269,17 @@ void main() {
 
   test('adding parking continues the bay numbering across the building', () async {
     final s = await load();
-    // The preset already laid out P1..P20, so the next bays carry on from
+    // The preset already laid out P1..P7, so the next bays carry on from
     // there rather than restarting per floor.
-    expect(s.units.where((u) => u.type == UnitType.parking), hasLength(20));
+    expect(s.units.where((u) => u.type == UnitType.parking), hasLength(7));
     await s.addUnit(floor: -1, type: UnitType.parking);
     await _settle();
     await s.addUnit(floor: -1, type: UnitType.parking);
     await _settle();
     final bays = s.units.where((u) => u.type == UnitType.parking).map((u) => u.id).toList();
-    expect(bays, hasLength(22));
-    expect(bays, containsAll(['P21', 'P22']));
-    expect(bays.toSet(), hasLength(22), reason: 'no duplicate bay ids');
+    expect(bays, hasLength(9));
+    expect(bays, containsAll(['P8', 'P9']));
+    expect(bays.toSet(), hasLength(9), reason: 'no duplicate bay ids');
   });
 
   // ── Step 3: shareholders ──────────────────────────────────────────────────
@@ -584,11 +584,11 @@ void main() {
       final vacantUnits = s.units.where((u) => s.activeLeaseFor(u.id) == null);
       expect(vacantUnits, isNotEmpty);
       expect(s.occupiedCount, greaterThan(0));
-      // Most parking is free, which is how a building actually looks.
+      // Parking is scarce here — only one bay is free.
       final freeBays = s.units.where(
         (u) => u.type == UnitType.parking && s.activeLeaseFor(u.id) == null,
       );
-      expect(freeBays, hasLength(12));
+      expect(freeBays, hasLength(1));
     });
   });
 
