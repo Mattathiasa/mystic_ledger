@@ -139,15 +139,16 @@ class _UnitTile extends StatelessWidget {
       InvoiceStatus.due || InvoiceStatus.partial => Grimoire.goldWash,
       InvoiceStatus.overdue => Grimoire.oxbloodWash,
     };
+    final shape = ContinuousRectangleBorder(
+      borderRadius: const BorderRadius.all(Radius.circular(8)),
+      side: lease == null ? const BorderSide(color: Grimoire.outline) : BorderSide.none,
+    );
     return HoverLift(
       child: Material(
         color: color,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-          side: lease == null ? const BorderSide(color: Grimoire.outline) : BorderSide.none,
-        ),
+        shape: shape,
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
+          customBorder: shape,
           onTap: () => showUnitSheet(context, unit),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
