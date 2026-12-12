@@ -47,14 +47,15 @@ class _TaxScreenState extends State<TaxScreen> {
     final filed = returns.where((r) => r.state == FilingState.paid).length;
     final toFile = returns.where((r) => r.state != FilingState.nothing).length;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 28, 24, 40),
-      children: [
-        PageHeader(
-          // The whole span, in both calendars: a fiscal year is Hamle 1 to
-          // Sene 30, and a start date with no end is half the sentence.
-          eyebrow: '${tr('Fiscal year')} ${fiscalYearName(fy)} · ${fiscalYearSpan(fy)} · ETB',
-          title: 'The Tax Chamber',
+    return CustomScrollView(
+      slivers: [
+        SliverAppBar.large(
+          pinned: true,
+          backgroundColor: Grimoire.appBar,
+          foregroundColor: Grimoire.ink,
+          title: Text(tr('The Tax Chamber')),
+          titleTextStyle: Grimoire.display(28),
+          toolbarTextStyle: Grimoire.display(18),
           actions: [
             OutlinedButton(
               onPressed: () async {
@@ -73,47 +74,60 @@ class _TaxScreenState extends State<TaxScreen> {
               },
               child: const T('EXPORT FOR ACCOUNTANT'),
             ),
+            const SizedBox(width: 8),
           ],
         ),
-        const SizedBox(height: 18),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: Grimoire.oxbloodWash, borderRadius: BorderRadius.circular(14)),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            T('ESTIMATE', style: Grimoire.label(color: Grimoire.oxblood)),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'These figures follow ${s.rules.label} as the app understands them. '
-                'Your accountant confirms rates, deductible expenses and deadlines before anything is filed.',
-                style: const TextStyle(color: Color(0xFF410002)),
-              ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
+          sliver: SliverList.list(children: [
+            // The whole span, in both calendars: a fiscal year is Hamle 1 to
+            // Sene 30, and a start date with no end is half the sentence.
+            Text(
+              tr('${tr('Fiscal year')} ${fiscalYearName(fy)} · ${fiscalYearSpan(fy)} · ETB').toUpperCase(),
+              style: Grimoire.label(size: 11),
             ),
+            const SizedBox(height: 18),
+            Slip(
+              color: Grimoire.oxbloodWash,
+              squircle: true,
+              padding: const EdgeInsets.all(16),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                T('ESTIMATE', style: Grimoire.label(color: Grimoire.oxblood)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'These figures follow ${s.rules.label} as the app understands them. '
+                    'Your accountant confirms rates, deductible expenses and deadlines before anything is filed.',
+                    style: const TextStyle(color: Color(0xFF410002)),
+                  ),
+                ),
+              ]),
+            ),
+            const SizedBox(height: 22),
+            _WhoPays(state: s, building: b),
+            const SizedBox(height: 22),
+            _EveryMonth(
+              returns: returns,
+              month: month,
+              latest: latest,
+              filed: filed,
+              toFile: toFile,
+              onPick: (m) => setState(() => _month = m),
+            ),
+            const SizedBox(height: 22),
+            if (b.ownership == OwnershipType.company)
+              ResponsiveGrid(minItemWidth: 360, children: [
+                _PaidEarly(state: s),
+                _YearlyReckoning(state: s),
+              ])
+            else
+              _RentalIncomeTax(state: s, building: b),
+            const SizedBox(height: 22),
+            _BothWays(state: s, month: month),
+            const SizedBox(height: 22),
+            _VatByMonth(state: s, building: b),
           ]),
         ),
-        const SizedBox(height: 22),
-        _WhoPays(state: s, building: b),
-        const SizedBox(height: 22),
-        _EveryMonth(
-          returns: returns,
-          month: month,
-          latest: latest,
-          filed: filed,
-          toFile: toFile,
-          onPick: (m) => setState(() => _month = m),
-        ),
-        const SizedBox(height: 22),
-        if (b.ownership == OwnershipType.company)
-          ResponsiveGrid(minItemWidth: 360, children: [
-            _PaidEarly(state: s),
-            _YearlyReckoning(state: s),
-          ])
-        else
-          _RentalIncomeTax(state: s, building: b),
-        const SizedBox(height: 22),
-        _BothWays(state: s, month: month),
-        const SizedBox(height: 22),
-        _VatByMonth(state: s, building: b),
       ],
     );
   }
@@ -146,6 +160,7 @@ class _WhoPays extends StatelessWidget {
     return Slip(
       color: Grimoire.slipLow,
       padding: const EdgeInsets.all(22),
+      squircle: true,
       child: Wrap(
         spacing: 14,
         runSpacing: 12,
@@ -198,6 +213,7 @@ class _EveryMonth extends StatelessWidget {
     return Slip(
       color: Grimoire.slipLow,
       padding: const EdgeInsets.all(24),
+      squircle: true,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Wrap(
           spacing: 12,
@@ -271,6 +287,7 @@ class _ReturnRow extends StatelessWidget {
 
     if (!wide) {
       return LedgerRow(
+        color: Colors.transparent,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           who,
           const SizedBox(height: 8),
@@ -284,6 +301,7 @@ class _ReturnRow extends StatelessWidget {
     }
 
     return LedgerRow(
+      color: Colors.transparent,
       child: Row(children: [
         Expanded(child: who),
         SizedBox(
@@ -317,30 +335,33 @@ class _PaidEarly extends StatelessWidget {
     final s = state;
     final quarters = s.quarters;
     final advance = quarters.first.amount;
-    return Slip(
-      color: Grimoire.slip,
-      padding: const EdgeInsets.all(24),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(tr('Profit Tax, Paid Early'), style: Grimoire.display(24)),
-        const SizedBox(height: 8),
-        if (advance == 0)
-          const T("Each quarter the building pays part of last year's profit tax in "
-              "advance. Enter last year's profit tax under Admin → Tax Rates and "
-              'the four amounts appear here. The app will not guess it.')
-        else
-          Text(
-            '${tr('Each quarter the building pays')} ${formatBps(s.rules.quarterlyAdvanceRate)} '
-            "${tr('of last year\'s profit tax')} (${Money.format(s.rules.lastYearProfitTax)}). "
-            '${tr('The rest is settled at the yearly return.')}',
-            style: Grimoire.figure(13, color: Grimoire.inkSoft, weight: FontWeight.w500),
-          ),
-        const SizedBox(height: 12),
-        for (final q in quarters) ...[
-          _QuarterRow(quarter: q),
-          const SizedBox(height: 8),
-        ],
-      ]),
-    );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const GroupHeading('Profit Tax, Paid Early'),
+      const SizedBox(height: 8),
+      Slip(
+        color: Grimoire.slip,
+        padding: const EdgeInsets.all(24),
+        squircle: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (advance == 0)
+            const T("Each quarter the building pays part of last year's profit tax in "
+                "advance. Enter last year's profit tax under Admin → Tax Rates and "
+                'the four amounts appear here. The app will not guess it.')
+          else
+            Text(
+              '${tr('Each quarter the building pays')} ${formatBps(s.rules.quarterlyAdvanceRate)} '
+              "${tr('of last year\'s profit tax')} (${Money.format(s.rules.lastYearProfitTax)}). "
+              '${tr('The rest is settled at the yearly return.')}',
+              style: Grimoire.figure(13, color: Grimoire.inkSoft, weight: FontWeight.w500),
+            ),
+          const SizedBox(height: 12),
+          for (final q in quarters) ...[
+            _QuarterRow(quarter: q),
+            const SizedBox(height: 8),
+          ],
+        ]),
+      ),
+    ]);
   }
 }
 
@@ -360,6 +381,7 @@ class _QuarterRow extends StatelessWidget {
                 ? (tr('THIS QUARTER'), Grimoire.gold)
                 : (tr('LATER'), Grimoire.inkSoft);
     return LedgerRow(
+      color: Colors.transparent,
       child: Row(children: [
         SizedBox(width: 34, child: Text(q.label, style: Grimoire.label(size: 12, color: Grimoire.gold))),
         Expanded(
@@ -394,75 +416,78 @@ class _YearlyReckoning extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = state;
     final r = s.yearSoFar;
-    return Slip(
-      color: Grimoire.slipLow,
-      padding: const EdgeInsets.all(24),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(tr('The Yearly Reckoning'), style: Grimoire.display(24)),
-        const SizedBox(height: 8),
-        Text(
-          '${tr('From the fiscal year so far. The building pays whichever is higher:')} '
-          '${formatBps(s.rules.companyRentalRate)} ${tr('of profit, or the')} '
-          '${formatBps(s.rules.minTurnoverTaxRate)} ${tr('minimum on turnover.')}',
-          style: Grimoire.figure(13, color: Grimoire.inkSoft, weight: FontWeight.w500),
-        ),
-        const SizedBox(height: 12),
-        _Line(label: tr('Turnover (rent, all units)'), amount: r.turnover),
-        const SizedBox(height: 6),
-        _Line(
-          label: tr('Allowed expenses incl. payroll'),
-          amount: -r.allowedExpenses,
-          color: Grimoire.oxblood,
-        ),
-        const SizedBox(height: 6),
-        _Line(label: tr('Taxable profit'), amount: r.taxableProfit),
-        const SizedBox(height: 8),
-        Row(children: [
-          Expanded(
-            child: _Alternative(
-              label: '${formatBps(s.rules.companyRentalRate)} ${tr('OF PROFIT')}',
-              amount: r.profitTax,
-              applies: !r.minimumApplies,
-            ),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const GroupHeading('The Yearly Reckoning'),
+      const SizedBox(height: 8),
+      Slip(
+        color: Grimoire.slipLow,
+        padding: const EdgeInsets.all(24),
+        squircle: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(
+            '${tr('From the fiscal year so far. The building pays whichever is higher:')} '
+            '${formatBps(s.rules.companyRentalRate)} ${tr('of profit, or the')} '
+            '${formatBps(s.rules.minTurnoverTaxRate)} ${tr('minimum on turnover.')}',
+            style: Grimoire.figure(13, color: Grimoire.inkSoft, weight: FontWeight.w500),
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _Alternative(
-              label: '${formatBps(s.rules.minTurnoverTaxRate)} ${tr('MINIMUM ON TURNOVER')}',
-              amount: r.minimumTax,
-              applies: r.minimumApplies,
-            ),
+          const SizedBox(height: 12),
+          _Line(label: tr('Turnover (rent, all units)'), amount: r.turnover),
+          const SizedBox(height: 6),
+          _Line(
+            label: tr('Allowed expenses incl. payroll'),
+            amount: -r.allowedExpenses,
+            color: Grimoire.oxblood,
           ),
+          const SizedBox(height: 6),
+          _Line(label: tr('Taxable profit'), amount: r.taxableProfit),
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(
+              child: _Alternative(
+                label: '${formatBps(s.rules.companyRentalRate)} ${tr('OF PROFIT')}',
+                amount: r.profitTax,
+                applies: !r.minimumApplies,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _Alternative(
+                label: '${formatBps(s.rules.minTurnoverTaxRate)} ${tr('MINIMUM ON TURNOVER')}',
+                amount: r.minimumTax,
+                applies: r.minimumApplies,
+              ),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          _Line(
+            label: tr('Less advances for quarters already ended'),
+            amount: -r.advancesForEndedQuarters,
+            color: Grimoire.forest,
+          ),
+          const SizedBox(height: 6),
+          _Line(
+            label: tr('Less tax tenants withheld from rent'),
+            amount: -r.tenantsWithheld,
+            color: Grimoire.forest,
+          ),
+          const SizedBox(height: 6),
+          _Line(
+            label: r.leftToPay < 0
+                ? tr('Paid ahead of the yearly return')
+                : tr('Left to pay at the yearly return'),
+            amount: r.leftToPay < 0 ? -r.leftToPay : r.leftToPay,
+            background: r.leftToPay < 0 ? Grimoire.forestWash : Grimoire.oxbloodWash,
+            color: r.leftToPay < 0 ? Grimoire.onForestWash : Grimoire.oxblood,
+            strong: true,
+          ),
+          const SizedBox(height: 12),
+          T('${tr('Sealed pay runs this year came to')} ${Money.format(r.sealedPayrollCost)}. '
+              'That is not added above: payroll reaches the expenses through the '
+              'salary entries recorded from the accounts, and counting both would '
+              'count it twice. Worth checking the two agree.'),
         ]),
-        const SizedBox(height: 8),
-        _Line(
-          label: tr('Less advances for quarters already ended'),
-          amount: -r.advancesForEndedQuarters,
-          color: Grimoire.forest,
-        ),
-        const SizedBox(height: 6),
-        _Line(
-          label: tr('Less tax tenants withheld from rent'),
-          amount: -r.tenantsWithheld,
-          color: Grimoire.forest,
-        ),
-        const SizedBox(height: 6),
-        _Line(
-          label: r.leftToPay < 0
-              ? tr('Paid ahead of the yearly return')
-              : tr('Left to pay at the yearly return'),
-          amount: r.leftToPay < 0 ? -r.leftToPay : r.leftToPay,
-          background: r.leftToPay < 0 ? Grimoire.forestWash : Grimoire.oxbloodWash,
-          color: r.leftToPay < 0 ? Grimoire.onForestWash : Grimoire.oxblood,
-          strong: true,
-        ),
-        const SizedBox(height: 12),
-        T('${tr('Sealed pay runs this year came to')} ${Money.format(r.sealedPayrollCost)}. '
-            'That is not added above: payroll reaches the expenses through the '
-            'salary entries recorded from the accounts, and counting both would '
-            'count it twice. Worth checking the two agree.'),
-      ]),
-    );
+      ),
+    ]);
   }
 }
 
@@ -476,6 +501,7 @@ class _Alternative extends StatelessWidget {
   Widget build(BuildContext context) => Slip(
         color: applies ? Grimoire.goldWash : Grimoire.slipHigh,
         tiltDegrees: applies ? -0.6 : 0,
+        squircle: true,
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
@@ -500,7 +526,7 @@ class _Line extends StatelessWidget {
     required this.label,
     required this.amount,
     this.color = Grimoire.ink,
-    this.background = Grimoire.parchment,
+    this.background = Colors.transparent,
     this.strong = false,
   });
 
@@ -543,6 +569,7 @@ class _BothWays extends StatelessWidget {
     return Slip(
       color: Grimoire.slip,
       padding: const EdgeInsets.all(24),
+      squircle: true,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Wrap(
           spacing: 12,
@@ -612,7 +639,7 @@ class _WithholdingColumn extends StatelessWidget {
           else
             for (final l in lines) ...[
               LedgerRow(
-                color: l.missingReceipt ? Grimoire.goldWash : Grimoire.parchment,
+                color: l.missingReceipt ? Grimoire.goldWash : Colors.transparent,
                 onTap: l.missingReceipt && askAbout
                     ? () => EstatesShell.goTo(context, 'Rent & Invoices')
                     : null,
@@ -634,6 +661,8 @@ class _WithholdingColumn extends StatelessWidget {
                   if (l.missingReceipt && askAbout) ...[
                     const SizedBox(width: 10),
                     T('ASK FOR IT', style: Grimoire.label(size: 9, color: Grimoire.gold)),
+                    const SizedBox(width: 4),
+                    const Icon(Icons.chevron_right, size: 16, color: Grimoire.outline),
                   ],
                 ]),
               ),
@@ -654,35 +683,38 @@ class _RentalIncomeTax extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = state;
     final est = s.rentalTaxSoFar;
-    return Slip(
-      padding: const EdgeInsets.all(24),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(tr('Rental Income Tax'), style: Grimoire.display(22)),
-        const SizedBox(height: 14),
-        ResponsiveGrid(columns: 3, minItemWidth: 200, gap: 14, children: [
-          _figureBox('Rent invoiced this fiscal year', s.fiscalYearRent, Grimoire.forest),
-          _figureBox('Approved expenses (ex VAT)*', -s.fiscalYearExpenses, Grimoire.oxblood),
-          _figureBox(
-            'Taxable rental income',
-            est?.taxable ?? (s.fiscalYearRent - s.fiscalYearExpenses < 0 ? 0 : s.fiscalYearRent - s.fiscalYearExpenses),
-            Grimoire.ink,
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const GroupHeading('Rental Income Tax'),
+      const SizedBox(height: 8),
+      Slip(
+        padding: const EdgeInsets.all(24),
+        squircle: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ResponsiveGrid(columns: 3, minItemWidth: 200, gap: 14, children: [
+            _figureBox('Rent invoiced this fiscal year', s.fiscalYearRent, Grimoire.forest),
+            _figureBox('Approved expenses (ex VAT)*', -s.fiscalYearExpenses, Grimoire.oxblood),
+            _figureBox(
+              'Taxable rental income',
+              est?.taxable ?? (s.fiscalYearRent - s.fiscalYearExpenses < 0 ? 0 : s.fiscalYearRent - s.fiscalYearExpenses),
+              Grimoire.ink,
+            ),
+          ]),
+          const SizedBox(height: 20),
+          if (building.ownership == OwnershipType.unset)
+            const Observation('Choose who owns the building in Admin. The tax differs a lot: a company pays '
+                'a flat rate, individual co-owners are each taxed on their own share with progressive brackets.')
+          else if (est == null)
+            const Observation('Co-owner shares must add up to 100% before an estimate can be shown.')
+          else
+            _CoOwnerTable(estimate: est, rules: s.rules, canEdit: s.role.canManage, building: building),
+          const SizedBox(height: 12),
+          const Text(
+            '* Which expenses count, and whether a flat allowance applies when no books are kept, is your accountant\'s call.',
+            style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Grimoire.inkSoft),
           ),
         ]),
-        const SizedBox(height: 20),
-        if (building.ownership == OwnershipType.unset)
-          const Observation('Choose who owns the building in Admin. The tax differs a lot: a company pays '
-              'a flat rate, individual co-owners are each taxed on their own share with progressive brackets.')
-        else if (est == null)
-          const Observation('Co-owner shares must add up to 100% before an estimate can be shown.')
-        else
-          _CoOwnerTable(estimate: est, rules: s.rules, canEdit: s.role.canManage, building: building),
-        const SizedBox(height: 12),
-        const Text(
-          '* Which expenses count, and whether a flat allowance applies when no books are kept, is your accountant\'s call.',
-          style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Grimoire.inkSoft),
-        ),
-      ]),
-    );
+      ),
+    ]);
   }
 }
 
@@ -696,18 +728,19 @@ class _VatByMonth extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = state;
     final vat = s.vatMonths(3);
-    return Slip(
-      color: Grimoire.slip,
-      padding: const EdgeInsets.all(24),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        T('VAT by Month', style: Grimoire.display(22)),
-        Text(
-          building.vatRegistered
-              ? '${formatBps(s.rules.vatRate)} · COMMERCIAL UNITS ONLY · HOMES EXEMPT · BY INVOICE MONTH'
-              : 'THE OWNER IS NOT VAT-REGISTERED — NO VAT IS CHARGED',
-          style: Grimoire.label(),
-        ),
-        const SizedBox(height: 14),
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      GroupHeading(
+        'VAT by Month',
+        subtitle: building.vatRegistered
+            ? '${formatBps(s.rules.vatRate)} · Commercial units only · Homes exempt · By invoice month'
+            : 'The owner is not VAT-registered — no VAT is charged',
+      ),
+      const SizedBox(height: 8),
+      Slip(
+        color: Grimoire.slip,
+        padding: const EdgeInsets.all(24),
+        squircle: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: DataTable(
@@ -743,14 +776,16 @@ class _VatByMonth extends StatelessWidget {
             DeadlineRow(deadline: d, compact: true),
             const SizedBox(height: 6),
           ],
-      ]),
-    );
+        ]),
+      ),
+    ]);
   }
 }
 
-Widget _figureBox(String label, Santim amount, Color color) => Container(
+Widget _figureBox(String label, Santim amount, Color color) => Slip(
+      color: Grimoire.parchment,
+      squircle: true,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: Grimoire.parchment, borderRadius: BorderRadius.circular(14)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(tr(label).toUpperCase(), style: Grimoire.label()),
         const SizedBox(height: 6),
@@ -778,6 +813,7 @@ class _CoOwnerTable extends StatelessWidget {
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         for (final o in estimate.perOwner) ...[
           LedgerRow(
+            color: Colors.transparent,
             child: Row(children: [
               Expanded(child: Text(o.name, style: const TextStyle(fontWeight: FontWeight.w700))),
               SizedBox(width: 56, child: Text('${(o.shareBps / 100).toStringAsFixed(o.shareBps % 100 == 0 ? 0 : 2)}%', style: Grimoire.figure(13, weight: FontWeight.w500))),
@@ -804,23 +840,26 @@ class _CoOwnerTable extends StatelessWidget {
             child: const T('EDIT CO-OWNERS & SHARES'),
           ),
       ]),
-      Slip(
-        color: Grimoire.slip,
-        tiltDegrees: 0.6,
-        padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          T('ANNUAL BRACKETS, PER PERSON', style: Grimoire.label(color: Grimoire.gold)),
-          const SizedBox(height: 8),
-          for (var i = 0; i < rules.individualRentalBrackets.length; i++)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Row(children: [
-                Expanded(child: Text(_bracketLabel(i), style: Grimoire.figure(13, weight: FontWeight.w500))),
-                Text('${rules.individualRentalBrackets[i].rate ~/ 100}%', style: Grimoire.figure(13)),
-              ]),
-            ),
-        ]),
-      ),
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const GroupHeading('Annual brackets, per person'),
+        const SizedBox(height: 8),
+        Slip(
+          color: Grimoire.slip,
+          tiltDegrees: 0.6,
+          squircle: true,
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (var i = 0; i < rules.individualRentalBrackets.length; i++)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(children: [
+                  Expanded(child: Text(_bracketLabel(i), style: Grimoire.figure(13, weight: FontWeight.w500))),
+                  Text('${rules.individualRentalBrackets[i].rate ~/ 100}%', style: Grimoire.figure(13)),
+                ]),
+              ),
+          ]),
+        ),
+      ]),
     ]);
   }
 
