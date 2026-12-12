@@ -592,31 +592,34 @@ class _Occupancy extends StatelessWidget {
     // bars in front of it and nothing else.
     final kinds = {for (final f in floors) _mainType(byFloor[f]!)};
 
-    return Slip(
-      padding: const EdgeInsets.all(24),
-      raised: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SectionTitle('Occupancy by Floor',
-              action: 'Floor map', onAction: () => EstatesShell.goTo(context, 'Floors & Units')),
-          const SizedBox(height: 4),
-          Text('${state.occupiedCount} of ${state.units.length} units let',
-              style: const TextStyle(fontSize: 13, color: Grimoire.inkSoft)),
-          const SizedBox(height: 16),
-          for (final f in floors) _floorBar(f, byFloor[f]!),
-          const SizedBox(height: 6),
-          Wrap(spacing: 16, runSpacing: 8, children: [
-            for (final k in kinds)
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(unitTypeIcon(k), size: 14, color: _tone(k)),
-                const SizedBox(width: 6),
-                Text(tr(k.label).toUpperCase(), style: Grimoire.label(size: 9)),
-              ]),
-          ]),
-        ],
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      GroupHeading('Occupancy by Floor',
+          action: 'Floor map', onAction: () => EstatesShell.goTo(context, 'Floors & Units')),
+      const SizedBox(height: 8),
+      Slip(
+        padding: const EdgeInsets.all(24),
+        raised: true,
+        squircle: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('${state.occupiedCount} of ${state.units.length} units let',
+                style: const TextStyle(fontSize: 13, color: Grimoire.inkSoft)),
+            const SizedBox(height: 16),
+            for (final f in floors) _floorBar(f, byFloor[f]!),
+            const SizedBox(height: 6),
+            Wrap(spacing: 16, runSpacing: 8, children: [
+              for (final k in kinds)
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(unitTypeIcon(k), size: 14, color: _tone(k)),
+                  const SizedBox(width: 6),
+                  Text(tr(k.label).toUpperCase(), style: Grimoire.label(size: 9)),
+                ]),
+            ]),
+          ],
+        ),
       ),
-    );
+    ]);
   }
 
   Widget _floorBar(int floor, List<Unit> units) {
