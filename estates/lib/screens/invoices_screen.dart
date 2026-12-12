@@ -33,41 +33,59 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
     final toIssue = s.invoicesToIssue(today.year, today.month);
     int count(InvoiceStatus st) => all.where((v) => v.status == st).length;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 28, 24, 40),
-      children: [
-        PageHeader(
-          eyebrow: '${monthName(today.month)} ${today.year} · ${all.where((v) => v.invoice.isFor(today.year, today.month)).length} invoices this month',
-          title: 'Rent & Invoices',
+    return CustomScrollView(
+      slivers: [
+        SliverAppBar.large(
+          pinned: true,
+          backgroundColor: Grimoire.appBar,
+          foregroundColor: Grimoire.ink,
+          title: Text(tr('Rent & Invoices')),
+          titleTextStyle: Grimoire.display(28),
+          toolbarTextStyle: Grimoire.display(18),
           actions: [
             if (s.role.canWrite && toIssue.isNotEmpty)
               OutlinedButton(
                 onPressed: () => _issue(context, s, toIssue.length),
                 child: Text('ISSUE ${toIssue.length} FOR ${monthName(today.month).toUpperCase()}'),
               ),
-            if (s.role.canWrite && s.owing.isNotEmpty)
+            if (s.role.canWrite && s.owing.isNotEmpty) ...[
+              const SizedBox(width: 8),
               OutlinedButton(onPressed: () => showRemindersList(context), child: const T('REMINDERS')),
-            if (s.role.canWrite)
+            ],
+            if (s.role.canWrite) ...[
+              const SizedBox(width: 8),
               FilledButton(onPressed: () => showRecordPaymentSheet(context), child: const T('+ RECORD PAYMENT')),
+            ],
+            const SizedBox(width: 8),
           ],
         ),
-        const SizedBox(height: 20),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          _chip('All · ${all.length}', _filter == null, () => setState(() => _filter = null)),
-          for (final st in const [InvoiceStatus.paid, InvoiceStatus.due, InvoiceStatus.partial, InvoiceStatus.overdue])
-            _chip('${st.name} · ${count(st)}', _filter == st, () => setState(() => _filter = st)),
-        ]),
-        const SizedBox(height: 16),
-        Slip(
-          padding: const EdgeInsets.all(8),
-          child: shown.isEmpty
-              ? const Padding(padding: EdgeInsets.all(24), child: T('No invoices here.'))
-              : Column(children: [
-                  for (final v in shown) ...[
-                    _InvoiceRow(view: v, canPay: s.role.canWrite),
-                    const SizedBox(height: 6),
-                  ],
-                ]),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
+          sliver: SliverList.list(children: [
+            Text(
+              tr('${monthName(today.month)} ${today.year} · ${all.where((v) => v.invoice.isFor(today.year, today.month)).length} invoices this month').toUpperCase(),
+              style: Grimoire.label(size: 11),
+            ),
+            const SizedBox(height: 20),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              _chip('All · ${all.length}', _filter == null, () => setState(() => _filter = null)),
+              for (final st in const [InvoiceStatus.paid, InvoiceStatus.due, InvoiceStatus.partial, InvoiceStatus.overdue])
+                _chip('${st.name} · ${count(st)}', _filter == st, () => setState(() => _filter = st)),
+            ]),
+            const SizedBox(height: 16),
+            Slip(
+              padding: const EdgeInsets.all(8),
+              squircle: true,
+              child: shown.isEmpty
+                  ? const Padding(padding: EdgeInsets.all(24), child: T('No invoices here.'))
+                  : Column(children: [
+                      for (final v in shown) ...[
+                        _InvoiceRow(view: v, canPay: s.role.canWrite),
+                        const SizedBox(height: 6),
+                      ],
+                    ]),
+            ),
+          ]),
         ),
       ],
     );
@@ -119,8 +137,10 @@ class _InvoiceRow extends StatelessWidget {
       _cell('PAID', Money.format(view.paid), color: Grimoire.forest),
       _cell('BALANCE', Money.format(view.balance), bold: true),
     ];
+    final tappable = canPay && view.balance > 0;
     return LedgerRow(
-      onTap: canPay && view.balance > 0 ? () => showRecordPaymentSheet(context, preselect: view) : null,
+      color: Colors.transparent,
+      onTap: tappable ? () => showRecordPaymentSheet(context, preselect: view) : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -138,6 +158,10 @@ class _InvoiceRow extends StatelessWidget {
               view.status,
               text: view.status == InvoiceStatus.overdue ? '${view.daysLate}d late' : null,
             ),
+            if (tappable) ...[
+              const SizedBox(width: 4),
+              const Icon(Icons.chevron_right, size: 16, color: Grimoire.outline),
+            ],
           ]),
           if (!wide) ...[
             const SizedBox(height: 8),
