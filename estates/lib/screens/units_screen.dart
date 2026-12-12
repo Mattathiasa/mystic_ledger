@@ -123,24 +123,30 @@ class _UnitTile extends StatelessWidget {
       InvoiceStatus.due || InvoiceStatus.partial => Grimoire.goldWash,
       InvoiceStatus.overdue => Grimoire.oxbloodWash,
     };
-    return Material(
-      color: color,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: lease == null ? const BorderSide(color: Grimoire.outline) : BorderSide.none,
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: () => showUnitSheet(context, unit),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(unit.label, style: Grimoire.label(size: 11, color: Grimoire.ink)),
-            Text(lease?.tenantName ?? 'Vacant',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Grimoire.inkSoft)),
-          ]),
+    return HoverLift(
+      child: Material(
+        color: color,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: lease == null ? const BorderSide(color: Grimoire.outline) : BorderSide.none,
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () => showUnitSheet(context, unit),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Icon(unitTypeIcon(unit.type), size: 12, color: Grimoire.inkSoft),
+                const SizedBox(width: 4),
+                Expanded(child: Text(unit.label, style: Grimoire.label(size: 11, color: Grimoire.ink))),
+              ]),
+              Text(lease?.tenantName ?? 'Vacant',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Grimoire.inkSoft)),
+            ]),
+          ),
         ),
       ),
     );
@@ -242,13 +248,13 @@ class _UnitDetail extends StatelessWidget {
               _kv('Tenant', lease.tenantName, bold: true),
               if (lease.tenantPhone.isNotEmpty) _kv('Phone', lease.tenantPhone),
               _kv('Lease', '${shortDate(lease.start)} ${lease.start.year} – ${lease.end == null ? 'open' : '${shortDate(lease.end!)} ${lease.end!.year}'}'),
-              _kv('Rent', Money.format(priced.rent)),
+              _kvAmount('Rent', priced.rent),
               if (priced.charged) ...[
-                _kv('VAT ${formatBps(s.rules.vatRate)}', Money.format(priced.vat)),
-                _kv('Rent with VAT', Money.format(priced.total)),
+                _kvAmount('VAT ${formatBps(s.rules.vatRate)}', priced.vat),
+                _kvAmount('Rent with VAT', priced.total),
               ],
               _kv('Due day', '${lease.dueDay} of each month'),
-              _kv('Deposit held', Money.format(lease.deposit)),
+              _kvAmount('Deposit held', lease.deposit),
             ]),
           ),
           const SizedBox(height: 14),
@@ -274,7 +280,7 @@ class _UnitDetail extends StatelessWidget {
                       style: Grimoire.label(size: 9, weight: FontWeight.w500)),
                 ]),
               ),
-              Text(Money.format(v.invoice.total), style: Grimoire.figure(14)),
+              Amount(v.invoice.total, size: 14),
               const SizedBox(width: 10),
               Stamp.forStatus(v.status),
             ]),
@@ -301,8 +307,7 @@ class _UnitDetail extends StatelessWidget {
                   ),
                 ]),
               ),
-              Text(Money.signed(p.amount),
-                  style: Grimoire.figure(14, color: p.amount < 0 ? Grimoire.oxblood : Grimoire.forest)),
+              Amount(p.amount, signed: true, size: 14, tone: p.amount < 0 ? AmountTone.negative : AmountTone.positive),
               if (!p.isReversal && !reversed.contains(p.id))
                 IconButton(
                   tooltip: tr('Send a receipt'),
@@ -377,6 +382,15 @@ class _UnitDetail extends StatelessWidget {
                 textAlign: TextAlign.right,
                 style: Grimoire.figure(14, weight: bold ? FontWeight.w800 : FontWeight.w600)),
           ),
+        ]),
+      );
+
+  /// The same row shape as [_kv], for the rows that are actually money.
+  Widget _kvAmount(String k, Santim amount, {AmountTone tone = AmountTone.neutral}) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(children: [
+          Expanded(child: Text(k, style: const TextStyle(color: Grimoire.inkSoft))),
+          Amount(amount, tone: tone, size: 14, weight: FontWeight.w600),
         ]),
       );
 
