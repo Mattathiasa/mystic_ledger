@@ -27,32 +27,48 @@ class UnitsScreen extends StatelessWidget {
     final s = context.watch<EstatesState>();
     final floors = s.unitsByFloor.keys.toList()..sort((a, b) => b.compareTo(a));
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 28, 24, 40),
-      children: [
-        PageHeader(
-          eyebrow: 'The building · ${s.building?.floorCount ?? 0} floors · ${s.units.length} units',
-          title: 'Floors & Units',
+    return CustomScrollView(
+      slivers: [
+        SliverAppBar.large(
+          pinned: true,
+          backgroundColor: Grimoire.appBar,
+          foregroundColor: Grimoire.ink,
+          title: Text(tr('Floors & Units')),
+          titleTextStyle: Grimoire.display(28),
+          toolbarTextStyle: Grimoire.display(18),
           actions: [
             if (s.role.canWrite)
               OutlinedButton(onPressed: () => showTenantImport(context), child: const T('IMPORT TENANTS')),
-            if (s.role.canWrite)
+            if (s.role.canWrite) ...[
+              const SizedBox(width: 8),
               FilledButton(onPressed: () => showAddUnitDialog(context), child: const T('+ ADD UNIT')),
+            ],
+            const SizedBox(width: 8),
           ],
         ),
-        const SizedBox(height: 16),
-        LeaseAlertBanner(compact: MediaQuery.of(context).size.width < 600),
-        Wrap(spacing: 18, runSpacing: 8, children: [
-          _legend(Grimoire.forestWash, 'Paid this month'),
-          _legend(Grimoire.goldWash, 'Due / partial'),
-          _legend(Grimoire.oxbloodWash, 'Overdue'),
-          _legend(Grimoire.parchment, 'Vacant', dashed: true),
-        ]),
-        const SizedBox(height: 16),
-        Slip(
-          padding: const EdgeInsets.all(20),
-          child: Column(children: [
-            for (final f in floors) _FloorRow(floor: f, units: s.unitsByFloor[f]!),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
+          sliver: SliverList.list(children: [
+            Text(
+              tr('The building · ${s.building?.floorCount ?? 0} floors · ${s.units.length} units').toUpperCase(),
+              style: Grimoire.label(size: 11),
+            ),
+            const SizedBox(height: 16),
+            LeaseAlertBanner(compact: MediaQuery.of(context).size.width < 600),
+            Wrap(spacing: 18, runSpacing: 8, children: [
+              _legend(Grimoire.forestWash, 'Paid this month'),
+              _legend(Grimoire.goldWash, 'Due / partial'),
+              _legend(Grimoire.oxbloodWash, 'Overdue'),
+              _legend(Grimoire.parchment, 'Vacant', dashed: true),
+            ]),
+            const SizedBox(height: 16),
+            Slip(
+              padding: const EdgeInsets.all(20),
+              squircle: true,
+              child: Column(children: [
+                for (final f in floors) _FloorRow(floor: f, units: s.unitsByFloor[f]!),
+              ]),
+            ),
           ]),
         ),
       ],
