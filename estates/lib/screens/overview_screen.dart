@@ -39,91 +39,105 @@ class OverviewScreen extends StatelessWidget {
     // Last month is the one with returns to file; this month's are not worked
     // out until it ends.
     final prev = DateTime(today.year, today.month - 1);
+    // "The TAMSS Ledger", as the design titles it — the building's own
+    // name, not a generic one, once somebody has given it one.
+    final title = wide
+        ? (b != null && b.isNamed ? 'The ${b.name} Ledger' : 'The Building Ledger')
+        : 'Today';
+    final eyebrow = wide
+        ? 'Current observations · ${monthName(today.month)} ${today.year} · '
+            '${EthiopianDate.fromGregorian(today)} · ETB'
+        : '${shortDate(today)} · ${EthiopianDate.fromGregorian(today)} · ETB';
 
-    return ListView(
-      padding: EdgeInsets.fromLTRB(wide ? 24 : 16, 28, wide ? 24 : 16, 40),
-      children: [
-        PageHeader(
-          eyebrow: wide
-              ? 'Current observations · ${monthName(today.month)} ${today.year} · '
-                  '${EthiopianDate.fromGregorian(today)} · ETB'
-              : '${shortDate(today)} · ${EthiopianDate.fromGregorian(today)} · ETB',
-          // "The TAMSS Ledger", as the design titles it — the building's own
-          // name, not a generic one, once somebody has given it one.
-          title: wide
-              ? (b != null && b.isNamed ? 'The ${b.name} Ledger' : 'The Building Ledger')
-              : 'Today',
+    return CustomScrollView(
+      slivers: [
+        SliverAppBar.large(
+          pinned: true,
+          backgroundColor: Grimoire.appBar,
+          foregroundColor: Grimoire.ink,
+          title: Text(tr(title)),
+          titleTextStyle: Grimoire.display(28),
+          toolbarTextStyle: Grimoire.display(18),
           actions: [
             if (wide)
               OutlinedButton(
                 onPressed: () => EstatesShell.goTo(context, 'Reports'),
                 child: const T('EXPORT REPORT'),
               ),
-            if (wide && s.role.canWrite)
+            if (wide && s.role.canWrite) ...[
+              const SizedBox(width: 8),
               FilledButton(
                 onPressed: () => showRecordPaymentSheet(context),
                 child: const T('+ RECORD PAYMENT'),
               ),
+            ],
+            const SizedBox(width: 8),
           ],
         ),
-        const SizedBox(height: 16),
-        _BankCards(state: s, wide: wide),
-        if (s.role.canWrite) _IssueBanner(state: s),
-        // Also the mobile "Today" tab: this screen is what the phone's first
-        // destination shows.
-        LeaseAlertBanner(compact: !wide),
-        if (!wide && s.role.canWrite) ...[
-          const SizedBox(height: 14),
-          const _PhoneActions(),
-        ],
-        const SizedBox(height: 24),
-        if (wide)
-          Wrap(
-            spacing: 28,
-            runSpacing: 16,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              GoldFigure(amount: m.collected, size: 36),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
-                child: Observation(_rentSentence(s, m, today)),
-              ),
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(wide ? 24 : 16, 12, wide ? 24 : 16, 40),
+          sliver: SliverList.list(children: [
+            Text(tr(eyebrow).toUpperCase(), style: Grimoire.label(size: 11)),
+            const SizedBox(height: 16),
+            _BankCards(state: s, wide: wide),
+            if (s.role.canWrite) _IssueBanner(state: s),
+            // Also the mobile "Today" tab: this screen is what the phone's
+            // first destination shows.
+            LeaseAlertBanner(compact: !wide),
+            if (!wide && s.role.canWrite) ...[
+              const SizedBox(height: 14),
+              const _PhoneActions(),
             ],
-          )
-        else
-          Observation(_rentSentence(s, m, today)),
-        const SizedBox(height: 28),
-        if (wide)
-          ResponsiveGrid(
-            columns: 4,
-            minItemWidth: 180,
-            gap: 18,
-            children: _figures(s, m),
-          )
-        else
-          ResponsiveGrid(columns: 2, minItemWidth: 140, gap: 12, children: _figures(s, m)),
-        const SizedBox(height: 28),
-        if (wide)
-          ResponsiveGrid(children: [
-            _TaxesThisMonth(state: s, month: prev),
-            _Occupancy(state: s),
-            _DuesApproaching(state: s),
-            _Shares(state: s),
-            _RecentEntries(entries: s.audit.take(5).toList()),
-          ])
-        else ...[
-          // On a phone, who owes comes first: it is what somebody standing in
-          // the lobby needs.
-          _WhoOwes(state: s),
-          const SizedBox(height: 20),
-          _TaxesThisMonth(state: s, month: prev),
-          const SizedBox(height: 20),
-          _Occupancy(state: s),
-          const SizedBox(height: 20),
-          _Shares(state: s),
-          const SizedBox(height: 20),
-          _RecentEntries(entries: s.audit.take(5).toList()),
-        ],
+            const SizedBox(height: 24),
+            if (wide)
+              Wrap(
+                spacing: 28,
+                runSpacing: 16,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  GoldFigure(amount: m.collected, size: 36),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: Observation(_rentSentence(s, m, today)),
+                  ),
+                ],
+              )
+            else
+              Observation(_rentSentence(s, m, today)),
+            const SizedBox(height: 28),
+            if (wide)
+              ResponsiveGrid(
+                columns: 4,
+                minItemWidth: 180,
+                gap: 18,
+                children: _figures(s, m),
+              )
+            else
+              ResponsiveGrid(columns: 2, minItemWidth: 140, gap: 12, children: _figures(s, m)),
+            const SizedBox(height: 28),
+            if (wide)
+              ResponsiveGrid(children: [
+                _TaxesThisMonth(state: s, month: prev),
+                _Occupancy(state: s),
+                _DuesApproaching(state: s),
+                _Shares(state: s),
+                _RecentEntries(entries: s.audit.take(5).toList()),
+              ])
+            else ...[
+              // On a phone, who owes comes first: it is what somebody
+              // standing in the lobby needs.
+              _WhoOwes(state: s),
+              const SizedBox(height: 20),
+              _TaxesThisMonth(state: s, month: prev),
+              const SizedBox(height: 20),
+              _Occupancy(state: s),
+              const SizedBox(height: 20),
+              _Shares(state: s),
+              const SizedBox(height: 20),
+              _RecentEntries(entries: s.audit.take(5).toList()),
+            ],
+          ]),
+        ),
       ],
     );
   }
