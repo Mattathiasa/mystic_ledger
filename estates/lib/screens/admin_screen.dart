@@ -1728,10 +1728,13 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
           ),
         );
 
-    return Slip(
-      padding: const EdgeInsets.all(24),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _sectionTitle('7 · Tax Rates', isDefault ? 'Built-in: ${TaxRules.ethiopia2025.label}' : 'Custom rates set by an owner'),
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      GroupHeading('7 · Tax Rates', subtitle: isDefault ? 'Built-in: ${TaxRules.ethiopia2025.label}' : 'Custom rates set by an owner'),
+      const SizedBox(height: 8),
+      Slip(
+        padding: const EdgeInsets.all(24),
+        squircle: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text(
           'Change these only when the law changes or your accountant says so. Every change is written to the audit scroll.',
           style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Grimoire.inkSoft),
@@ -1925,8 +1928,9 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
               ),
           ]),
         ],
-      ]),
-    );
+        ]),
+      ),
+    ]);
   }
 }
 
@@ -1954,10 +1958,13 @@ class _OwnershipSection extends StatelessWidget {
       }
     }
 
-    return Slip(
-      padding: const EdgeInsets.all(24),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _sectionTitle('1 · Who owns it in law', 'Decides which rental tax rule applies'),
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const GroupHeading('1 · Who owns it in law', subtitle: 'Decides which rental tax rule applies'),
+      const SizedBox(height: 8),
+      Slip(
+        padding: const EdgeInsets.all(24),
+        squircle: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         SegmentedButton<OwnershipType>(
           segments: const [
             ButtonSegment(value: OwnershipType.company, label: T('A company')),
@@ -1986,7 +1993,8 @@ class _OwnershipSection extends StatelessWidget {
             child: const T('EDIT CO-OWNERS & SHARES'),
           ),
         if (b.ownership == OwnershipType.unset) const T('Not set yet — the Tax Center shows no estimate until it is.'),
-      ]),
-    );
+        ]),
+      ),
+    ]);
   }
 }
