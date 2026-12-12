@@ -16,92 +16,115 @@ class MembersScreen extends StatelessWidget {
     final s = context.watch<EstatesState>();
     final members = [...s.members]..sort((a, b) => a.role.index.compareTo(b.role.index));
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 28, 24, 40),
-      children: [
-        const PageHeader(eyebrow: 'Who holds a key · what they did', title: 'Members & Archives'),
-        const SizedBox(height: 22),
-        const ResponsiveGrid(columns: 3, minItemWidth: 220, gap: 18, children: [
-          _RoleCard(
-            role: 'Owner',
-            title: 'Holds the seal',
-            body: 'Sees everything, approves large expenses, sets ownership and tax settings, manages members.',
-            color: Grimoire.goldWash,
-            ink: Grimoire.onGoldWash,
-            tilt: -0.6,
-          ),
-          _RoleCard(
-            role: 'Finance',
-            title: 'Keeps the ledger',
-            body: 'Records payments and expenses, issues invoices, files reversals. Cannot delete anything.',
-            color: Grimoire.forestWash,
-            ink: Grimoire.onForestWash,
-            tilt: 0.5,
-          ),
-          _RoleCard(
-            role: 'Stakeholder',
-            title: 'Reads the ledger',
-            body: 'Sees every figure, report and audit entry. Cannot change anything.',
-            color: Grimoire.slipHigh,
-            ink: Grimoire.inkSoft,
-            tilt: -0.4,
-          ),
-        ]),
-        const SizedBox(height: 24),
-        ResponsiveGrid(children: [
-          Slip(
-            padding: const EdgeInsets.all(24),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              T('Members', style: Grimoire.display(22)),
-              if (s.repo.isDemo)
-                T('SAMPLE BUILDING · TAP A MEMBER TO VIEW THE APP AS THEM', style: Grimoire.label(size: 9, color: Grimoire.gold)),
-              const SizedBox(height: 14),
-              for (final m in members) ...[
-                LedgerRow(
-                  color: m.uid == s.repo.currentUid ? Grimoire.goldWash : Grimoire.parchment,
-                  onTap: s.repo.isDemo ? () => s.actAs(m.uid) : null,
-                  child: Row(children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: Grimoire.slipHighest, borderRadius: BorderRadius.circular(12)),
-                      child: Text(m.name.isEmpty ? '?' : m.name[0], style: Grimoire.display(18, color: Grimoire.gold)),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(m.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                        Text(m.note.isEmpty ? m.email : m.note, style: const TextStyle(fontSize: 12, color: Grimoire.inkSoft)),
-                      ]),
-                    ),
-                    _roleStamp(m.role),
-                    if (s.role.canManage && m.uid != s.repo.currentUid) _MemberMenu(member: m),
+    return CustomScrollView(
+      slivers: [
+        SliverAppBar.large(
+          pinned: true,
+          backgroundColor: Grimoire.appBar,
+          foregroundColor: Grimoire.ink,
+          title: Text(tr('Members & Archives')),
+          titleTextStyle: Grimoire.display(28),
+          toolbarTextStyle: Grimoire.display(18),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
+          sliver: SliverList.list(children: [
+            Text(tr('Who holds a key · what they did').toUpperCase(), style: Grimoire.label(size: 11)),
+            const SizedBox(height: 22),
+            const ResponsiveGrid(columns: 3, minItemWidth: 220, gap: 18, children: [
+              _RoleCard(
+                role: 'Owner',
+                title: 'Holds the seal',
+                body: 'Sees everything, approves large expenses, sets ownership and tax settings, manages members.',
+                color: Grimoire.goldWash,
+                ink: Grimoire.onGoldWash,
+                tilt: -0.6,
+              ),
+              _RoleCard(
+                role: 'Finance',
+                title: 'Keeps the ledger',
+                body: 'Records payments and expenses, issues invoices, files reversals. Cannot delete anything.',
+                color: Grimoire.forestWash,
+                ink: Grimoire.onForestWash,
+                tilt: 0.5,
+              ),
+              _RoleCard(
+                role: 'Stakeholder',
+                title: 'Reads the ledger',
+                body: 'Sees every figure, report and audit entry. Cannot change anything.',
+                color: Grimoire.slipHigh,
+                ink: Grimoire.inkSoft,
+                tilt: -0.4,
+              ),
+            ]),
+            const SizedBox(height: 24),
+            ResponsiveGrid(children: [
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const GroupHeading('Members'),
+                const SizedBox(height: 8),
+                Slip(
+                  padding: const EdgeInsets.all(24),
+                  squircle: true,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    if (s.repo.isDemo) ...[
+                      T('SAMPLE BUILDING · TAP A MEMBER TO VIEW THE APP AS THEM', style: Grimoire.label(size: 9, color: Grimoire.gold)),
+                      const SizedBox(height: 14),
+                    ],
+                    for (final m in members) ...[
+                      LedgerRow(
+                        color: m.uid == s.repo.currentUid ? Grimoire.goldWash : Grimoire.parchment,
+                        onTap: s.repo.isDemo ? () => s.actAs(m.uid) : null,
+                        child: Row(children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(color: Grimoire.slipHighest, borderRadius: BorderRadius.circular(12)),
+                            child: Text(m.name.isEmpty ? '?' : m.name[0], style: Grimoire.display(18, color: Grimoire.gold)),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(m.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                              Text(m.note.isEmpty ? m.email : m.note, style: const TextStyle(fontSize: 12, color: Grimoire.inkSoft)),
+                            ]),
+                          ),
+                          _roleStamp(m.role),
+                          if (s.role.canManage && m.uid != s.repo.currentUid) _MemberMenu(member: m),
+                          if (s.repo.isDemo) ...[
+                            const SizedBox(width: 4),
+                            const Icon(Icons.chevron_right, size: 16, color: Grimoire.outline),
+                          ],
+                        ]),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    if (s.role.canManage)
+                      TextButton(
+                        onPressed: () => _invite(context, s),
+                        child: const T('+ INVITE MEMBER'),
+                      ),
                   ]),
                 ),
+              ]),
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const GroupHeading('The Audit Scroll', subtitle: 'Write-once · nothing here can be edited'),
                 const SizedBox(height: 8),
-              ],
-              if (s.role.canManage)
-                TextButton(
-                  onPressed: () => _invite(context, s),
-                  child: const T('+ INVITE MEMBER'),
+                Slip(
+                  color: Grimoire.slip,
+                  padding: const EdgeInsets.all(24),
+                  squircle: true,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    for (final e in s.audit.take(60)) ...[
+                      _AuditRow(entry: e),
+                      const SizedBox(height: 8),
+                    ],
+                  ]),
                 ),
+              ]),
             ]),
-          ),
-          Slip(
-            color: Grimoire.slip,
-            padding: const EdgeInsets.all(24),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              T('The Audit Scroll', style: Grimoire.display(22)),
-              T('WRITE-ONCE · NOTHING HERE CAN BE EDITED', style: Grimoire.label()),
-              const SizedBox(height: 14),
-              for (final e in s.audit.take(60)) ...[
-                _AuditRow(entry: e),
-                const SizedBox(height: 8),
-              ],
-            ]),
-          ),
-        ]),
+          ]),
+        ),
       ],
     );
   }
@@ -240,6 +263,7 @@ class _RoleCard extends StatelessWidget {
       color: color,
       tiltDegrees: tilt,
       raised: true,
+      squircle: true,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(tr(role).toUpperCase(), style: Grimoire.label(color: ink)),
         const SizedBox(height: 6),
@@ -271,6 +295,7 @@ class _AuditRow extends StatelessWidget {
     final t = entry.at;
     final time = '${shortDate(t).toUpperCase()} ${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
     return LedgerRow(
+      color: Colors.transparent,
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         SizedBox(width: 92, child: Padding(padding: const EdgeInsets.only(top: 2), child: Text(time, style: Grimoire.label(size: 10)))),
         Expanded(
