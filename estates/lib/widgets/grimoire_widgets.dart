@@ -2,8 +2,23 @@ import 'package:flutter/material.dart';
 
 import '../models/invoice.dart';
 import '../models/money.dart';
+import '../models/unit.dart';
 import '../l10n/l10n.dart';
 import '../theme/estates_theme.dart';
+
+/// A small icon for what a unit is — a tile, a floor bar and its legend all
+/// use the same one, so the three read as one system rather than three.
+/// Lives here, not on [UnitType] itself: the data layer stays Flutter-free,
+/// the same reason `shortDate`/`monthName` live in this file and not in a
+/// model.
+IconData unitTypeIcon(UnitType type) => switch (type) {
+      UnitType.office => Icons.business_center_outlined,
+      UnitType.apartment => Icons.apartment_outlined,
+      UnitType.penthouse => Icons.villa_outlined,
+      UnitType.terrace => Icons.deck_outlined,
+      UnitType.parking => Icons.local_parking_outlined,
+      UnitType.storage => Icons.inventory_2_outlined,
+    };
 
 /// A paper slip: tonal card, no border, optional slight tilt.
 ///
@@ -38,6 +53,38 @@ class Slip extends StatelessWidget {
     );
     return tiltDegrees == 0 ? card : Transform.rotate(angle: Grimoire.tilt(tiltDegrees), child: card);
   }
+}
+
+/// Lifts [child] 2px and swaps in a stronger shadow while the pointer is
+/// over it — nothing on a touch device, which never fires enter/exit, so it
+/// just shows the resting [Grimoire.tileShadow] always.
+class HoverLift extends StatefulWidget {
+  const HoverLift({super.key, required this.child, this.radius = 10});
+  final Widget child;
+  final double radius;
+
+  @override
+  State<HoverLift> createState() => _HoverLiftState();
+}
+
+class _HoverLiftState extends State<HoverLift> {
+  bool _hovering = false;
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+        onEnter: (_) => setState(() => _hovering = true),
+        onExit: (_) => setState(() => _hovering = false),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          curve: Curves.easeOut,
+          transform: Matrix4.translationValues(0, _hovering ? -2 : 0, 0),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(widget.radius),
+            boxShadow: _hovering ? Grimoire.tileShadowHover : Grimoire.tileShadow,
+          ),
+          child: widget.child,
+        ),
+      );
 }
 
 /// The gold swash behind a headline figure.
@@ -199,6 +246,7 @@ class FigureSlip extends StatelessWidget {
     required this.amount,
     required this.footnote,
     this.color = Grimoire.ink,
+    this.tone,
     this.tiltDegrees = 0,
     this.background = Grimoire.slipLow,
   });
@@ -207,6 +255,12 @@ class FigureSlip extends StatelessWidget {
   final Santim amount;
   final String footnote;
   final Color color;
+
+  /// When given, takes over from [color] and renders through [Amount] —
+  /// optional so the other screens this card is used on (Payroll, Reports)
+  /// keep compiling unchanged; [tone] is the newer, meaning-based way in.
+  final AmountTone? tone;
+
   final double tiltDegrees;
   final Color background;
 
@@ -224,13 +278,59 @@ class FigureSlip extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(Money.format(amount), style: Grimoire.figure(24, color: color)),
+            child: tone != null
+                ? Amount(amount, tone: tone!, size: 24)
+                : Text(Money.format(amount), style: Grimoire.figure(24, color: color)),
           ),
           const SizedBox(height: 10),
           Text(tr(footnote).toUpperCase(), style: Grimoire.label(size: 10, weight: FontWeight.w500)),
         ],
       ),
     );
+  }
+}
+
+/// What an [Amount] means, which is what decides its colour: collected or
+/// paid is positive (forest), overdue or outstanding is negative (oxblood),
+/// everything else is neutral (ink) — the same three colours this app
+/// already used, now named instead of picked by hand at each call site.
+enum AmountTone { neutral, positive, negative }
+
+/// Every rent, balance and total goes through this (or should), so the same
+/// kind of number looks the same wherever it appears — tabular figures via
+/// [Grimoire.figure], and a colour that says what the number means rather
+/// than a bare styled [Text].
+class Amount extends StatelessWidget {
+  const Amount(
+    this.santim, {
+    super.key,
+    this.tone = AmountTone.neutral,
+    this.size = 14,
+    this.weight = FontWeight.w700,
+    this.exact = false,
+    this.signed = false,
+  });
+
+  final Santim santim;
+  final AmountTone tone;
+  final double size;
+  final FontWeight weight;
+
+  /// Cents as well as the whole figure — "95,450.00" rather than "95,450".
+  final bool exact;
+
+  /// A leading +/− — for a payment, where the sign is the point.
+  final bool signed;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = signed ? Money.signed(santim) : exact ? Money.exact(santim) : Money.format(santim);
+    final color = switch (tone) {
+      AmountTone.positive => Grimoire.forest,
+      AmountTone.negative => Grimoire.oxblood,
+      AmountTone.neutral => Grimoire.ink,
+    };
+    return Text(text, style: Grimoire.figure(size, color: color, weight: weight));
   }
 }
 
