@@ -49,6 +49,16 @@ class _LeaseFormState extends State<_LeaseForm> {
   bool get _isNew => widget.lease == null;
 
   @override
+  void initState() {
+    super.initState();
+    // A new lease starts from the building's own default; an existing one
+    // keeps whatever due day it was actually signed with.
+    if (_isNew) {
+      _dueDay.text = '${context.read<EstatesState>().policy.defaultDueDay}';
+    }
+  }
+
+  @override
   void dispose() {
     for (final c in [_tenant, _phone, _rent, _deposit, _dueDay]) {
       c.dispose();
