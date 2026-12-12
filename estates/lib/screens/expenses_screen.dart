@@ -28,87 +28,104 @@ class ExpensesScreen extends StatelessWidget {
     final total = thisMonth.fold<int>(0, (t, e) => t + e.amount);
     final biggest = cats.isEmpty ? 1 : cats.first.value;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 28, 24, 40),
-      children: [
-        PageHeader(
-          eyebrow: '${monthName(today.month)} ${today.year} · where the money went',
-          title: 'Expenses',
+    return CustomScrollView(
+      slivers: [
+        SliverAppBar.large(
+          pinned: true,
+          backgroundColor: Grimoire.appBar,
+          foregroundColor: Grimoire.ink,
+          title: Text(tr('Expenses')),
+          titleTextStyle: Grimoire.display(28),
+          toolbarTextStyle: Grimoire.display(18),
           actions: [
             if (s.role.canWrite)
               FilledButton(onPressed: () => showAddExpenseSheet(context), child: const T('+ ADD EXPENSE')),
+            const SizedBox(width: 8),
           ],
         ),
-        const SizedBox(height: 22),
-        if (pending.isNotEmpty) ...[
-          Slip(
-            color: Grimoire.goldWash,
-            tiltDegrees: -0.4,
-            raised: true,
-            padding: const EdgeInsets.all(22),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text("Awaiting the Owner's Seal", style: Grimoire.display(22, color: Grimoire.onGoldWash)),
-              Text(
-                'EXPENSES OF ${Money.format(s.building?.approvalThreshold ?? 0)} OR MORE NEED APPROVAL',
-                style: Grimoire.label(color: Grimoire.onGoldWash),
-              ),
-              const SizedBox(height: 12),
-              for (final e in pending) ...[
-                _PendingRow(expense: e, canDecide: s.role.canApprove),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
+          sliver: SliverList.list(children: [
+            Text(tr('${monthName(today.month)} ${today.year} · where the money went').toUpperCase(), style: Grimoire.label(size: 11)),
+            const SizedBox(height: 22),
+            if (pending.isNotEmpty) ...[
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                GroupHeading(
+                  "Awaiting the Owner's Seal",
+                  subtitle: 'Expenses of ${Money.format(s.building?.approvalThreshold ?? 0)} or more need approval',
+                ),
                 const SizedBox(height: 8),
-              ],
-            ]),
-          ),
-          const SizedBox(height: 24),
-        ],
-        ResponsiveGrid(children: [
-          Slip(
-            padding: const EdgeInsets.all(24),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              T('By Category', style: Grimoire.display(22)),
-              const SizedBox(height: 6),
-              Text.rich(TextSpan(children: [
-                TextSpan(text: Money.format(total), style: Grimoire.figure(28, color: Grimoire.oxblood)),
-                TextSpan(text: '  ETB APPROVED', style: Grimoire.label(size: 11)),
-              ])),
-              const SizedBox(height: 16),
-              if (cats.isEmpty) const T('Nothing spent this month yet.'),
-              for (final c in cats)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
+                Slip(
+                  color: Grimoire.goldWash,
+                  tiltDegrees: -0.4,
+                  raised: true,
+                  squircle: true,
+                  padding: const EdgeInsets.all(22),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      Expanded(child: Text(tr(c.key.label), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
-                      Text(Money.format(c.value), style: Grimoire.figure(13)),
-                    ]),
-                    const SizedBox(height: 5),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: c.value / biggest,
-                        minHeight: 8,
-                        backgroundColor: Grimoire.slipHighest,
-                        color: Grimoire.oxblood,
-                      ),
-                    ),
+                    for (final e in pending) ...[
+                      _PendingRow(expense: e, canDecide: s.role.canApprove),
+                      const SizedBox(height: 8),
+                    ],
                   ]),
                 ),
-            ]),
-          ),
-          Slip(
-            color: Grimoire.slip,
-            padding: const EdgeInsets.all(24),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              T('The Expense Scroll', style: Grimoire.display(22)),
-              T('NEWEST FIRST', style: Grimoire.label()),
-              const SizedBox(height: 14),
-              for (final e in s.expenses.where((e) => e.status != ExpenseStatus.pending)) ...[
-                _ExpenseRow(expense: e),
+              ]),
+              const SizedBox(height: 24),
+            ],
+            ResponsiveGrid(children: [
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const GroupHeading('By Category'),
                 const SizedBox(height: 8),
-              ],
+                Slip(
+                  padding: const EdgeInsets.all(24),
+                  squircle: true,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text.rich(TextSpan(children: [
+                      TextSpan(text: Money.format(total), style: Grimoire.figure(28, color: Grimoire.oxblood)),
+                      TextSpan(text: '  ETB APPROVED', style: Grimoire.label(size: 11)),
+                    ])),
+                    const SizedBox(height: 16),
+                    if (cats.isEmpty) const T('Nothing spent this month yet.'),
+                    for (final c in cats)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Row(children: [
+                            Expanded(child: Text(tr(c.key.label), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
+                            Text(Money.format(c.value), style: Grimoire.figure(13)),
+                          ]),
+                          const SizedBox(height: 5),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: LinearProgressIndicator(
+                              value: c.value / biggest,
+                              minHeight: 8,
+                              backgroundColor: Grimoire.slipHighest,
+                              color: Grimoire.oxblood,
+                            ),
+                          ),
+                        ]),
+                      ),
+                  ]),
+                ),
+              ]),
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const GroupHeading('The Expense Scroll', subtitle: 'Newest first'),
+                const SizedBox(height: 8),
+                Slip(
+                  color: Grimoire.slip,
+                  padding: const EdgeInsets.all(24),
+                  squircle: true,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    for (final e in s.expenses.where((e) => e.status != ExpenseStatus.pending)) ...[
+                      _ExpenseRow(expense: e),
+                      const SizedBox(height: 8),
+                    ],
+                  ]),
+                ),
+              ]),
             ]),
-          ),
-        ]),
+          ]),
+        ),
       ],
     );
   }
@@ -134,6 +151,7 @@ class _PendingRow extends StatelessWidget {
     }
 
     return LedgerRow(
+      color: Colors.transparent,
       child: Wrap(
         spacing: 12,
         runSpacing: 8,
@@ -189,6 +207,7 @@ class _ExpenseRow extends StatelessWidget {
     final rejected = expense.status == ExpenseStatus.rejected;
     final account = context.read<EstatesState>().accountName(expense.accountId);
     return LedgerRow(
+      color: Colors.transparent,
       child: Row(children: [
         Container(
           width: 40,
