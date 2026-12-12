@@ -260,6 +260,7 @@ class _UnitDetail extends StatelessWidget {
           Slip(
             color: Grimoire.slip,
             raised: true,
+            squircle: true,
             padding: const EdgeInsets.all(16),
             child: Column(children: [
               _kv('Tenant', lease.tenantName, bold: true),
