@@ -656,10 +656,16 @@ class _DuesApproaching extends StatelessWidget {
 
 /// One owing invoice: unit, tenant, balance, how late. Shared with mobile.
 class DueRow extends StatelessWidget {
-  const DueRow({super.key, required this.view, required this.today, this.onTap});
+  const DueRow({super.key, required this.view, required this.today, this.onTap, this.rowColor = Grimoire.parchment});
   final InvoiceView view;
   final DateTime today;
   final VoidCallback? onTap;
+
+  /// The row's own background — [Grimoire.parchment] everywhere this was
+  /// used before. A caller that merges several rows into one surface (so
+  /// they read as a single iOS-style grouped card, not stacked pills)
+  /// passes [Colors.transparent] instead.
+  final Color rowColor;
 
   @override
   Widget build(BuildContext context) {
@@ -669,6 +675,7 @@ class DueRow extends StatelessWidget {
         ? '${view.daysLate} ${view.daysLate == 1 ? 'DAY' : 'DAYS'} LATE'
         : 'DUE ${shortDate(inv.dueDate).toUpperCase()}';
     return LedgerRow(
+      color: rowColor,
       onTap: onTap ?? () => showRecordPaymentSheet(context, preselect: view),
       child: Row(children: [
         SizedBox(width: 52, child: Text(inv.unitLabel, style: Grimoire.label(size: 13, color: Grimoire.gold))),
@@ -681,6 +688,8 @@ class DueRow extends StatelessWidget {
               textAlign: TextAlign.right,
               style: Grimoire.label(size: 10, color: late ? Grimoire.oxblood : Grimoire.gold)),
         ),
+        const SizedBox(width: 4),
+        const Icon(Icons.chevron_right, size: 16, color: Grimoire.outline),
       ]),
     );
   }
