@@ -493,33 +493,37 @@ class _Shares extends StatelessWidget {
     final count = parts.length;
     final title = count < _words.length ? 'The ${_words[count]} Shares' : 'The Shares';
 
-    return Slip(
-      padding: const EdgeInsets.all(22),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SectionTitle(
-          count == 0 ? 'Shares' : title,
-          action: state.role.canManage ? 'Edit shares' : null,
-          onAction: state.role.canManage ? () => EstatesShell.goTo(context, 'Admin') : null,
-        ),
-        Text(tr('SHAREHOLDERS'), style: Grimoire.label(size: 9, color: Grimoire.gold)),
-        const SizedBox(height: 8),
-        if (count == 0)
-          const T('No shares set yet. An owner enters each shareholder and their percentage '
-              'in Admin; they must add up to exactly 100% before anything is shown here.')
-        else ...[
-          Text(
-            '${tr("Each stakeholder's part of this month's")} ${Money.format(net)} '
-            '${tr('net, before profit tax')}',
-            style: Grimoire.label(size: 9),
-          ),
-          const SizedBox(height: 12),
-          for (final p in parts) ...[
-            _ShareRow(name: state.nameFor(p.uid), bps: p.bps, amount: p.amount),
-            const SizedBox(height: 8),
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      GroupHeading(
+        count == 0 ? 'Shares' : title,
+        action: state.role.canManage ? 'Edit shares' : null,
+        onAction: state.role.canManage ? () => EstatesShell.goTo(context, 'Admin') : null,
+      ),
+      const SizedBox(height: 8),
+      Slip(
+        padding: const EdgeInsets.all(22),
+        squircle: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(tr('SHAREHOLDERS'), style: Grimoire.label(size: 9, color: Grimoire.gold)),
+          const SizedBox(height: 8),
+          if (count == 0)
+            const T('No shares set yet. An owner enters each shareholder and their percentage '
+                'in Admin; they must add up to exactly 100% before anything is shown here.')
+          else ...[
+            Text(
+              '${tr("Each stakeholder's part of this month's")} ${Money.format(net)} '
+              '${tr('net, before profit tax')}',
+              style: Grimoire.label(size: 9),
+            ),
+            const SizedBox(height: 12),
+            for (final p in parts) ...[
+              _ShareRow(name: state.nameFor(p.uid), bps: p.bps, amount: p.amount),
+              const SizedBox(height: 8),
+            ],
           ],
-        ],
-      ]),
-    );
+        ]),
+      ),
+    ]);
   }
 }
 
