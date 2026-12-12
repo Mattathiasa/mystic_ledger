@@ -225,6 +225,7 @@ class _BankCards extends StatelessWidget {
         Slip(
           color: Grimoire.slip,
           padding: const EdgeInsets.all(22),
+          squircle: true,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
               '${tr('AS OF TODAY')} · ${shortDate(s.today).toUpperCase()}',
@@ -334,6 +335,7 @@ class _BankCard extends StatelessWidget {
       color: back,
       tiltDegrees: tilt,
       raised: true,
+      squircle: true,
       padding: EdgeInsets.all(wide ? 22 : 14),
       child: InkWell(
         onTap: () => EstatesShell.goTo(context, 'Bank Accounts'),
