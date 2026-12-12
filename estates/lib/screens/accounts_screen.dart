@@ -45,12 +45,15 @@ class _AccountsScreenState extends State<AccountsScreen> {
         : 'The Vaults';
     final showing = accounts.any((a) => a.id == _showing) ? _showing! : (accounts.firstOrNull?.id ?? '');
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 28, 24, 40),
-      children: [
-        PageHeader(
-          eyebrow: 'As of today · ${shortDate(s.today)} · ETB',
-          title: accounts.length == 1 ? 'The Vault' : title,
+    return CustomScrollView(
+      slivers: [
+        SliverAppBar.large(
+          pinned: true,
+          backgroundColor: Grimoire.appBar,
+          foregroundColor: Grimoire.ink,
+          title: Text(tr(accounts.length == 1 ? 'The Vault' : title)),
+          titleTextStyle: Grimoire.display(28),
+          toolbarTextStyle: Grimoire.display(18),
           actions: [
             if (accounts.isNotEmpty)
               OutlinedButton(
@@ -64,42 +67,51 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 },
                 child: const T('STATEMENT EXPORT'),
               ),
-            if (s.role.canWrite && accounts.length >= 2)
+            if (s.role.canWrite && accounts.length >= 2) ...[
+              const SizedBox(width: 8),
               FilledButton(
                 onPressed: () => _showMoveMoney(context, s),
                 child: const T('⇄ MOVE MONEY'),
               ),
+            ],
+            const SizedBox(width: 8),
           ],
         ),
-        const SizedBox(height: 18),
-        if (accounts.isEmpty)
-          _NoAccounts(canManage: s.role.canManage)
-        else ...[
-          const Observation('Every owner sees the same balance. No one person holds the only copy.'),
-          const SizedBox(height: 20),
-          ResponsiveGrid(minItemWidth: 300, children: [
-            for (final a in accounts) _AccountCard(account: a, state: s),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
+          sliver: SliverList.list(children: [
+            Text(tr('As of today · ${shortDate(s.today)} · ETB').toUpperCase(), style: Grimoire.label(size: 11)),
+            const SizedBox(height: 18),
+            if (accounts.isEmpty)
+              _NoAccounts(canManage: s.role.canManage)
+            else ...[
+              const Observation('Every owner sees the same balance. No one person holds the only copy.'),
+              const SizedBox(height: 20),
+              ResponsiveGrid(minItemWidth: 300, children: [
+                for (final a in accounts) _AccountCard(account: a, state: s),
+              ]),
+              const SizedBox(height: 26),
+              Wrap(spacing: 28, runSpacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                GoldFigure(amount: s.totalInAccounts, size: 30),
+                Text(tr('in all accounts'), style: Grimoire.label(size: 10)),
+              ]),
+              const SizedBox(height: 26),
+              // A pending transfer moves nothing, so without this it would be
+              // invisible: not in any balance and not in the movements table.
+              if (s.pendingTransfers.isNotEmpty) ...[
+                _PendingTransfers(state: s),
+                const SizedBox(height: 26),
+              ],
+              _Movements(
+                state: s,
+                showing: showing,
+                onPick: (id) => setState(() => _showing = id),
+              ),
+              const SizedBox(height: 20),
+              if (s.role.canWrite) _BankCheck(state: s, initialAccountId: showing),
+            ],
           ]),
-          const SizedBox(height: 26),
-          Wrap(spacing: 28, runSpacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            GoldFigure(amount: s.totalInAccounts, size: 30),
-            Text(tr('in all accounts'), style: Grimoire.label(size: 10)),
-          ]),
-          const SizedBox(height: 26),
-          // A pending transfer moves nothing, so without this it would be
-          // invisible: not in any balance and not in the movements table.
-          if (s.pendingTransfers.isNotEmpty) ...[
-            _PendingTransfers(state: s),
-            const SizedBox(height: 26),
-          ],
-          _Movements(
-            state: s,
-            showing: showing,
-            onPick: (id) => setState(() => _showing = id),
-          ),
-          const SizedBox(height: 20),
-          if (s.role.canWrite) _BankCheck(state: s, initialAccountId: showing),
-        ],
+        ),
       ],
     );
   }
@@ -171,6 +183,7 @@ class _AccountCard extends StatelessWidget {
     return Slip(
       color: wash,
       padding: const EdgeInsets.all(22),
+      squircle: true,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
@@ -266,47 +279,48 @@ class _Movements extends StatelessWidget {
     final rows = state.movementsFor(showing).reversed.toList();
     final account = state.accountById(showing);
 
-    return Slip(
-      color: Grimoire.slip,
-      padding: const EdgeInsets.all(24),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SectionTitle(
-          account == null ? 'Movements' : '${tr(account.type.cardLabel)} · ${tr('Movements')}',
-        ),
-        const SizedBox(height: 10),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final a in state.accounts)
-            ChoiceChip(
-              label: Text(tr(a.type.label)),
-              selected: a.id == showing,
-              showCheckmark: false,
-              onSelected: (_) => onPick(a.id),
-            ),
-        ]),
-        const SizedBox(height: 14),
-        if (rows.isEmpty)
-          const T('Nothing has moved through this account yet.')
-        else ...[
-          Row(children: [
-            SizedBox(width: 86, child: Text(tr('WHEN'), style: Grimoire.label(size: 9))),
-            Expanded(child: Text(tr('WHAT'), style: Grimoire.label(size: 9))),
-            SizedBox(width: 92, child: Text(tr('IN'), textAlign: TextAlign.right, style: Grimoire.label(size: 9))),
-            SizedBox(width: 92, child: Text(tr('OUT'), textAlign: TextAlign.right, style: Grimoire.label(size: 9))),
-            SizedBox(width: 104, child: Text(tr('BALANCE'), textAlign: TextAlign.right, style: Grimoire.label(size: 9))),
-          ]),
-          const SizedBox(height: 8),
-          for (final m in rows.take(40)) _MovementRow(movement: m),
-          if (rows.length > 40)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                '${rows.length - 40} ${tr('older entries not shown')}',
-                style: Grimoire.label(size: 9),
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      GroupHeading(account == null ? 'Movements' : '${tr(account.type.cardLabel)} · ${tr('Movements')}'),
+      const SizedBox(height: 8),
+      Slip(
+        color: Grimoire.slip,
+        padding: const EdgeInsets.all(24),
+        squircle: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final a in state.accounts)
+              ChoiceChip(
+                label: Text(tr(a.type.label)),
+                selected: a.id == showing,
+                showCheckmark: false,
+                onSelected: (_) => onPick(a.id),
               ),
-            ),
-        ],
-      ]),
-    );
+          ]),
+          const SizedBox(height: 14),
+          if (rows.isEmpty)
+            const T('Nothing has moved through this account yet.')
+          else ...[
+            Row(children: [
+              SizedBox(width: 86, child: Text(tr('WHEN'), style: Grimoire.label(size: 9))),
+              Expanded(child: Text(tr('WHAT'), style: Grimoire.label(size: 9))),
+              SizedBox(width: 92, child: Text(tr('IN'), textAlign: TextAlign.right, style: Grimoire.label(size: 9))),
+              SizedBox(width: 92, child: Text(tr('OUT'), textAlign: TextAlign.right, style: Grimoire.label(size: 9))),
+              SizedBox(width: 104, child: Text(tr('BALANCE'), textAlign: TextAlign.right, style: Grimoire.label(size: 9))),
+            ]),
+            const SizedBox(height: 8),
+            for (final m in rows.take(40)) _MovementRow(movement: m),
+            if (rows.length > 40)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  '${rows.length - 40} ${tr('older entries not shown')}',
+                  style: Grimoire.label(size: 9),
+                ),
+              ),
+          ],
+        ]),
+      ),
+    ]);
   }
 }
 
@@ -425,10 +439,13 @@ class _BankCheckState extends State<_BankCheck> {
     final typed = Money.parse(_bank.text) ?? (_bank.text.trim() == '0' ? 0 : null);
     final gap = typed == null ? null : typed - ledger;
 
-    return Slip(
-      padding: const EdgeInsets.all(24),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _title('Check Against the Bank'),
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const GroupHeading('Check Against the Bank'),
+      const SizedBox(height: 8),
+      Slip(
+        padding: const EdgeInsets.all(24),
+        squircle: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const T('Type what the bank statement or app says. The ledger shows any gap '
             'and keeps the check in the audit scroll.'),
         const SizedBox(height: 16),
@@ -487,8 +504,9 @@ class _BankCheckState extends State<_BankCheck> {
           onPressed: _busy || s.accounts.isEmpty ? null : _save,
           child: Text(tr(_busy ? 'SAVING…' : 'SAVE THE CHECK')),
         ),
-      ]),
-    );
+        ]),
+      ),
+    ]);
   }
 }
 
@@ -617,11 +635,6 @@ class _MoveMoneySheetState extends State<_MoveMoneySheet> {
   }
 }
 
-Widget _title(String text) => Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Text(tr(text), style: Grimoire.display(22)),
-    );
-
 /// Transfers waiting on owners. They have moved nothing yet, so they appear
 /// here rather than in a balance or the movements table.
 class _PendingTransfers extends StatelessWidget {
@@ -646,6 +659,7 @@ class _PendingTransfers extends StatelessWidget {
     return Slip(
       color: Grimoire.goldWash,
       padding: const EdgeInsets.all(22),
+      squircle: true,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(
           '${pending.length} ${tr(pending.length == 1 ? 'move waiting on owners' : 'moves waiting on owners')}',
@@ -684,6 +698,7 @@ class _PendingTransferRow extends StatelessWidget {
     final short = state.approvalsStillNeededForTransfer(t);
     final mine = state.hasApprovedTransfer(t);
     return LedgerRow(
+      color: Colors.transparent,
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
