@@ -133,9 +133,10 @@ class Expense {
     required String name,
     required DateTime at,
     required Santim threshold,
+    int requiredApprovers = 2,
   }) {
     final next = {...approvals, uid: Approval(name: name, at: at)};
-    final enough = next.length >= approvalsRequired(amount, threshold);
+    final enough = next.length >= approvalsRequired(amount, threshold, requiredApprovers: requiredApprovers);
     return _copy(
       status: enough ? ExpenseStatus.approved : ExpenseStatus.pending,
       approvals: next,

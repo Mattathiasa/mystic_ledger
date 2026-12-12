@@ -22,6 +22,7 @@ import '../models/account.dart';
 import '../models/approval.dart';
 import '../models/audit_entry.dart';
 import '../models/building.dart';
+import '../models/building_policy.dart';
 import '../models/deadline.dart';
 import '../models/expense.dart';
 import '../models/firestore_codec.dart';
@@ -68,6 +69,7 @@ class EstatesState extends ChangeNotifier {
       repo.watchReconciliations().listen((v) => _set(() => checks = v), onError: _fail),
       repo.watchStaff().listen((v) => _set(() => staff = [...v]..sort(_byPay)), onError: _fail),
       repo.watchSeal().listen((v) => _set(() => seal = v), onError: _fail),
+      repo.watchPolicy().listen((v) => _set(() => _policy = v), onError: _fail),
       repo.watchPayRuns().listen((v) => _set(() => payRuns = [...v]..sort((a, b) => b.id.compareTo(a.id))),
           onError: _fail),
     ]);
@@ -121,6 +123,13 @@ class EstatesState extends ChangeNotifier {
   /// The seal on the opening position; null until somebody confirms it.
   OpeningSeal? seal;
   List<PayRun> payRuns = const [];
+
+  BuildingPolicy? _policy;
+
+  /// Configurable operational knobs. Falls back to BuildingPolicy()'s
+  /// defaults until an owner sets any — same shape as Building's own
+  /// effectiveTaxRules falling back to TaxRules.ethiopia2025.
+  BuildingPolicy get policy => _policy ?? const BuildingPolicy();
 
   List<InvoiceView>? _views;
 
@@ -609,7 +618,8 @@ class EstatesState extends ChangeNotifier {
   /// How many more owners have to approve [e] before it counts.
   int approvalsStillNeeded(Expense e) {
     if (e.status != ExpenseStatus.pending) return 0;
-    final need = approvalsRequired(e.amount, building?.approvalThreshold ?? 0);
+    final need = approvalsRequired(e.amount, building?.approvalThreshold ?? 0,
+        requiredApprovers: policy.requiredApprovers);
     final short = need - e.approvals.length;
     return short < 0 ? 0 : short;
   }
@@ -642,14 +652,18 @@ class EstatesState extends ChangeNotifier {
       throw StateError('You have already approved this. It needs a different owner.');
     }
     final threshold = building?.approvalThreshold ?? 0;
-    // A building with one owner cannot reach two approvals. Say so plainly
-    // rather than letting the write fail at the rules with nothing useful.
-    if (approvalsRequired(e.amount, threshold) > ownerCount) {
-      throw ArgumentError('This needs ${approvalsRequired(e.amount, threshold)} owners and the '
+    final requiredApprovers = policy.requiredApprovers;
+    // A building with fewer owners than the policy asks for cannot reach it.
+    // Say so plainly rather than letting the write fail at the rules with
+    // nothing useful.
+    if (approvalsRequired(e.amount, threshold, requiredApprovers: requiredApprovers) > ownerCount) {
+      throw ArgumentError(
+          'This needs ${approvalsRequired(e.amount, threshold, requiredApprovers: requiredApprovers)} owners and the '
           'building has $ownerCount. Invite another owner from Members & Audit.');
     }
-    final next = e.approvedBy(uid: repo.currentUid, name: name, at: today, threshold: threshold);
-    final need = approvalsRequired(e.amount, threshold);
+    final next = e.approvedBy(
+        uid: repo.currentUid, name: name, at: today, threshold: threshold, requiredApprovers: requiredApprovers);
+    final need = approvalsRequired(e.amount, threshold, requiredApprovers: requiredApprovers);
     return repo
         .decideExpense(
           next,
@@ -1017,6 +1031,34 @@ class EstatesState extends ChangeNotifier {
     );
   }
 
+  /// Required-approvers count (1–3), payroll payday and the default lease
+  /// due-day. Owner-only, same gate as every other setting.
+  Future<void> updatePolicy({
+    int? requiredApprovers,
+    int? payday,
+    bool clearPayday = false,
+    int? defaultDueDay,
+    required String summary,
+  }) {
+    _require(role.canManage);
+    if (requiredApprovers != null && (requiredApprovers < 1 || requiredApprovers > 3)) {
+      throw ArgumentError('Required approvers must be 1, 2 or 3.');
+    }
+    if (payday != null && (payday < 1 || payday > 31)) {
+      throw ArgumentError('Payday must be a day of the month, 1 to 31.');
+    }
+    if (defaultDueDay != null && (defaultDueDay < 1 || defaultDueDay > 31)) {
+      throw ArgumentError('The default due day must be a day of the month, 1 to 31.');
+    }
+    return repo.updatePolicy(
+      requiredApprovers: requiredApprovers,
+      payday: payday,
+      clearPayday: clearPayday,
+      defaultDueDay: defaultDueDay,
+      summary: summary,
+    );
+  }
+
   /// Ethiopian TINs and VAT registration numbers are both 10 digits.
   static bool _isTaxNumber(String v) => RegExp(r'^\d{10}$').hasMatch(v);
 
@@ -1159,9 +1201,9 @@ class EstatesState extends ChangeNotifier {
     _requireAccount(toAccountId);
     final threshold = building?.approvalThreshold ?? 0;
     final needsApproval = amount >= threshold;
-    if (needsApproval && approvalsRequired(amount, threshold) > ownerCount) {
+    if (needsApproval && approvalsRequired(amount, threshold, requiredApprovers: policy.requiredApprovers) > ownerCount) {
       throw ArgumentError('Moving ${Money.format(amount)} needs '
-          '${approvalsRequired(amount, threshold)} owners and the building has $ownerCount. '
+          '${approvalsRequired(amount, threshold, requiredApprovers: policy.requiredApprovers)} owners and the building has $ownerCount. '
           'Invite another owner from Members & Audit.');
     }
     final mine = role == MemberRole.owner
@@ -1265,8 +1307,11 @@ class EstatesState extends ChangeNotifier {
   String? payRunProblemFor(int year, int month) => payRunProblem(
         lines: draftPayRun(year, month),
         alreadyRun: payRunFor(year, month) != null,
-        // Payday is usually the month's last day, so that day counts as over.
-        monthIsOver: !DateTime(year, month + 1, 0).isAfter(dateOnly(today)),
+        // Payday defaults to the month's last day; Admin may set a fixed
+        // day of the month instead, so that day counts as over there.
+        monthIsOver: policy.payday != null
+            ? !DateTime(year, month, policy.payday!).isAfter(dateOnly(today))
+            : !DateTime(year, month + 1, 0).isAfter(dateOnly(today)),
       );
 
   /// Freezes the month's payroll. Owners only, and only once — the document
@@ -1333,7 +1378,8 @@ class EstatesState extends ChangeNotifier {
 
   int approvalsStillNeededForTransfer(Transfer t) {
     if (t.status != TransferStatus.pending) return 0;
-    final need = approvalsRequired(t.amount, building?.approvalThreshold ?? 0);
+    final need = approvalsRequired(t.amount, building?.approvalThreshold ?? 0,
+        requiredApprovers: policy.requiredApprovers);
     final short = need - t.approvals.length;
     return short < 0 ? 0 : short;
   }
@@ -1361,8 +1407,10 @@ class EstatesState extends ChangeNotifier {
       throw StateError('You have already approved this. It needs a different owner.');
     }
     final threshold = building?.approvalThreshold ?? 0;
-    final next = t.approvedBy(uid: repo.currentUid, name: name, at: today, threshold: threshold);
-    final need = approvalsRequired(t.amount, threshold);
+    final requiredApprovers = policy.requiredApprovers;
+    final next = t.approvedBy(
+        uid: repo.currentUid, name: name, at: today, threshold: threshold, requiredApprovers: requiredApprovers);
+    final need = approvalsRequired(t.amount, threshold, requiredApprovers: requiredApprovers);
     return repo.decideTransfer(
       next,
       summary: next.status == TransferStatus.approved
