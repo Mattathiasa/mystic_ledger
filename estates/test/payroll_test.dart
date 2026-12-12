@@ -295,6 +295,28 @@ void main() {
       expect(onPayday.payRunProblemFor(2026, 12), isNull, reason: 'payday is the last day');
     });
 
+    test('a configured payday replaces the month\'s last day', () async {
+      final s = EstatesState(
+        DemoEstatesRepository(today: DateTime(2026, 12, 20)),
+        clock: () => DateTime(2026, 12, 20),
+      );
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      await s.updatePolicy(payday: 20, summary: 'set payday to the 20th');
+      await Future<void>.delayed(Duration.zero);
+      expect(s.payRunProblemFor(2026, 12), isNull, reason: 'the 20th has arrived, same as the configured payday');
+
+      final beforePayday = EstatesState(
+        DemoEstatesRepository(today: DateTime(2026, 12, 19)),
+        clock: () => DateTime(2026, 12, 19),
+      );
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      await beforePayday.updatePolicy(payday: 20, summary: 'set payday to the 20th');
+      await Future<void>.delayed(Duration.zero);
+      expect(beforePayday.payRunProblemFor(2026, 12), contains('until the month has ended'));
+    });
+
     test('sealing a month freezes its figures and writes to the audit scroll', () async {
       final s = await load();
       final draft = s.draftPayRun(2026, 10);

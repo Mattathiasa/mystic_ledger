@@ -30,6 +30,13 @@ void main() {
       expect(approvalsRequired(1, 0), 2);
       expect(approvalsRequired(0, 0), 2);
     });
+
+    test('a configurable requiredApprovers replaces the default two', () {
+      expect(approvalsRequired(Money.birr(50000), threshold, requiredApprovers: 1), 1);
+      expect(approvalsRequired(Money.birr(50000), threshold, requiredApprovers: 3), 3);
+      // Below the threshold is always one, whatever the policy asks for above it.
+      expect(approvalsRequired(Money.birr(29999), threshold, requiredApprovers: 3), 1);
+    });
   });
 
   group('approving', () {
@@ -66,6 +73,34 @@ void main() {
           .approvedBy(uid: 'a', name: 'Owner A', at: DateTime(2026, 12, 7), threshold: threshold);
       expect(twice.approvals.keys, ['a']);
       expect(twice.status, ExpenseStatus.pending);
+    });
+
+    test('a policy of one approver completes it on the first owner', () {
+      final once = pending(Money.birr(50000)).approvedBy(
+        uid: 'a',
+        name: 'Owner A',
+        at: DateTime(2026, 12, 6),
+        threshold: threshold,
+        requiredApprovers: 1,
+      );
+      expect(once.status, ExpenseStatus.approved);
+      expect(once.decidedBy, 'a');
+    });
+
+    test('a policy of three approvers needs a third, different owner', () {
+      final twice = pending(Money.birr(50000))
+          .approvedBy(uid: 'a', name: 'Owner A', at: DateTime(2026, 12, 6), threshold: threshold, requiredApprovers: 3)
+          .approvedBy(uid: 'b', name: 'Owner B', at: DateTime(2026, 12, 7), threshold: threshold, requiredApprovers: 3);
+      expect(twice.status, ExpenseStatus.pending);
+      final thrice = twice.approvedBy(
+        uid: 'c',
+        name: 'Owner C',
+        at: DateTime(2026, 12, 8),
+        threshold: threshold,
+        requiredApprovers: 3,
+      );
+      expect(thrice.status, ExpenseStatus.approved);
+      expect(thrice.decidedBy, 'c');
     });
 
     test('below the threshold one owner completes it', () {

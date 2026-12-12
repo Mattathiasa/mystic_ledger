@@ -1003,4 +1003,70 @@ void main() {
     final returns = s.returnsFor(today.year, today.month - 1);
     expect(returns, hasLength(4));
   });
+
+  group('policy', () {
+    test('the demo seed is two approvers and due on the 1st, same as before BuildingPolicy existed', () async {
+      final s = await load();
+      expect(s.policy.requiredApprovers, 2);
+      expect(s.policy.defaultDueDay, 1);
+      expect(s.policy.payday, isNull, reason: 'the demo never set one — last day stays the rule');
+    });
+
+    test('a large expense still needs exactly two different owners by default', () async {
+      final s = await load();
+      final big = Expense(
+        id: 'big1',
+        title: 'New lift',
+        category: ExpenseCategory.repairs,
+        accountId: 'current',
+        amount: Money.birr(50000),
+        spentOn: today,
+        status: ExpenseStatus.pending,
+        createdBy: 'tizita',
+        createdByName: 'Tizita',
+        createdAt: today,
+      );
+      expect(s.approvalsStillNeeded(big), 2);
+    });
+
+    test('updatePolicy changes only the given fields', () async {
+      final s = await load();
+      await s.updatePolicy(requiredApprovers: 1, summary: 'test');
+      await _settle();
+      expect(s.policy.requiredApprovers, 1);
+      expect(s.policy.defaultDueDay, 1, reason: 'untouched');
+    });
+
+    test('updatePolicy refuses a required-approvers count outside 1-3', () async {
+      final s = await load();
+      expect(() => s.updatePolicy(requiredApprovers: 0, summary: 'test'), throwsArgumentError);
+      expect(() => s.updatePolicy(requiredApprovers: 4, summary: 'test'), throwsArgumentError);
+    });
+
+    test('updatePolicy refuses a payday or due day outside 1-31', () async {
+      final s = await load();
+      expect(() => s.updatePolicy(payday: 0, summary: 'test'), throwsArgumentError);
+      expect(() => s.updatePolicy(payday: 32, summary: 'test'), throwsArgumentError);
+      expect(() => s.updatePolicy(defaultDueDay: 32, summary: 'test'), throwsArgumentError);
+    });
+
+    test('setting required approvers to one lets a single owner complete a large expense', () async {
+      final s = await load();
+      await s.updatePolicy(requiredApprovers: 1, summary: 'test');
+      await _settle();
+      final big = Expense(
+        id: 'big2',
+        title: 'New lift',
+        category: ExpenseCategory.repairs,
+        accountId: 'current',
+        amount: Money.birr(50000),
+        spentOn: today,
+        status: ExpenseStatus.pending,
+        createdBy: 'tizita',
+        createdByName: 'Tizita',
+        createdAt: today,
+      );
+      expect(s.approvalsStillNeeded(big), 1);
+    });
+  });
 }
