@@ -453,15 +453,6 @@ class _SealLine extends StatelessWidget {
       );
 }
 
-Widget _sectionTitle(String title, String subtitle) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: Grimoire.display(22)),
-        Text(subtitle.toUpperCase(), style: Grimoire.label(size: 9)),
-        const SizedBox(height: 14),
-      ],
-    );
-
 // ── Building ────────────────────────────────────────────────────────────────
 
 class _BuildingSection extends StatefulWidget {
@@ -528,10 +519,13 @@ class _BuildingSectionState extends State<_BuildingSection> {
   @override
   Widget build(BuildContext context) {
     final on = widget.canEdit;
-    return Slip(
-      padding: const EdgeInsets.all(24),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _sectionTitle('1 · Building & Company', 'Name, tax numbers, VAT and approvals'),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const GroupHeading('1 · Building & Company', subtitle: 'Name, tax numbers, VAT and approvals'),
+      const SizedBox(height: 8),
+      Slip(
+        padding: const EdgeInsets.all(24),
+        squircle: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         TextField(controller: _name, enabled: on, decoration: InputDecoration(labelText: tr('BUILDING NAME'))),
         const SizedBox(height: 10),
         TextField(controller: _city, enabled: on, decoration: InputDecoration(labelText: tr('CITY'))),
@@ -574,8 +568,9 @@ class _BuildingSectionState extends State<_BuildingSection> {
           const SizedBox(height: 14),
           FilledButton(onPressed: _busy ? null : _save, child: Text(tr(_busy ? 'SAVING…' : 'SAVE'))),
         ],
-      ]),
-    );
+        ]),
+      ),
+    ]);
   }
 }
 
