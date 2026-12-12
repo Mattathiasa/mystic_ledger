@@ -290,6 +290,7 @@ class FigureSlip extends StatelessWidget {
     this.tone,
     this.tiltDegrees = 0,
     this.background = Grimoire.slipLow,
+    this.squircle = false,
   });
 
   final String label;
@@ -305,12 +306,16 @@ class FigureSlip extends StatelessWidget {
   final double tiltDegrees;
   final Color background;
 
+  /// Forwarded to the inner [Slip] — see [Slip.squircle].
+  final bool squircle;
+
   @override
   Widget build(BuildContext context) {
     return Slip(
       color: background,
       tiltDegrees: tiltDegrees,
       raised: true,
+      squircle: squircle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
