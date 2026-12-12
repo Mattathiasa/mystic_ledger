@@ -283,64 +283,82 @@ class _UnitDetail extends StatelessWidget {
             ),
         ],
         const SizedBox(height: 22),
-        T('Invoices', style: Grimoire.display(22)),
-        const SizedBox(height: 8),
-        if (views.isEmpty) const T('No invoices yet.'),
-        for (final v in views) ...[
-          LedgerRow(
+        if (views.isEmpty)
+          const T('No invoices yet.')
+        else ...[
+          const GroupHeading('Invoices'),
+          const SizedBox(height: 8),
+          Slip(
             color: Grimoire.slipLow,
-            child: Row(children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(v.invoice.isOpening ? 'Opening balance' : '${monthName(v.invoice.month)} rent',
-                      style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Text('DUE ${shortDate(v.invoice.dueDate).toUpperCase()} · PAID ${Money.format(v.paid)}',
-                      style: Grimoire.label(size: 9, weight: FontWeight.w500)),
-                ]),
-              ),
-              Amount(v.invoice.total, size: 14),
-              const SizedBox(width: 10),
-              Stamp.forStatus(v.status),
+            squircle: true,
+            child: Column(children: [
+              for (final v in views) ...[
+                LedgerRow(
+                  color: Colors.transparent,
+                  child: Row(children: [
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(v.invoice.isOpening ? 'Opening balance' : '${monthName(v.invoice.month)} rent',
+                            style: const TextStyle(fontWeight: FontWeight.w700)),
+                        Text('DUE ${shortDate(v.invoice.dueDate).toUpperCase()} · PAID ${Money.format(v.paid)}',
+                            style: Grimoire.label(size: 9, weight: FontWeight.w500)),
+                      ]),
+                    ),
+                    Amount(v.invoice.total, size: 14),
+                    const SizedBox(width: 10),
+                    Stamp.forStatus(v.status),
+                  ]),
+                ),
+                const SizedBox(height: 6),
+              ],
             ]),
           ),
-          const SizedBox(height: 6),
         ],
         const SizedBox(height: 16),
-        T('Payment History', style: Grimoire.display(22)),
-        const SizedBox(height: 8),
-        if (payments.isEmpty) const T('No payments recorded.'),
-        for (final p in payments) ...[
-          LedgerRow(
+        if (payments.isEmpty)
+          const T('No payments recorded.')
+        else ...[
+          const GroupHeading('Payment History'),
+          const SizedBox(height: 8),
+          Slip(
             color: Grimoire.slip,
-            child: Row(children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(p.isReversal ? 'Reversal · ${p.note}' : p.method.label,
-                      style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Text(
-                    '${shortDate(p.receivedOn).toUpperCase()} · ${p.recordedByName.toUpperCase()}'
-                    '${p.reference.isEmpty ? '' : ' · ${p.reference}'}'
-                    '${reversed.contains(p.id) ? ' · REVERSED' : ''}',
-                    style: Grimoire.label(size: 9, weight: FontWeight.w500),
-                  ),
-                ]),
-              ),
-              Amount(p.amount, signed: true, size: 14, tone: p.amount < 0 ? AmountTone.negative : AmountTone.positive),
-              if (!p.isReversal && !reversed.contains(p.id))
-                IconButton(
-                  tooltip: tr('Send a receipt'),
-                  icon: const Icon(Icons.receipt_outlined, size: 20),
-                  onPressed: () => showReceiptFor(context, p),
+            squircle: true,
+            child: Column(children: [
+              for (final p in payments) ...[
+                LedgerRow(
+                  color: Colors.transparent,
+                  child: Row(children: [
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(p.isReversal ? 'Reversal · ${p.note}' : p.method.label,
+                            style: const TextStyle(fontWeight: FontWeight.w700)),
+                        Text(
+                          '${shortDate(p.receivedOn).toUpperCase()} · ${p.recordedByName.toUpperCase()}'
+                          '${p.reference.isEmpty ? '' : ' · ${p.reference}'}'
+                          '${reversed.contains(p.id) ? ' · REVERSED' : ''}',
+                          style: Grimoire.label(size: 9, weight: FontWeight.w500),
+                        ),
+                      ]),
+                    ),
+                    Amount(p.amount, signed: true, size: 14, tone: p.amount < 0 ? AmountTone.negative : AmountTone.positive),
+                    if (!p.isReversal && !reversed.contains(p.id))
+                      IconButton(
+                        tooltip: tr('Send a receipt'),
+                        icon: const Icon(Icons.receipt_outlined, size: 20),
+                        onPressed: () => showReceiptFor(context, p),
+                      ),
+                    if (s.role.canWrite && !p.isReversal && !reversed.contains(p.id))
+                      IconButton(
+                        tooltip: tr('Reverse this payment'),
+                        icon: const Icon(Icons.undo, size: 20),
+                        onPressed: () => _reverse(context, s, p),
+                      ),
+                  ]),
                 ),
-              if (s.role.canWrite && !p.isReversal && !reversed.contains(p.id))
-                IconButton(
-                  tooltip: tr('Reverse this payment'),
-                  icon: const Icon(Icons.undo, size: 20),
-                  onPressed: () => _reverse(context, s, p),
-                ),
+                const SizedBox(height: 6),
+              ],
             ]),
           ),
-          const SizedBox(height: 6),
         ],
       ],
     );
