@@ -276,22 +276,26 @@ class _DeadlinesSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = state;
-    return Slip(
-      color: Grimoire.slip,
-      padding: const EdgeInsets.all(24),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _sectionTitle('7 · Deadlines', 'Filing and payment dates from your accountant'),
-        if (s.deadlines.isEmpty)
-          const T('None yet. Ask the accountant for the VAT and rental-tax filing dates and add them here — '
-              'the app does not guess them.'),
-        for (final d in [...s.openDeadlines, ...s.deadlines.where((d) => d.done)]) ...[
-          DeadlineRow(deadline: d),
-          const SizedBox(height: 6),
-        ],
-        if (s.role.canWrite)
-          TextButton(onPressed: () => showDeadlineForm(context), child: const T('+ ADD DEADLINE')),
-      ]),
-    );
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const GroupHeading('7 · Deadlines', subtitle: 'Filing and payment dates from your accountant'),
+      const SizedBox(height: 8),
+      Slip(
+        color: Grimoire.slip,
+        padding: const EdgeInsets.all(24),
+        squircle: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (s.deadlines.isEmpty)
+            const T('None yet. Ask the accountant for the VAT and rental-tax filing dates and add them here — '
+                'the app does not guess them.'),
+          for (final d in [...s.openDeadlines, ...s.deadlines.where((d) => d.done)]) ...[
+            DeadlineRow(deadline: d),
+            const SizedBox(height: 6),
+          ],
+          if (s.role.canWrite)
+            TextButton(onPressed: () => showDeadlineForm(context), child: const T('+ ADD DEADLINE')),
+        ]),
+      ),
+    ]);
   }
 }
 
