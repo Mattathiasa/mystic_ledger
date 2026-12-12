@@ -744,47 +744,50 @@ class _TaxesThisMonth extends StatelessWidget {
     ];
     final quarter = s.quarters.where((q) => q.current).firstOrNull;
 
-    return Slip(
-      color: Grimoire.slip,
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SectionTitle('Taxes This Month',
-              action: 'Tax Center', onAction: () => EstatesShell.goTo(context, 'Tax Center')),
-          const SizedBox(height: 12),
-          if (returns.isEmpty)
-            T('Nothing to file for ${monthName(month.month)}.',
-                style: Grimoire.figure(13, color: Grimoire.inkSoft, weight: FontWeight.w500))
-          else
-            for (final r in returns) ...[
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      GroupHeading('Taxes This Month',
+          action: 'Tax Center', onAction: () => EstatesShell.goTo(context, 'Tax Center')),
+      const SizedBox(height: 8),
+      Slip(
+        color: Grimoire.slip,
+        padding: const EdgeInsets.all(24),
+        squircle: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (returns.isEmpty)
+              T('Nothing to file for ${monthName(month.month)}.',
+                  style: Grimoire.figure(13, color: Grimoire.inkSoft, weight: FontWeight.w500))
+            else
+              for (final r in returns) ...[
+                _TaxRow(
+                  name: '${tr(r.name)} · ${monthName(month.month)}',
+                  how: r.how,
+                  amount: r.amount,
+                  when: _when(r),
+                  tone: switch (r.state) {
+                    FilingState.paid => Grimoire.forest,
+                    FilingState.notPaid => Grimoire.oxblood,
+                    _ => Grimoire.gold,
+                  },
+                ),
+                const SizedBox(height: 8),
+              ],
+            if (quarter != null && quarter.amount > 0)
               _TaxRow(
-                name: '${tr(r.name)} · ${monthName(month.month)}',
-                how: r.how,
-                amount: r.amount,
-                when: _when(r),
-                tone: switch (r.state) {
-                  FilingState.paid => Grimoire.forest,
-                  FilingState.notPaid => Grimoire.oxblood,
-                  _ => Grimoire.gold,
-                },
+                name: '${tr('Profit tax advance')} · ${quarter.label}',
+                how: '${formatBps(s.rules.quarterlyAdvanceRate)} '
+                    '${tr('of last year\'s profit tax')} · ${quarter.months}',
+                amount: quarter.amount,
+                when: quarter.deadline == null
+                    ? tr('DATE FROM YOUR ACCOUNTANT')
+                    : '${tr('DUE')} ${shortDate(quarter.deadline!.dueDate).toUpperCase()}',
+                tone: Grimoire.gold,
               ),
-              const SizedBox(height: 8),
-            ],
-          if (quarter != null && quarter.amount > 0)
-            _TaxRow(
-              name: '${tr('Profit tax advance')} · ${quarter.label}',
-              how: '${formatBps(s.rules.quarterlyAdvanceRate)} '
-                  '${tr('of last year\'s profit tax')} · ${quarter.months}',
-              amount: quarter.amount,
-              when: quarter.deadline == null
-                  ? tr('DATE FROM YOUR ACCOUNTANT')
-                  : '${tr('DUE')} ${shortDate(quarter.deadline!.dueDate).toUpperCase()}',
-              tone: Grimoire.gold,
-            ),
-        ],
+          ],
+        ),
       ),
-    );
+    ]);
   }
 
   String _when(MonthlyReturn r) => switch (r.state) {
