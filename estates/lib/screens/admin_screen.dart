@@ -592,14 +592,17 @@ class _LeasesSection extends StatelessWidget {
     final lettable = state.units.where((u) => u.type != UnitType.parking).length;
     final canEdit = state.role.canWrite;
 
-    return Slip(
-      color: Grimoire.slip,
-      padding: const EdgeInsets.all(24),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _sectionTitle(
-          '5 · Tenants & Leases',
-          leases.isEmpty ? 'Not started' : '${leases.length} of $lettable entered',
-        ),
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      GroupHeading(
+        '5 · Tenants & Leases',
+        subtitle: leases.isEmpty ? 'Not started' : '${leases.length} of $lettable entered',
+      ),
+      const SizedBox(height: 8),
+      Slip(
+        color: Grimoire.slip,
+        padding: const EdgeInsets.all(24),
+        squircle: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (leases.isEmpty)
           const T('No leases yet. Add them one at a time, or paste the whole tenant list '
               'from a spreadsheet.')
@@ -636,8 +639,9 @@ class _LeasesSection extends StatelessWidget {
         const SizedBox(height: 4),
         const T("Have it in a spreadsheet? Paste the tenant list and you'll see every row "
             'before anything is saved, with problems marked.'),
-      ]),
-    );
+        ]),
+      ),
+    ]);
   }
 }
 
@@ -660,8 +664,10 @@ class _LeaseAdminRow extends StatelessWidget {
     final owed = state.openingBalanceFor(lease.id);
     final ended = lease.end != null && !lease.isActiveOn(state.today);
 
+    final tappable = canEdit && unit != null;
     return LedgerRow(
-      onTap: canEdit && unit != null ? () => showLeaseForm(context, unit: unit, lease: lease) : null,
+      color: Colors.transparent,
+      onTap: tappable ? () => showLeaseForm(context, unit: unit, lease: lease) : null,
       child: Row(children: [
         SizedBox(
           width: 56,
@@ -712,6 +718,10 @@ class _LeaseAdminRow extends StatelessWidget {
               ? const Stamp('WHT', background: Grimoire.goldWash, foreground: Grimoire.onGoldWash)
               : const SizedBox.shrink(),
         ),
+        if (tappable) ...[
+          const SizedBox(width: 4),
+          const Icon(Icons.chevron_right, size: 16, color: Grimoire.outline),
+        ],
       ]),
     );
   }
