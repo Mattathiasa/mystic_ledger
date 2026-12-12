@@ -161,6 +161,14 @@ class _AdminScreenState extends State<AdminScreen> {
               ]),
             ),
             const SizedBox(height: 20),
+            // Not one of the eight setup steps — a standing settings card,
+            // same as Members at the bottom, not part of the checklist.
+            _PolicySection(
+              key: ValueKey('p${s.policy.requiredApprovers}${s.policy.payday}${s.policy.defaultDueDay}'),
+              state: s,
+              canEdit: canEdit,
+            ),
+            const SizedBox(height: 20),
             KeyedSubtree(
               key: _anchors[SetupStepId.shareholders],
               child: _SharesSection(
@@ -2062,6 +2070,110 @@ class _OwnershipSection extends StatelessWidget {
             child: const T('EDIT CO-OWNERS & SHARES'),
           ),
         if (b.ownership == OwnershipType.unset) const T('Not set yet — the Tax Center shows no estimate until it is.'),
+        ]),
+      ),
+    ]);
+  }
+}
+
+// ── Policy ───────────────────────────────────────────────────────────────
+
+/// Required-approvers count, payroll payday and the default lease due-day.
+/// Not one of the eight setup steps — a standing settings card, same as the
+/// Members card at the bottom of this screen.
+class _PolicySection extends StatefulWidget {
+  const _PolicySection({super.key, required this.state, required this.canEdit});
+  final EstatesState state;
+  final bool canEdit;
+
+  @override
+  State<_PolicySection> createState() => _PolicySectionState();
+}
+
+class _PolicySectionState extends State<_PolicySection> {
+  late int _requiredApprovers = widget.state.policy.requiredApprovers;
+  late final _payday = TextEditingController(text: widget.state.policy.payday?.toString() ?? '');
+  late final _defaultDueDay = TextEditingController(text: '${widget.state.policy.defaultDueDay}');
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _payday.dispose();
+    _defaultDueDay.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final paydayText = _payday.text.trim();
+    final payday = paydayText.isEmpty ? null : int.tryParse(paydayText);
+    if (paydayText.isNotEmpty && payday == null) {
+      showResult(context, 'Payday must be a day of the month, or left blank for the last day.');
+      return;
+    }
+    final defaultDueDay = int.tryParse(_defaultDueDay.text.trim());
+    if (defaultDueDay == null) {
+      showResult(context, 'The default due day must be a number.');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await widget.state.updatePolicy(
+        requiredApprovers: _requiredApprovers,
+        payday: payday,
+        clearPayday: payday == null,
+        defaultDueDay: defaultDueDay,
+        summary: 'changed approvals and payroll policy',
+      );
+      if (mounted) showResult(context, 'Policy saved');
+    } catch (e) {
+      if (mounted) showResult(context, e is ArgumentError ? '${e.message}' : '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final on = widget.canEdit;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const GroupHeading(
+        'Approvals & Payroll',
+        subtitle: 'How many owners a large spend needs, and two scheduling defaults',
+      ),
+      const SizedBox(height: 8),
+      Slip(
+        padding: const EdgeInsets.all(24),
+        squircle: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(tr('REQUIRED APPROVERS FOR A LARGE SPEND'), style: Grimoire.label()),
+          const SizedBox(height: 8),
+          SegmentedButton<int>(
+            segments: const [
+              ButtonSegment(value: 1, label: T('1')),
+              ButtonSegment(value: 2, label: T('2')),
+              ButtonSegment(value: 3, label: T('3')),
+            ],
+            selected: {_requiredApprovers},
+            onSelectionChanged: on ? (sel) => setState(() => _requiredApprovers = sel.first) : null,
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            controller: _payday,
+            enabled: on,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(labelText: tr('PAYROLL PAYDAY (DAY OF MONTH, BLANK = LAST DAY)')),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _defaultDueDay,
+            enabled: on,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(labelText: tr('DEFAULT DUE DAY FOR A NEW LEASE')),
+          ),
+          if (on) ...[
+            const SizedBox(height: 14),
+            FilledButton(onPressed: _busy ? null : _save, child: Text(tr(_busy ? 'SAVING…' : 'SAVE'))),
+          ],
         ]),
       ),
     ]);
