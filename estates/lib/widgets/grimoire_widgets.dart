@@ -203,6 +203,34 @@ class PageHeader extends StatelessWidget {
   }
 }
 
+/// A section's caption sitting above its card rather than inside it — iOS's
+/// grouped-list convention (Settings, Mail): small and muted, never the big
+/// headline a card carries internally. [SectionTitle] is untouched and still
+/// used everywhere else; this is the externalized counterpart for screens
+/// that opt into the iOS-style layout.
+class GroupHeading extends StatelessWidget {
+  const GroupHeading(this.title, {super.key, this.action, this.onAction});
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(child: Text(tr(title).toUpperCase(), style: Grimoire.label(size: 11))),
+            if (action != null)
+              TextButton(
+                onPressed: onAction,
+                child: Text(tr(action!).toUpperCase(), style: Grimoire.label(size: 11, color: Grimoire.gold)),
+              ),
+          ],
+        ),
+      );
+}
+
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.title, {super.key, this.action, this.onAction});
   final String title;
