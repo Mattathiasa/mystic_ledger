@@ -1006,16 +1006,19 @@ class _StaffSection extends StatelessWidget {
     final staff = state.staff;
     final active = state.activeStaff;
     final monthly = active.fold<int>(0, (t, p) => t + p.monthlyGross);
-    return Slip(
-      color: Grimoire.slip,
-      padding: const EdgeInsets.all(24),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _sectionTitle(
-          '6 · Staff',
-          staff.isEmpty
-              ? 'Nobody yet'
-              : '${active.length} on the payroll · ${Money.format(monthly)} a month',
-        ),
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      GroupHeading(
+        '6 · Staff',
+        subtitle: staff.isEmpty
+            ? 'Nobody yet'
+            : '${active.length} on the payroll · ${Money.format(monthly)} a month',
+      ),
+      const SizedBox(height: 8),
+      Slip(
+        color: Grimoire.slip,
+        padding: const EdgeInsets.all(24),
+        squircle: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (staff.isEmpty)
           const T('Add the guards, the cleaners and the manager with their monthly '
               'salary. Payroll then works out each person\'s income tax and both '
@@ -1041,8 +1044,9 @@ class _StaffSection extends StatelessWidget {
             ),
           ]),
         ],
-      ]),
-    );
+        ]),
+      ),
+    ]);
   }
 }
 
@@ -1058,6 +1062,7 @@ class _StaffAdminRow extends StatelessWidget {
     final line = payLineFor(person, state.rules);
     final gone = person.endedOn != null && !person.isActiveOn(state.today);
     return LedgerRow(
+      color: Colors.transparent,
       onTap: canEdit ? () => showStaffForm(context, state, existing: person) : null,
       child: Row(children: [
         Expanded(
@@ -1090,6 +1095,10 @@ class _StaffAdminRow extends StatelessWidget {
             background: Grimoire.slipHighest,
             foreground: Grimoire.inkSoft,
           ),
+        ],
+        if (canEdit) ...[
+          const SizedBox(width: 4),
+          const Icon(Icons.chevron_right, size: 16, color: Grimoire.outline),
         ],
       ]),
     );
