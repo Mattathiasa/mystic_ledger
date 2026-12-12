@@ -155,6 +155,7 @@ class OverviewScreen extends StatelessWidget {
           footnote: '${m.invoiceCount} invoices · ${s.occupiedCount} of ${s.units.length} units let',
           tone: AmountTone.neutral,
           tiltDegrees: -0.5,
+          squircle: true,
         ),
         FigureSlip(
           label: 'Outstanding',
@@ -163,6 +164,7 @@ class OverviewScreen extends StatelessWidget {
           tone: AmountTone.negative,
           tiltDegrees: 0.5,
           background: Grimoire.slip,
+          squircle: true,
         ),
         FigureSlip(
           label: 'Expenses',
@@ -172,6 +174,7 @@ class OverviewScreen extends StatelessWidget {
               : '${m.pendingExpenseCount} awaiting approval',
           tone: AmountTone.negative,
           tiltDegrees: -0.5,
+          squircle: true,
         ),
         FigureSlip(
           label: 'Net cash, before tax',
@@ -180,6 +183,7 @@ class OverviewScreen extends StatelessWidget {
           tone: m.net >= 0 ? AmountTone.positive : AmountTone.negative,
           tiltDegrees: 0.5,
           background: Grimoire.slip,
+          squircle: true,
         ),
       ];
 }
