@@ -76,14 +76,15 @@ class _AdminScreenState extends State<AdminScreen> {
     final steps = s.setupSteps;
     final done = stepsDone(steps);
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 28, 24, 40),
-      children: [
-        PageHeader(
-          eyebrow: canEdit
-              ? 'Admin · enter the real building once · ETB'
-              : 'Admin · read-only for your role',
-          title: 'The Founding Charter',
+    return CustomScrollView(
+      slivers: [
+        SliverAppBar.large(
+          pinned: true,
+          backgroundColor: Grimoire.appBar,
+          foregroundColor: Grimoire.ink,
+          title: Text(tr('The Founding Charter')),
+          titleTextStyle: Grimoire.display(28),
+          toolbarTextStyle: Grimoire.display(18),
           actions: [
             OutlinedButton(
               onPressed: () {
@@ -92,90 +93,105 @@ class _AdminScreenState extends State<AdminScreen> {
               },
               child: const T('BLANK SPREADSHEET'),
             ),
+            const SizedBox(width: 8),
             OutlinedButton(
               onPressed: () => _copyBackup(context, s),
               child: const T('BACK UP EVERYTHING'),
             ),
+            const SizedBox(width: 8),
             FilledButton(
               onPressed: canSealOpening(steps) ? () => _goTo(SetupStepId.seal) : null,
               child: T('${tr('SEAL OPENING BALANCES')} · $done ${tr('OF 8')}'),
             ),
+            const SizedBox(width: 8),
           ],
         ),
-        const SizedBox(height: 10),
-        const Observation('Everything the ledger needs to know before the first real payment. '
-            'Saved as you type; locked when you seal it.'),
-        const SizedBox(height: 18),
-        _ProgressStrip(steps: steps, onTap: _goTo),
-        const SizedBox(height: 22),
-        KeyedSubtree(
-          key: _anchors[SetupStepId.building],
-          child: ResponsiveGrid(minItemWidth: 380, children: [
-            _BuildingSection(
-              key: ValueKey('b${b.name}${b.city}${b.vatRegistered}${b.approvalThreshold}'),
-              building: b,
-              canEdit: canEdit,
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
+          sliver: SliverList.list(children: [
+            Text(
+              tr(canEdit ? 'Admin · enter the real building once · ETB' : 'Admin · read-only for your role').toUpperCase(),
+              style: Grimoire.label(size: 11),
             ),
-            _OwnershipSection(state: s, canEdit: canEdit),
-          ]),
-        ),
-        const SizedBox(height: 20),
-        KeyedSubtree(
-          key: _anchors[SetupStepId.shareholders],
-          child: _SharesSection(
-            key: ValueKey(b.shares.map((x) => '${x.uid}:${x.bps}').join('|')),
-            state: s,
-            canEdit: canEdit,
-          ),
-        ),
-        const SizedBox(height: 20),
-        KeyedSubtree(key: _anchors[SetupStepId.accounts], child: _AccountsSection(state: s, canEdit: canEdit)),
-        const SizedBox(height: 20),
-        KeyedSubtree(key: _anchors[SetupStepId.units], child: _FloorsSection(state: s)),
-        const SizedBox(height: 20),
-        KeyedSubtree(key: _anchors[SetupStepId.leases], child: _LeasesSection(state: s)),
-        const SizedBox(height: 20),
-        KeyedSubtree(key: _anchors[SetupStepId.staff], child: _StaffSection(state: s, canEdit: canEdit)),
-        const SizedBox(height: 20),
-        KeyedSubtree(
-          key: _anchors[SetupStepId.rules],
-          child: Column(children: [
-            _TaxRatesSection(
-              key: ValueKey(b.taxRules?.toMap().toString() ?? 'default'),
-              state: s,
-              canEdit: canEdit,
+            const SizedBox(height: 10),
+            const Observation('Everything the ledger needs to know before the first real payment. '
+                'Saved as you type; locked when you seal it.'),
+            const SizedBox(height: 18),
+            _ProgressStrip(steps: steps, onTap: _goTo),
+            const SizedBox(height: 22),
+            KeyedSubtree(
+              key: _anchors[SetupStepId.building],
+              child: ResponsiveGrid(minItemWidth: 380, children: [
+                _BuildingSection(
+                  key: ValueKey('b${b.name}${b.city}${b.vatRegistered}${b.approvalThreshold}'),
+                  building: b,
+                  canEdit: canEdit,
+                ),
+                _OwnershipSection(state: s, canEdit: canEdit),
+              ]),
             ),
             const SizedBox(height: 20),
-            ResponsiveGrid(minItemWidth: 380, children: [
-              _DeadlinesSection(state: s),
-              _BooksSection(state: s, canEdit: canEdit),
-            ]),
-          ]),
-        ),
-        const SizedBox(height: 20),
-        KeyedSubtree(
-          key: _anchors[SetupStepId.seal],
-          child: _SealSection(
-            state: s,
-            step: steps.last,
-            canSeal: canSealOpening(steps) && canEdit,
-            onBackUp: () => _copyBackup(context, s),
-          ),
-        ),
-        const SizedBox(height: 20),
-        Slip(
-          color: Grimoire.slip,
-          padding: const EdgeInsets.all(24),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            T('Members', style: Grimoire.display(22)),
-            const SizedBox(height: 6),
-            Text('${s.members.length} members · '
-                '${s.members.where((m) => m.role.name == 'owner').length} owners'),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: () => EstatesShell.goTo(context, 'Members & Audit'),
-              child: const T('INVITE & MANAGE MEMBERS'),
+            KeyedSubtree(
+              key: _anchors[SetupStepId.shareholders],
+              child: _SharesSection(
+                key: ValueKey(b.shares.map((x) => '${x.uid}:${x.bps}').join('|')),
+                state: s,
+                canEdit: canEdit,
+              ),
             ),
+            const SizedBox(height: 20),
+            KeyedSubtree(key: _anchors[SetupStepId.accounts], child: _AccountsSection(state: s, canEdit: canEdit)),
+            const SizedBox(height: 20),
+            KeyedSubtree(key: _anchors[SetupStepId.units], child: _FloorsSection(state: s)),
+            const SizedBox(height: 20),
+            KeyedSubtree(key: _anchors[SetupStepId.leases], child: _LeasesSection(state: s)),
+            const SizedBox(height: 20),
+            KeyedSubtree(key: _anchors[SetupStepId.staff], child: _StaffSection(state: s, canEdit: canEdit)),
+            const SizedBox(height: 20),
+            KeyedSubtree(
+              key: _anchors[SetupStepId.rules],
+              child: Column(children: [
+                _TaxRatesSection(
+                  key: ValueKey(b.taxRules?.toMap().toString() ?? 'default'),
+                  state: s,
+                  canEdit: canEdit,
+                ),
+                const SizedBox(height: 20),
+                ResponsiveGrid(minItemWidth: 380, children: [
+                  _DeadlinesSection(state: s),
+                  _BooksSection(state: s, canEdit: canEdit),
+                ]),
+              ]),
+            ),
+            const SizedBox(height: 20),
+            KeyedSubtree(
+              key: _anchors[SetupStepId.seal],
+              child: _SealSection(
+                state: s,
+                step: steps.last,
+                canSeal: canSealOpening(steps) && canEdit,
+                onBackUp: () => _copyBackup(context, s),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const GroupHeading('Members'),
+              const SizedBox(height: 8),
+              Slip(
+                color: Grimoire.slip,
+                padding: const EdgeInsets.all(24),
+                squircle: true,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${s.members.length} members · '
+                      '${s.members.where((m) => m.role.name == 'owner').length} owners'),
+                  const SizedBox(height: 12),
+                  OutlinedButton(
+                    onPressed: () => EstatesShell.goTo(context, 'Members & Audit'),
+                    child: const T('INVITE & MANAGE MEMBERS'),
+                  ),
+                ]),
+              ),
+            ]),
           ]),
         ),
       ],
@@ -228,13 +244,14 @@ class _StepChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (back, fore, label) = _ProgressStrip.tones(step.state);
+    const shape = ContinuousRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10)));
     return Tooltip(
       message: tr(step.why),
       child: Material(
         color: back,
-        borderRadius: BorderRadius.circular(14),
+        shape: shape,
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          customBorder: shape,
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(12),
