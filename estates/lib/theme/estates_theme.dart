@@ -35,6 +35,12 @@ class Grimoire {
   /// Ambient shadow from the design doc: ink at ~8%, soft and low.
   static const shadow = [BoxShadow(color: Color(0x141B1D0E), blurRadius: 32, offset: Offset(0, 8))];
 
+  /// [shadow] is sized for a whole summary card — at a small tile (a unit, a
+  /// floor bar) it reads as a smudge, not a lift. These two are scaled down
+  /// for that, the resting state and the hover state.
+  static const tileShadow = [BoxShadow(color: Color(0x0F1B1D0E), blurRadius: 10, offset: Offset(0, 3))];
+  static const tileShadowHover = [BoxShadow(color: Color(0x1F1B1D0E), blurRadius: 14, offset: Offset(0, 5))];
+
   /// Epilogue, Manrope and Space Grotesk have no Ethiopic letters; every
   /// style falls back to Noto Sans Ethiopic so Amharic renders, not boxes.
   static final List<String> ethiopic = [GoogleFonts.notoSansEthiopic().fontFamily!];
