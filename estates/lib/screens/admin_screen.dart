@@ -1254,14 +1254,17 @@ class _FloorsSection extends StatelessWidget {
     final rooms = state.units.length - parking;
     final canEdit = state.role.canWrite;
 
-    return Slip(
-      color: Grimoire.slip,
-      padding: const EdgeInsets.all(24),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _sectionTitle(
-          '4 · Floors & Units',
-          groups.isEmpty ? 'Nothing yet' : '$rooms units + $parking parking',
-        ),
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      GroupHeading(
+        '4 · Floors & Units',
+        subtitle: groups.isEmpty ? 'Nothing yet' : '$rooms units + $parking parking',
+      ),
+      const SizedBox(height: 8),
+      Slip(
+        color: Grimoire.slip,
+        padding: const EdgeInsets.all(24),
+        squircle: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (groups.isEmpty) ...[
           const T('No units yet. Apply the preset the building was designed around, '
               'then change any row — or add units one at a time from Floors & Units.'),
@@ -1282,8 +1285,9 @@ class _FloorsSection extends StatelessWidget {
             const SizedBox(height: 6),
           ],
         ],
-      ]),
-    );
+        ]),
+      ),
+    ]);
   }
 }
 
