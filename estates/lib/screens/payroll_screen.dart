@@ -57,112 +57,133 @@ class _PayrollScreenState extends State<PayrollScreen> {
     final employer = lines.fold<int>(0, (t, l) => t + l.employerPension);
     final takeHome = lines.fold<int>(0, (t, l) => t + l.takeHome);
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 28, 24, 40),
-      children: [
-        PageHeader(
-          eyebrow: '${monthWords.toUpperCase()} pay run · '
-              '${lines.length} ${lines.length == 1 ? tr('person') : tr('staff')} · ETB',
-          title: "The Keepers' Wages",
+    return CustomScrollView(
+      slivers: [
+        SliverAppBar.large(
+          pinned: true,
+          backgroundColor: Grimoire.appBar,
+          foregroundColor: Grimoire.ink,
+          title: Text(tr("The Keepers' Wages")),
+          titleTextStyle: Grimoire.display(28),
+          toolbarTextStyle: Grimoire.display(18),
           actions: [
             if (s.role.canManage)
               OutlinedButton(
                 onPressed: () => showStaffForm(context, s),
                 child: const T('+ ADD STAFF'),
               ),
-            if (sealed == null && s.role.canManage)
+            if (sealed == null && s.role.canManage) ...[
+              const SizedBox(width: 8),
               FilledButton(
                 onPressed: problem != null ? null : () => _seal(context, s, month),
                 child: T('${tr('SEAL')} ${monthName(month.month).toUpperCase()} ${tr('PAY RUN')}'),
               ),
+            ],
+            const SizedBox(width: 8),
           ],
         ),
-        const SizedBox(height: 10),
-        _MonthStrip(
-          month: month,
-          latest: latest,
-          sealed: sealed != null,
-          onPick: (m) => setState(() => _month = m),
-        ),
-        const SizedBox(height: 16),
-        const Observation(
-          "The ledger works out each person's tax and pension, so nobody does it by hand.",
-        ),
-        const SizedBox(height: 20),
-        if (lines.isEmpty)
-          _NoStaff(canManage: s.role.canManage, month: monthWords)
-        else ...[
-          if (sealed == null && problem != null) ...[
-            Slip(
-              color: Grimoire.goldWash,
-              child: Row(children: [
-                const Icon(Icons.schedule_outlined, size: 18, color: Grimoire.onGoldWash),
-                const SizedBox(width: 10),
-                Expanded(child: T(problem, style: Grimoire.figure(13, color: Grimoire.onGoldWash, weight: FontWeight.w500))),
-              ]),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
+          sliver: SliverList.list(children: [
+            Text(
+              tr('${monthWords.toUpperCase()} pay run · '
+                      '${lines.length} ${lines.length == 1 ? tr('person') : tr('staff')} · ETB')
+                  .toUpperCase(),
+              style: Grimoire.label(size: 11),
+            ),
+            const SizedBox(height: 10),
+            _MonthStrip(
+              month: month,
+              latest: latest,
+              sealed: sealed != null,
+              onPick: (m) => setState(() => _month = m),
             ),
             const SizedBox(height: 16),
-          ],
-          ResponsiveGrid(columns: 4, minItemWidth: 220, children: [
-            FigureSlip(
-              label: 'Gross salaries',
-              amount: gross,
-              footnote: 'Before any deduction',
-              tiltDegrees: -0.5,
+            const Observation(
+              "The ledger works out each person's tax and pension, so nobody does it by hand.",
             ),
-            FigureSlip(
-              label: 'Paid to staff',
-              amount: takeHome,
-              footnote: 'Net, after tax and pension',
-              background: Grimoire.goldWash,
-              color: Grimoire.onGoldWash,
-              tiltDegrees: 0.5,
-            ),
-            FigureSlip(
-              label: 'Employee income tax',
-              amount: tax,
-              footnote: 'To the tax office',
-              background: Grimoire.oxbloodWash,
-              color: Grimoire.oxblood,
-              tiltDegrees: -0.5,
-            ),
-            FigureSlip(
-              label: 'Pension ${formatBps(s.rules.pensionEmployeeRate)}'
-                  ' + ${formatBps(s.rules.pensionEmployerRate)}',
-              amount: employee + employer,
-              footnote: 'Both shares to the agency',
-              background: Grimoire.oxbloodWash,
-              color: Grimoire.oxblood,
-              tiltDegrees: 0.5,
-            ),
+            const SizedBox(height: 20),
+            if (lines.isEmpty)
+              _NoStaff(canManage: s.role.canManage, month: monthWords)
+            else ...[
+              if (sealed == null && problem != null) ...[
+                Slip(
+                  color: Grimoire.goldWash,
+                  squircle: true,
+                  child: Row(children: [
+                    const Icon(Icons.schedule_outlined, size: 18, color: Grimoire.onGoldWash),
+                    const SizedBox(width: 10),
+                    Expanded(child: T(problem, style: Grimoire.figure(13, color: Grimoire.onGoldWash, weight: FontWeight.w500))),
+                  ]),
+                ),
+                const SizedBox(height: 16),
+              ],
+              ResponsiveGrid(columns: 4, minItemWidth: 220, children: [
+                FigureSlip(
+                  label: 'Gross salaries',
+                  amount: gross,
+                  footnote: 'Before any deduction',
+                  tiltDegrees: -0.5,
+                  squircle: true,
+                ),
+                FigureSlip(
+                  label: 'Paid to staff',
+                  amount: takeHome,
+                  footnote: 'Net, after tax and pension',
+                  background: Grimoire.goldWash,
+                  color: Grimoire.onGoldWash,
+                  tiltDegrees: 0.5,
+                  squircle: true,
+                ),
+                FigureSlip(
+                  label: 'Employee income tax',
+                  amount: tax,
+                  footnote: 'To the tax office',
+                  background: Grimoire.oxbloodWash,
+                  color: Grimoire.oxblood,
+                  tiltDegrees: -0.5,
+                  squircle: true,
+                ),
+                FigureSlip(
+                  label: 'Pension ${formatBps(s.rules.pensionEmployeeRate)}'
+                      ' + ${formatBps(s.rules.pensionEmployerRate)}',
+                  amount: employee + employer,
+                  footnote: 'Both shares to the agency',
+                  background: Grimoire.oxbloodWash,
+                  color: Grimoire.oxblood,
+                  tiltDegrees: 0.5,
+                  squircle: true,
+                ),
+              ]),
+              const SizedBox(height: 22),
+              _WhoGetsWhat(lines: lines, state: s, sealed: sealed != null),
+              const SizedBox(height: 22),
+              ResponsiveGrid(minItemWidth: 340, children: [
+                _LeavesTheBank(
+                  takeHome: takeHome,
+                  tax: tax,
+                  employee: employee,
+                  employer: employer,
+                ),
+                if (sealed != null)
+                  _PaidOver(run: sealed, state: s)
+                else
+                  _NotSealedYet(month: monthWords, problem: problem),
+              ]),
+              const SizedBox(height: 20),
+              if (sealed != null)
+                Text(
+                  '${tr('Sealed by')} ${sealed.sealedByName} · ${shortDate(sealed.sealedAt)}, '
+                  '${sealed.sealedAt.year}',
+                  style: Grimoire.label(size: 10),
+                )
+              else
+                const T('Confirm the brackets above 7,000 with your accountant before '
+                    'the first pay run. The lower bands are settled; the upper ones are '
+                    "the app's reading of the law, not advice."),
+            ],
           ]),
-          const SizedBox(height: 22),
-          _WhoGetsWhat(lines: lines, state: s, sealed: sealed != null),
-          const SizedBox(height: 22),
-          ResponsiveGrid(minItemWidth: 340, children: [
-            _LeavesTheBank(
-              takeHome: takeHome,
-              tax: tax,
-              employee: employee,
-              employer: employer,
-            ),
-            if (sealed != null)
-              _PaidOver(run: sealed, state: s)
-            else
-              _NotSealedYet(month: monthWords, problem: problem),
-          ]),
-          const SizedBox(height: 20),
-          if (sealed != null)
-            Text(
-              '${tr('Sealed by')} ${sealed.sealedByName} · ${shortDate(sealed.sealedAt)}, '
-              '${sealed.sealedAt.year}',
-              style: Grimoire.label(size: 10),
-            )
-          else
-            const T('Confirm the brackets above 7,000 with your accountant before '
-                'the first pay run. The lower bands are settled; the upper ones are '
-                "the app's reading of the law, not advice."),
-        ],
+        ),
       ],
     );
   }
@@ -245,24 +266,27 @@ class _NoStaff extends StatelessWidget {
   final String month;
 
   @override
-  Widget build(BuildContext context) => Slip(
-        color: Grimoire.slip,
-        padding: const EdgeInsets.all(24),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          T('Nobody was on the payroll in $month.', style: Grimoire.display(20)),
-          const SizedBox(height: 8),
-          const T('Add the guards, the cleaners and the manager with their monthly '
-              'salary, and the ledger works out the tax and both pension shares '
-              'every month.'),
-          if (canManage) ...[
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: () => showStaffForm(context, context.read<EstatesState>()),
-              child: const T('+ ADD STAFF'),
-            ),
-          ],
-        ]),
-      );
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        GroupHeading('Nobody was on the payroll in $month.'),
+        const SizedBox(height: 8),
+        Slip(
+          color: Grimoire.slip,
+          padding: const EdgeInsets.all(24),
+          squircle: true,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const T('Add the guards, the cleaners and the manager with their monthly '
+                'salary, and the ledger works out the tax and both pension shares '
+                'every month.'),
+            if (canManage) ...[
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: () => showStaffForm(context, context.read<EstatesState>()),
+                child: const T('+ ADD STAFF'),
+              ),
+            ],
+          ]),
+        ),
+      ]);
 }
 
 /// The design's "Who Gets What" table: one row per person, then the total.
@@ -276,34 +300,28 @@ class _WhoGetsWhat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 860;
-    return Slip(
-      color: Grimoire.slipLow,
-      padding: const EdgeInsets.all(24),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Wrap(
-          spacing: 12,
-          runSpacing: 6,
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.end,
-          children: [
-            Text(tr('Who Gets What'), style: Grimoire.display(24)),
-            Text(
-              sealed
-                  ? tr('THE BRACKETS AND RATES AS THEY STOOD WHEN THIS MONTH WAS SEALED')
-                  : tr('TAX FROM THE EMPLOYMENT BRACKETS · PENSION ON BASIC SALARY'),
-              style: Grimoire.label(size: 9),
-            ),
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      GroupHeading(
+        'Who Gets What',
+        subtitle: sealed
+            ? 'The brackets and rates as they stood when this month was sealed'
+            : 'Tax from the employment brackets · pension on basic salary',
+      ),
+      const SizedBox(height: 8),
+      Slip(
+        color: Grimoire.slipLow,
+        padding: const EdgeInsets.all(24),
+        squircle: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (wide) _Headings(state: state),
+          for (final l in lines) ...[
+            _PayLineRow(line: l, wide: wide, state: state),
+            const SizedBox(height: 6),
           ],
-        ),
-        const SizedBox(height: 14),
-        if (wide) _Headings(state: state),
-        for (final l in lines) ...[
-          _PayLineRow(line: l, wide: wide, state: state),
-          const SizedBox(height: 6),
-        ],
-        _TotalRow(lines: lines, wide: wide),
-      ]),
-    );
+          _TotalRow(lines: lines, wide: wide),
+        ]),
+      ),
+    ]);
   }
 }
 
@@ -347,6 +365,7 @@ class _PayLineRow extends StatelessWidget {
 
     if (!wide) {
       return LedgerRow(
+        color: Colors.transparent,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           who,
           const SizedBox(height: 8),
@@ -364,6 +383,7 @@ class _PayLineRow extends StatelessWidget {
     }
 
     return LedgerRow(
+      color: Colors.transparent,
       child: Row(children: [
         Expanded(child: who),
         _Cell(line.gross, weight: FontWeight.w600),
@@ -471,40 +491,43 @@ class _LeavesTheBank extends StatelessWidget {
   final Santim employer;
 
   @override
-  Widget build(BuildContext context) => Slip(
-        color: Grimoire.slip,
-        padding: const EdgeInsets.all(24),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(tr('What Leaves the Bank'), style: Grimoire.display(22)),
-          const SizedBox(height: 12),
-          _MoneyLine(label: tr('Salaries to staff'), amount: takeHome),
-          const SizedBox(height: 8),
-          _MoneyLine(label: tr('Income tax to the tax office'), amount: tax),
-          const SizedBox(height: 8),
-          _MoneyLine(
-            label: '${tr('Pension to the pension agency')} '
-                '(${Money.format(employee)} + ${Money.format(employer)})',
-            amount: employee + employer,
-          ),
-          const SizedBox(height: 8),
-          _MoneyLine(
-            label: tr('Real cost to the building'),
-            amount: takeHome + tax + employee + employer,
-            background: Grimoire.goldWash,
-            strong: true,
-          ),
-          const SizedBox(height: 12),
-          const T('A pay run is the calculation, not the payment. Record each of '
-              'these as an expense from the account it left.'),
-        ]),
-      );
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const GroupHeading('What Leaves the Bank'),
+        const SizedBox(height: 8),
+        Slip(
+          color: Grimoire.slip,
+          padding: const EdgeInsets.all(24),
+          squircle: true,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _MoneyLine(label: tr('Salaries to staff'), amount: takeHome),
+            const SizedBox(height: 8),
+            _MoneyLine(label: tr('Income tax to the tax office'), amount: tax),
+            const SizedBox(height: 8),
+            _MoneyLine(
+              label: '${tr('Pension to the pension agency')} '
+                  '(${Money.format(employee)} + ${Money.format(employer)})',
+              amount: employee + employer,
+            ),
+            const SizedBox(height: 8),
+            _MoneyLine(
+              label: tr('Real cost to the building'),
+              amount: takeHome + tax + employee + employer,
+              background: Grimoire.goldWash,
+              strong: true,
+            ),
+            const SizedBox(height: 12),
+            const T('A pay run is the calculation, not the payment. Record each of '
+                'these as an expense from the account it left.'),
+          ]),
+        ),
+      ]);
 }
 
 class _MoneyLine extends StatelessWidget {
   const _MoneyLine({
     required this.label,
     required this.amount,
-    this.background = Grimoire.parchment,
+    this.background = Colors.transparent,
     this.strong = false,
   });
 
@@ -535,22 +558,25 @@ class _PaidOver extends StatelessWidget {
   final EstatesState state;
 
   @override
-  Widget build(BuildContext context) => Slip(
-        color: Grimoire.slipLow,
-        padding: const EdgeInsets.all(24),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(tr('Paid Over?'), style: Grimoire.display(22)),
-          const SizedBox(height: 12),
-          for (final kind in PayOverKind.values) ...[
-            _PaidOverRow(run: run, kind: kind, state: state),
-            const SizedBox(height: 8),
-          ],
-          const SizedBox(height: 4),
-          const T('Ticking a line asks for the receipt number — that is what proves '
-              'it was paid. Your accountant gives the filing dates; add them under '
-              'Admin → Deadlines.'),
-        ]),
-      );
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const GroupHeading('Paid Over?'),
+        const SizedBox(height: 8),
+        Slip(
+          color: Grimoire.slipLow,
+          padding: const EdgeInsets.all(24),
+          squircle: true,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final kind in PayOverKind.values) ...[
+              _PaidOverRow(run: run, kind: kind, state: state),
+              const SizedBox(height: 8),
+            ],
+            const SizedBox(height: 4),
+            const T('Ticking a line asks for the receipt number — that is what proves '
+                'it was paid. Your accountant gives the filing dates; add them under '
+                'Admin → Deadlines.'),
+          ]),
+        ),
+      ]);
 }
 
 class _PaidOverRow extends StatelessWidget {
@@ -570,6 +596,7 @@ class _PaidOverRow extends StatelessWidget {
     final over = _over;
     final can = state.role.canManage && !over.done;
     return LedgerRow(
+      color: Colors.transparent,
       onTap: can ? () => _ask(context) : null,
       child: Row(children: [
         Icon(
@@ -593,6 +620,10 @@ class _PaidOverRow extends StatelessWidget {
           background: over.done ? Grimoire.forestWash : Grimoire.oxbloodWash,
           foreground: over.done ? Grimoire.onForestWash : Grimoire.oxblood,
         ),
+        if (can) ...[
+          const SizedBox(width: 4),
+          const Icon(Icons.chevron_right, size: 16, color: Grimoire.outline),
+        ],
       ]),
     );
   }
@@ -640,17 +671,18 @@ class _NotSealedYet extends StatelessWidget {
   final String? problem;
 
   @override
-  Widget build(BuildContext context) => Slip(
-        color: Grimoire.slipLow,
-        padding: const EdgeInsets.all(24),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(tr('Paid Over?'), style: Grimoire.display(22)),
-          const SizedBox(height: 10),
-          T(problem ?? '$month has not been sealed yet. '
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const GroupHeading('Paid Over?'),
+        const SizedBox(height: 8),
+        Slip(
+          color: Grimoire.slipLow,
+          padding: const EdgeInsets.all(24),
+          squircle: true,
+          child: T(problem ?? '$month has not been sealed yet. '
               'Seal it on payday and the three payments appear here to tick off '
               'as the money goes out.'),
-        ]),
-      );
+        ),
+      ]);
 }
 
 /// Add or edit somebody on the payroll. Owners only — a salary is a standing
