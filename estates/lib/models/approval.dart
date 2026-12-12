@@ -20,13 +20,16 @@ class Approval {
 
 /// How many different owners have to approve a spend of [amount].
 ///
-/// Two above the building's threshold, one below it. "Two" is the whole point:
-/// a single owner cannot move a large sum alone, not even their own request,
-/// which is what stakeholders are relying on.
+/// [requiredApprovers] above the building's threshold, one below it — the
+/// building's `BuildingPolicy.requiredApprovers` (1–3, defaults to 2). A
+/// single owner being unable to move a large sum alone (when the policy
+/// asks for more than one) is what stakeholders are relying on.
 ///
-/// A threshold of zero means every spend needs two — the strictest reading of
-/// "nothing large goes through alone" when nothing counts as small.
-int approvalsRequired(Santim amount, Santim threshold) => amount >= threshold ? 2 : 1;
+/// A threshold of zero means every spend needs [requiredApprovers] — the
+/// strictest reading of "nothing large goes through alone" when nothing
+/// counts as small.
+int approvalsRequired(Santim amount, Santim threshold, {int requiredApprovers = 2}) =>
+    amount >= threshold ? requiredApprovers : 1;
 
 /// Reads an `approvals` map off a stored document.
 Map<String, Approval> readApprovals(Object? raw) {
