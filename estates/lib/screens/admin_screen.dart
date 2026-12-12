@@ -740,14 +740,17 @@ class _AccountsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accounts = state.accounts;
-    return Slip(
-      color: Grimoire.slip,
-      padding: const EdgeInsets.all(24),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _sectionTitle(
-          '3 · Bank Accounts',
-          accounts.isEmpty ? 'Nothing yet' : '${accounts.length} accounts and cash boxes',
-        ),
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      GroupHeading(
+        '3 · Bank Accounts',
+        subtitle: accounts.isEmpty ? 'Nothing yet' : '${accounts.length} accounts and cash boxes',
+      ),
+      const SizedBox(height: 8),
+      Slip(
+        color: Grimoire.slip,
+        padding: const EdgeInsets.all(24),
+        squircle: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (state.building?.goLiveDate == null)
           const T('Set the start date under Building & Company first — an opening '
               'balance needs a day to be true on.')
@@ -767,8 +770,9 @@ class _AccountsSection extends StatelessWidget {
             child: const T('+ ADD ACCOUNT OR CASH BOX'),
           ),
         ],
-      ]),
-    );
+        ]),
+      ),
+    ]);
   }
 }
 
@@ -783,6 +787,7 @@ class _AccountAdminRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = account;
     return LedgerRow(
+      color: Colors.transparent,
       onTap: canEdit ? () => showAccountForm(context, state, existing: a) : null,
       child: Row(children: [
         SizedBox(width: 92, child: Text(tr(a.type.label), style: Grimoire.figure(13))),
@@ -811,6 +816,10 @@ class _AccountAdminRow extends StatelessWidget {
             background: Grimoire.slipHighest,
             foreground: Grimoire.inkSoft,
           ),
+        ],
+        if (canEdit) ...[
+          const SizedBox(width: 4),
+          const Icon(Icons.chevron_right, size: 16, color: Grimoire.outline),
         ],
       ]),
     );
