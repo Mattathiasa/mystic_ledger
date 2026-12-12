@@ -844,25 +844,28 @@ class _RecentEntries extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Slip(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SectionTitle('Recent Entries', action: 'View archives', onAction: () => EstatesShell.goTo(context, 'Members & Audit')),
-          const SizedBox(height: 12),
-          for (final e in entries)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text.rich(TextSpan(children: [
-                TextSpan(text: e.actorName, style: const TextStyle(fontWeight: FontWeight.w700, color: Grimoire.ink)),
-                TextSpan(text: ' ${e.summary} '),
-                TextSpan(text: '· ${shortDate(e.at).toUpperCase()}', style: Grimoire.label(size: 10)),
-              ]), style: const TextStyle(fontSize: 13, color: Grimoire.inkSoft)),
-            ),
-        ],
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      GroupHeading('Recent Entries', action: 'View archives', onAction: () => EstatesShell.goTo(context, 'Members & Audit')),
+      const SizedBox(height: 8),
+      Slip(
+        padding: const EdgeInsets.all(24),
+        squircle: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final e in entries)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text.rich(TextSpan(children: [
+                  TextSpan(text: e.actorName, style: const TextStyle(fontWeight: FontWeight.w700, color: Grimoire.ink)),
+                  TextSpan(text: ' ${e.summary} '),
+                  TextSpan(text: '· ${shortDate(e.at).toUpperCase()}', style: Grimoire.label(size: 10)),
+                ]), style: const TextStyle(fontSize: 13, color: Grimoire.inkSoft)),
+              ),
+          ],
+        ),
       ),
-    );
+    ]);
   }
 }
 
