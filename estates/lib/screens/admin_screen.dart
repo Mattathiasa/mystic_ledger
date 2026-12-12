@@ -75,6 +75,7 @@ class _AdminScreenState extends State<AdminScreen> {
     final canEdit = s.role.canManage;
     final steps = s.setupSteps;
     final done = stepsDone(steps);
+    final wide = MediaQuery.sizeOf(context).width >= 700;
 
     return CustomScrollView(
       // The progress strip can jump straight to the last section from a cold
@@ -94,19 +95,24 @@ class _AdminScreenState extends State<AdminScreen> {
           titleTextStyle: Grimoire.display(28),
           toolbarTextStyle: Grimoire.display(18),
           actions: [
-            OutlinedButton(
-              onPressed: () {
-                Clipboard.setData(const ClipboardData(text: tenantCsvTemplate));
-                showResult(context, 'Blank tenant sheet copied — paste it into Excel or Google Sheets');
-              },
-              child: const T('BLANK SPREADSHEET'),
-            ),
-            const SizedBox(width: 8),
-            OutlinedButton(
-              onPressed: () => _copyBackup(context, s),
-              child: const T('BACK UP EVERYTHING'),
-            ),
-            const SizedBox(width: 8),
+            // On a narrow screen three buttons here don't fit the bar's
+            // plain, non-wrapping Row — the two less time-critical ones
+            // move into the body instead, right below the eyebrow.
+            if (wide) ...[
+              OutlinedButton(
+                onPressed: () {
+                  Clipboard.setData(const ClipboardData(text: tenantCsvTemplate));
+                  showResult(context, 'Blank tenant sheet copied — paste it into Excel or Google Sheets');
+                },
+                child: const T('BLANK SPREADSHEET'),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton(
+                onPressed: () => _copyBackup(context, s),
+                child: const T('BACK UP EVERYTHING'),
+              ),
+              const SizedBox(width: 8),
+            ],
             FilledButton(
               onPressed: canSealOpening(steps) ? () => _goTo(SetupStepId.seal) : null,
               child: T('${tr('SEAL OPENING BALANCES')} · $done ${tr('OF 8')}'),
@@ -121,6 +127,22 @@ class _AdminScreenState extends State<AdminScreen> {
               tr(canEdit ? 'Admin · enter the real building once · ETB' : 'Admin · read-only for your role').toUpperCase(),
               style: Grimoire.label(size: 11),
             ),
+            if (!wide) ...[
+              const SizedBox(height: 10),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                OutlinedButton(
+                  onPressed: () {
+                    Clipboard.setData(const ClipboardData(text: tenantCsvTemplate));
+                    showResult(context, 'Blank tenant sheet copied — paste it into Excel or Google Sheets');
+                  },
+                  child: const T('BLANK SPREADSHEET'),
+                ),
+                OutlinedButton(
+                  onPressed: () => _copyBackup(context, s),
+                  child: const T('BACK UP EVERYTHING'),
+                ),
+              ]),
+            ],
             const SizedBox(height: 10),
             const Observation('Everything the ledger needs to know before the first real payment. '
                 'Saved as you type; locked when you seal it.'),
