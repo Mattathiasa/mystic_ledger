@@ -32,6 +32,7 @@ class Slip extends StatelessWidget {
     this.tiltDegrees = 0,
     this.padding = const EdgeInsets.all(20),
     this.raised = false,
+    this.squircle = false,
   });
 
   final Widget child;
@@ -40,15 +41,27 @@ class Slip extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final bool raised;
 
+  /// iOS's continuous corner curvature instead of a plain circular radius —
+  /// reads rounder at the same number, so the radius drops a little to
+  /// match today's apparent roundedness. Opt-in: every call site that
+  /// doesn't pass this is pixel-identical to before.
+  final bool squircle;
+
   @override
   Widget build(BuildContext context) {
     final card = Container(
       padding: padding,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: raised ? Grimoire.shadow : null,
-      ),
+      decoration: squircle
+          ? ShapeDecoration(
+              color: color,
+              shape: const ContinuousRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))),
+              shadows: raised ? Grimoire.shadow : null,
+            )
+          : BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: raised ? Grimoire.shadow : null,
+            ),
       child: child,
     );
     return tiltDegrees == 0 ? card : Transform.rotate(angle: Grimoire.tilt(tiltDegrees), child: card);
