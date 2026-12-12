@@ -209,23 +209,38 @@ class PageHeader extends StatelessWidget {
 /// used everywhere else; this is the externalized counterpart for screens
 /// that opt into the iOS-style layout.
 class GroupHeading extends StatelessWidget {
-  const GroupHeading(this.title, {super.key, this.action, this.onAction});
+  const GroupHeading(this.title, {super.key, this.subtitle, this.action, this.onAction});
   final String title;
+
+  /// A second, muted line under the title — for the cards that used to
+  /// carry a title+subtitle pair inside themselves (Admin's numbered
+  /// sections, Members & Audit's cards). Omitted entirely when null.
+  final String? subtitle;
+
   final String? action;
   final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(child: Text(tr(title).toUpperCase(), style: Grimoire.label(size: 11))),
-            if (action != null)
-              TextButton(
-                onPressed: onAction,
-                child: Text(tr(action!).toUpperCase(), style: Grimoire.label(size: 11, color: Grimoire.gold)),
-              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(child: Text(tr(title).toUpperCase(), style: Grimoire.label(size: 11))),
+                if (action != null)
+                  TextButton(
+                    onPressed: onAction,
+                    child: Text(tr(action!).toUpperCase(), style: Grimoire.label(size: 11, color: Grimoire.gold)),
+                  ),
+              ],
+            ),
+            if (subtitle != null) ...[
+              const SizedBox(height: 2),
+              Text(tr(subtitle!).toUpperCase(), style: Grimoire.label(size: 9)),
+            ],
           ],
         ),
       );
