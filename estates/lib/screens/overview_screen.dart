@@ -139,13 +139,14 @@ class OverviewScreen extends StatelessWidget {
           label: 'Rent expected',
           amount: m.expected,
           footnote: '${m.invoiceCount} invoices · ${s.occupiedCount} of ${s.units.length} units let',
+          tone: AmountTone.neutral,
           tiltDegrees: -0.5,
         ),
         FigureSlip(
           label: 'Outstanding',
           amount: m.outstanding,
           footnote: '${m.owingCount} units · ${m.overdueCount} overdue',
-          color: Grimoire.oxblood,
+          tone: AmountTone.negative,
           tiltDegrees: 0.5,
           background: Grimoire.slip,
         ),
@@ -155,14 +156,14 @@ class OverviewScreen extends StatelessWidget {
           footnote: m.pendingExpenseCount == 0
               ? 'All approved'
               : '${m.pendingExpenseCount} awaiting approval',
-          color: Grimoire.oxblood,
+          tone: AmountTone.negative,
           tiltDegrees: -0.5,
         ),
         FigureSlip(
           label: 'Net cash, before tax',
           amount: m.net,
           footnote: 'Collected − expenses',
-          color: m.net >= 0 ? Grimoire.forest : Grimoire.oxblood,
+          tone: m.net >= 0 ? AmountTone.positive : AmountTone.negative,
           tiltDegrees: 0.5,
           background: Grimoire.slip,
         ),
@@ -569,6 +570,7 @@ class _Occupancy extends StatelessWidget {
 
     return Slip(
       padding: const EdgeInsets.all(24),
+      raised: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -583,11 +585,7 @@ class _Occupancy extends StatelessWidget {
           Wrap(spacing: 16, runSpacing: 8, children: [
             for (final k in kinds)
               Row(mainAxisSize: MainAxisSize.min, children: [
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(color: _tone(k), borderRadius: BorderRadius.circular(3)),
-                ),
+                Icon(unitTypeIcon(k), size: 14, color: _tone(k)),
                 const SizedBox(width: 6),
                 Text(tr(k.label).toUpperCase(), style: Grimoire.label(size: 9)),
               ]),
@@ -599,6 +597,8 @@ class _Occupancy extends StatelessWidget {
 
   Widget _floorBar(int floor, List<Unit> units) {
     final let = units.where((u) => state.activeLeaseFor(u.id) != null).length;
+    final type = _mainType(units);
+    final tone = _tone(type);
     return Padding(
       padding: const EdgeInsets.only(bottom: 9),
       child: Row(children: [
@@ -607,6 +607,8 @@ class _Occupancy extends StatelessWidget {
           child: Text(tr(_floorName(floor)),
               style: const TextStyle(fontSize: 13, color: Grimoire.inkSoft, fontWeight: FontWeight.w600)),
         ),
+        Icon(unitTypeIcon(type), size: 14, color: tone),
+        const SizedBox(width: 8),
         Expanded(
           child: ClipRRect(
             borderRadius: BorderRadius.circular(5),
@@ -614,7 +616,7 @@ class _Occupancy extends StatelessWidget {
               value: units.isEmpty ? 0 : let / units.length,
               minHeight: 10,
               backgroundColor: Grimoire.slipHighest,
-              color: _tone(_mainType(units)),
+              color: tone,
             ),
           ),
         ),
