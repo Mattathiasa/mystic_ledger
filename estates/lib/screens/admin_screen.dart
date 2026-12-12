@@ -1148,11 +1148,14 @@ class _SharesSectionState extends State<_SharesSection> {
     final problem = sharesProblem(typed, members: widget.state.members);
     final on = widget.canEdit;
 
-    return Slip(
-      color: Grimoire.slip,
-      padding: const EdgeInsets.all(24),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _sectionTitle('2 · Shareholders', 'Who owns the building and how much'),
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const GroupHeading('2 · Shareholders', subtitle: 'Who owns the building and how much'),
+      const SizedBox(height: 8),
+      Slip(
+        color: Grimoire.slip,
+        padding: const EdgeInsets.all(24),
+        squircle: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (_eligible.isEmpty)
           const T('Only owners can hold a share. Invite the shareholders as owners from '
               'Members & Audit first, then set their percentages here.')
@@ -1209,8 +1212,9 @@ class _SharesSectionState extends State<_SharesSection> {
             ),
           ],
         ],
-      ]),
-    );
+        ]),
+      ),
+    ]);
   }
 }
 
