@@ -1470,11 +1470,14 @@ class _BooksSection extends StatelessWidget {
       }
     }
 
-    return Slip(
-      color: Grimoire.slip,
-      padding: const EdgeInsets.all(24),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _sectionTitle('7 · The Books', 'Closing finished months'),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const GroupHeading('7 · The Books', subtitle: 'Closing finished months'),
+      const SizedBox(height: 8),
+      Slip(
+        color: Grimoire.slip,
+        padding: const EdgeInsets.all(24),
+        squircle: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(
           c == null
               ? 'No month is closed. Every entry can still be added or reversed in any month.'
@@ -1513,8 +1516,9 @@ class _BooksSection extends StatelessWidget {
               ),
           ]),
         ],
-      ]),
-    );
+        ]),
+      ),
+    ]);
   }
 }
 
