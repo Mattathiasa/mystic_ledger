@@ -45,13 +45,18 @@ class _ReportsScreenState extends State<ReportsScreen> {
       }
     }
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 28, 24, 40),
-      children: [
-        PageHeader(
-          eyebrow: 'Monthly statement · from ${EthiopianDate.fromGregorian(m)}'
-              '${s.isClosed(DateTime(m.year, m.month + 1, 0)) ? ' · closed — figures are final' : ''}',
-          title: 'Reports',
+    final eyebrow = 'Monthly statement · from ${EthiopianDate.fromGregorian(m)}'
+        '${s.isClosed(DateTime(m.year, m.month + 1, 0)) ? ' · closed — figures are final' : ''}';
+
+    return CustomScrollView(
+      slivers: [
+        SliverAppBar.large(
+          pinned: true,
+          backgroundColor: Grimoire.appBar,
+          foregroundColor: Grimoire.ink,
+          title: Text(tr('Reports')),
+          titleTextStyle: Grimoire.display(28),
+          toolbarTextStyle: Grimoire.display(18),
           actions: [
             IconButton(
               tooltip: tr('Previous month'),
@@ -67,86 +72,102 @@ class _ReportsScreenState extends State<ReportsScreen> {
               onPressed: isCurrent ? null : () => setState(() => _month = DateTime(m.year, m.month + 1, 1)),
               icon: const Icon(Icons.chevron_right),
             ),
+            const SizedBox(width: 8),
           ],
         ),
-        const SizedBox(height: 24),
-        ResponsiveGrid(columns: 4, minItemWidth: 180, gap: 18, children: [
-          FigureSlip(label: 'Rent invoiced', amount: r.rentInvoiced, footnote: '+ VAT ${Money.format(r.vatInvoiced)}', tiltDegrees: -0.5),
-          FigureSlip(
-            label: 'Cash received',
-            amount: r.cashIn,
-            footnote: '${r.paymentCount} payments${r.reversalCount > 0 ? ' · ${r.reversalCount} reversed' : ''}',
-            color: Grimoire.forest,
-            tiltDegrees: 0.5,
-            background: Grimoire.slip,
-          ),
-          FigureSlip(label: 'Expenses paid', amount: r.cashOut, footnote: 'Approved only', color: Grimoire.oxblood, tiltDegrees: -0.5),
-          FigureSlip(
-            label: 'Net cash',
-            amount: r.netCash,
-            footnote: 'Received − expenses',
-            color: r.netCash >= 0 ? Grimoire.forest : Grimoire.oxblood,
-            tiltDegrees: 0.5,
-            background: Grimoire.slip,
-          ),
-        ]),
-        const SizedBox(height: 24),
-        ResponsiveGrid(children: [
-          Slip(
-            padding: const EdgeInsets.all(24),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              T('Statement', style: Grimoire.display(22)),
-              const SizedBox(height: 12),
-              _line('Rent invoiced (before VAT)', r.rentInvoiced),
-              _line('VAT charged', r.vatInvoiced),
-              _line('Cash received', r.cashIn, color: Grimoire.forest),
-              _line('Expenses paid', -r.cashOut, color: Grimoire.oxblood),
-              const Divider(height: 24, color: Grimoire.slipHighest),
-              _line('Net cash for the month', r.netCash, bold: true),
-              const SizedBox(height: 10),
-              _line('Still owed on rent due by month end', r.outstanding, color: Grimoire.oxblood),
-              _line('VAT position (charged − input)', r.vat.net),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
+          sliver: SliverList.list(children: [
+            Text(tr(eyebrow).toUpperCase(), style: Grimoire.label(size: 11)),
+            const SizedBox(height: 24),
+            ResponsiveGrid(columns: 4, minItemWidth: 180, gap: 18, children: [
+              FigureSlip(label: 'Rent invoiced', amount: r.rentInvoiced, footnote: '+ VAT ${Money.format(r.vatInvoiced)}', tiltDegrees: -0.5, squircle: true),
+              FigureSlip(
+                label: 'Cash received',
+                amount: r.cashIn,
+                footnote: '${r.paymentCount} payments${r.reversalCount > 0 ? ' · ${r.reversalCount} reversed' : ''}',
+                color: Grimoire.forest,
+                tiltDegrees: 0.5,
+                background: Grimoire.slip,
+                squircle: true,
+              ),
+              FigureSlip(label: 'Expenses paid', amount: r.cashOut, footnote: 'Approved only', color: Grimoire.oxblood, tiltDegrees: -0.5, squircle: true),
+              FigureSlip(
+                label: 'Net cash',
+                amount: r.netCash,
+                footnote: 'Received − expenses',
+                color: r.netCash >= 0 ? Grimoire.forest : Grimoire.oxblood,
+                tiltDegrees: 0.5,
+                background: Grimoire.slip,
+                squircle: true,
+              ),
             ]),
-          ),
-          Slip(
-            color: Grimoire.slip,
-            padding: const EdgeInsets.all(24),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              T('Expenses by Category', style: Grimoire.display(22)),
-              const SizedBox(height: 12),
-              if (cats.isEmpty) const T('No approved expenses this month.'),
-              for (final c in cats) _line(c.key.label, c.value),
+            const SizedBox(height: 24),
+            ResponsiveGrid(children: [
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const GroupHeading('Statement'),
+                const SizedBox(height: 8),
+                Slip(
+                  padding: const EdgeInsets.all(24),
+                  squircle: true,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    _line('Rent invoiced (before VAT)', r.rentInvoiced),
+                    _line('VAT charged', r.vatInvoiced),
+                    _line('Cash received', r.cashIn, color: Grimoire.forest),
+                    _line('Expenses paid', -r.cashOut, color: Grimoire.oxblood),
+                    const Divider(height: 24, color: Grimoire.slipHighest),
+                    _line('Net cash for the month', r.netCash, bold: true),
+                    const SizedBox(height: 10),
+                    _line('Still owed on rent due by month end', r.outstanding, color: Grimoire.oxblood),
+                    _line('VAT position (charged − input)', r.vat.net),
+                  ]),
+                ),
+              ]),
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const GroupHeading('Expenses by Category'),
+                const SizedBox(height: 8),
+                Slip(
+                  color: Grimoire.slip,
+                  padding: const EdgeInsets.all(24),
+                  squircle: true,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    if (cats.isEmpty) const T('No approved expenses this month.'),
+                    for (final c in cats) _line(c.key.label, c.value),
+                  ]),
+                ),
+              ]),
             ]),
-          ),
-        ]),
-        const SizedBox(height: 24),
-        Slip(
-          color: Grimoire.goldWash,
-          tiltDegrees: -0.3,
-          padding: const EdgeInsets.all(22),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            T('Export for the Accountant', style: Grimoire.display(22, color: Grimoire.onGoldWash)),
-            const SizedBox(height: 4),
-            const Text(
-              'Each button copies a table for this month. Paste it into Excel or Google Sheets; numbers stay numbers.',
-              style: TextStyle(color: Grimoire.onGoldWash),
+            const SizedBox(height: 24),
+            Slip(
+              color: Grimoire.goldWash,
+              tiltDegrees: -0.3,
+              squircle: true,
+              padding: const EdgeInsets.all(22),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                T('Export for the Accountant', style: Grimoire.display(22, color: Grimoire.onGoldWash)),
+                const SizedBox(height: 4),
+                const Text(
+                  'Each button copies a table for this month. Paste it into Excel or Google Sheets; numbers stay numbers.',
+                  style: TextStyle(color: Grimoire.onGoldWash),
+                ),
+                const SizedBox(height: 12),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  FilledButton(
+                    onPressed: () => export('Rent roll', rentRollCsv(s.invoiceViews, m.year, m.month)),
+                    child: const T('RENT ROLL'),
+                  ),
+                  FilledButton(
+                    onPressed: () => export('Payments', paymentsCsv(s.payments, unitLabels, m.year, m.month)),
+                    child: const T('PAYMENTS'),
+                  ),
+                  FilledButton(
+                    onPressed: () => export('Expenses', expensesCsv(s.expenses, m.year, m.month,
+                        accountNames: {for (final a in s.accounts) a.id: a.subtitle.isEmpty ? a.type.label : '${a.type.label} · ${a.subtitle}'})),
+                    child: const T('EXPENSES'),
+                  ),
+                ]),
+              ]),
             ),
-            const SizedBox(height: 12),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              FilledButton(
-                onPressed: () => export('Rent roll', rentRollCsv(s.invoiceViews, m.year, m.month)),
-                child: const T('RENT ROLL'),
-              ),
-              FilledButton(
-                onPressed: () => export('Payments', paymentsCsv(s.payments, unitLabels, m.year, m.month)),
-                child: const T('PAYMENTS'),
-              ),
-              FilledButton(
-                onPressed: () => export('Expenses', expensesCsv(s.expenses, m.year, m.month,
-                    accountNames: {for (final a in s.accounts) a.id: a.subtitle.isEmpty ? a.type.label : '${a.type.label} · ${a.subtitle}'})),
-                child: const T('EXPENSES'),
-              ),
-            ]),
           ]),
         ),
       ],
