@@ -24,6 +24,18 @@ class BuildingPolicy {
   /// Prefilled due day for a new lease.
   final int defaultDueDay;
 
+  BuildingPolicy copyWith({
+    int? requiredApprovers,
+    int? payday,
+    bool clearPayday = false,
+    int? defaultDueDay,
+  }) =>
+      BuildingPolicy(
+        requiredApprovers: requiredApprovers ?? this.requiredApprovers,
+        payday: clearPayday ? null : (payday ?? this.payday),
+        defaultDueDay: defaultDueDay ?? this.defaultDueDay,
+      );
+
   Map<String, Object?> toMap() => {
         'requiredApprovers': requiredApprovers,
         'payday': payday,

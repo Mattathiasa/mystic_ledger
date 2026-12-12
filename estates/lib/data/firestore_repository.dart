@@ -7,6 +7,7 @@ import '../models/account.dart';
 import '../models/approval.dart';
 import '../models/audit_entry.dart';
 import '../models/building.dart';
+import '../models/building_policy.dart';
 import '../models/deadline.dart';
 import '../models/expense.dart';
 import '../models/invite.dart';
@@ -178,6 +179,12 @@ class FirestoreEstatesRepository implements EstatesRepository {
       .doc('opening')
       .snapshots()
       .map((d) => d.exists ? OpeningSeal.fromMap(d.data()!) : null);
+
+  @override
+  Stream<BuildingPolicy?> watchPolicy() => _col('policy')
+      .doc('approvals')
+      .snapshots()
+      .map((d) => d.exists ? BuildingPolicy.fromMap(d.data()!) : null);
 
   @override
   Stream<List<PayRun>> watchPayRuns() =>
@@ -521,6 +528,28 @@ class FirestoreEstatesRepository implements EstatesRepository {
       ..update(_building, changes)
       ..set(_col('audit').doc('settings_${DateTime.now().millisecondsSinceEpoch}'),
           _audit(AuditKind.setting, summary, 'buildings/$buildingId'));
+    await _commit(batch);
+  }
+
+  @override
+  Future<void> updatePolicy({
+    int? requiredApprovers,
+    int? payday,
+    bool clearPayday = false,
+    int? defaultDueDay,
+    required String summary,
+  }) async {
+    final changes = <String, Object?>{
+      if (requiredApprovers != null) 'requiredApprovers': requiredApprovers,
+      if (payday != null) 'payday': payday,
+      if (clearPayday) 'payday': null,
+      if (defaultDueDay != null) 'defaultDueDay': defaultDueDay,
+    };
+    if (changes.isEmpty) return;
+    final batch = _db.batch()
+      ..set(_col('policy').doc('approvals'), changes, SetOptions(merge: true))
+      ..set(_col('audit').doc('policy_${DateTime.now().millisecondsSinceEpoch}'),
+          _audit(AuditKind.setting, summary, 'policy/approvals'));
     await _commit(batch);
   }
 

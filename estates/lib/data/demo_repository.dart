@@ -8,6 +8,7 @@ import '../domain/unit_plan.dart';
 import '../models/account.dart';
 import '../models/audit_entry.dart';
 import '../models/building.dart';
+import '../models/building_policy.dart';
 import '../models/deadline.dart';
 import '../models/expense.dart';
 import '../models/firestore_codec.dart';
@@ -65,6 +66,7 @@ class DemoEstatesRepository implements EstatesRepository {
   final _staff = _Table<Staff>([]);
   final _payRuns = _Table<PayRun>([]);
   final _seal = _Table<OpeningSeal>([]);
+  final _policy = _Table<BuildingPolicy>([]);
   int _seq = 0;
 
   @override
@@ -120,6 +122,8 @@ class DemoEstatesRepository implements EstatesRepository {
   Stream<List<Staff>> watchStaff() => _staff.watch();
   @override
   Stream<OpeningSeal?> watchSeal() => _seal.watch().map((l) => l.isEmpty ? null : l.first);
+  @override
+  Stream<BuildingPolicy?> watchPolicy() => _policy.watch().map((l) => l.isEmpty ? null : l.first);
   @override
   Stream<List<PayRun>> watchPayRuns() => _payRuns.watch();
 
@@ -206,6 +210,26 @@ class DemoEstatesRepository implements EstatesRepository {
       ),
     ]);
     _log(AuditKind.setting, summary, 'buildings/demo');
+  }
+
+  @override
+  Future<void> updatePolicy({
+    int? requiredApprovers,
+    int? payday,
+    bool clearPayday = false,
+    int? defaultDueDay,
+    required String summary,
+  }) async {
+    final current = _policy.items.isEmpty ? const BuildingPolicy() : _policy.items.first;
+    _policy.put([
+      current.copyWith(
+        requiredApprovers: requiredApprovers,
+        payday: payday,
+        clearPayday: clearPayday,
+        defaultDueDay: defaultDueDay,
+      ),
+    ]);
+    _log(AuditKind.setting, summary, 'policy/approvals');
   }
 
   @override
@@ -382,6 +406,11 @@ class DemoEstatesRepository implements EstatesRepository {
       createdBy: 'tizita',
     );
     _building.put([building]);
+
+    // Two owners, last day of the month, due on the 1st — exactly what the
+    // demo already does today, now as explicit policy rather than hard-coded
+    // defaults.
+    _policy.put(const [BuildingPolicy(requiredApprovers: 2, defaultDueDay: 1)]);
 
     // Generic placeholders: the real bank names, numbers and balances are
     // entered in Admin. Ids are readable so seeded entries can point at them.

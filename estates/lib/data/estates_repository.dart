@@ -2,6 +2,7 @@ import '../domain/tax_rules.dart';
 import '../models/account.dart';
 import '../models/audit_entry.dart';
 import '../models/building.dart';
+import '../models/building_policy.dart';
 import '../models/deadline.dart';
 import '../models/expense.dart';
 import '../models/invite.dart';
@@ -128,6 +129,22 @@ abstract class EstatesRepository {
 
   /// The seal on the opening position. Absent until an owner confirms it.
   Stream<OpeningSeal?> watchSeal();
+
+  /// Configurable operational knobs. Absent until an owner sets any —
+  /// EstatesState.policy falls back to BuildingPolicy()'s defaults, same
+  /// shape as how a null Building.taxRules falls back to
+  /// TaxRules.ethiopia2025.
+  Stream<BuildingPolicy?> watchPolicy();
+
+  /// Owner settings, same partial-update shape as updateSettings: only the
+  /// given fields change. [clearPayday] goes back to "last day."
+  Future<void> updatePolicy({
+    int? requiredApprovers,
+    int? payday,
+    bool clearPayday = false,
+    int? defaultDueDay,
+    required String summary,
+  });
 
   Stream<List<Staff>> watchStaff();
 
