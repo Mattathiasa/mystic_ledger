@@ -660,24 +660,29 @@ class _DuesApproaching extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rows = state.owing.take(6).toList();
-    return Slip(
-      color: Grimoire.slip,
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SectionTitle('Dues Approaching',
-              action: 'All invoices', onAction: () => EstatesShell.goTo(context, 'Rent & Invoices')),
-          const SizedBox(height: 12),
-          if (rows.isEmpty)
-            const Padding(padding: EdgeInsets.all(12), child: T('Nothing owed. A rare and pleasant page.')),
-          for (final v in rows) ...[
-            DueRow(view: v, today: state.today),
-            const SizedBox(height: 8),
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      GroupHeading('Dues Approaching',
+          action: 'All invoices', onAction: () => EstatesShell.goTo(context, 'Rent & Invoices')),
+      const SizedBox(height: 8),
+      Slip(
+        color: Grimoire.slip,
+        padding: const EdgeInsets.all(24),
+        squircle: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (rows.isEmpty)
+              const Padding(padding: EdgeInsets.all(12), child: T('Nothing owed. A rare and pleasant page.')),
+            // One merged surface, not stacked pills — the rows' own
+            // background is transparent so they read as one grouped card.
+            for (final v in rows) ...[
+              DueRow(view: v, today: state.today, rowColor: Colors.transparent),
+              const SizedBox(height: 8),
+            ],
           ],
-        ],
+        ),
       ),
-    );
+    ]);
   }
 }
 
