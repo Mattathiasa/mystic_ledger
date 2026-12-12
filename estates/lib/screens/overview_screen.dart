@@ -815,6 +815,7 @@ class _TaxRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LedgerRow(
+        color: Colors.transparent,
         onTap: () => EstatesShell.goTo(context, 'Tax Center'),
         child: Row(children: [
           Expanded(
@@ -831,6 +832,8 @@ class _TaxRow extends StatelessWidget {
             Text(Money.format(amount), style: Grimoire.figure(15)),
             Text(when, style: Grimoire.label(size: 10, color: tone)),
           ]),
+          const SizedBox(width: 4),
+          const Icon(Icons.chevron_right, size: 16, color: Grimoire.outline),
         ]),
       );
 }
