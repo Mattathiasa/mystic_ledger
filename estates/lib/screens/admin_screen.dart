@@ -77,6 +77,14 @@ class _AdminScreenState extends State<AdminScreen> {
     final done = stepsDone(steps);
 
     return CustomScrollView(
+      // The progress strip can jump straight to the last section from a cold
+      // scroll at the top. Scrollable.ensureVisible needs the target already
+      // mounted, and a sliver's default 250px cache extent only mounts what's
+      // near the current scroll position — nowhere near enough for an anchor
+      // eight sections down. A generous cache extent keeps every section
+      // mounted regardless of scroll position, so every chip's jump works on
+      // the first tap.
+      scrollCacheExtent: const ScrollCacheExtent.pixels(10000),
       slivers: [
         SliverAppBar.large(
           pinned: true,
