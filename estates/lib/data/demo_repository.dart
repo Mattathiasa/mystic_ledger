@@ -213,22 +213,8 @@ class DemoEstatesRepository implements EstatesRepository {
   }
 
   @override
-  Future<void> updatePolicy({
-    int? requiredApprovers,
-    int? payday,
-    bool clearPayday = false,
-    int? defaultDueDay,
-    required String summary,
-  }) async {
-    final current = _policy.items.isEmpty ? const BuildingPolicy() : _policy.items.first;
-    _policy.put([
-      current.copyWith(
-        requiredApprovers: requiredApprovers,
-        payday: payday,
-        clearPayday: clearPayday,
-        defaultDueDay: defaultDueDay,
-      ),
-    ]);
+  Future<void> updatePolicy(BuildingPolicy policy, {required String summary}) async {
+    _policy.put([policy]);
     _log(AuditKind.setting, summary, 'policy/approvals');
   }
 

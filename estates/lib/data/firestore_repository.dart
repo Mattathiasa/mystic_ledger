@@ -532,22 +532,9 @@ class FirestoreEstatesRepository implements EstatesRepository {
   }
 
   @override
-  Future<void> updatePolicy({
-    int? requiredApprovers,
-    int? payday,
-    bool clearPayday = false,
-    int? defaultDueDay,
-    required String summary,
-  }) async {
-    final changes = <String, Object?>{
-      if (requiredApprovers != null) 'requiredApprovers': requiredApprovers,
-      if (payday != null) 'payday': payday,
-      if (clearPayday) 'payday': null,
-      if (defaultDueDay != null) 'defaultDueDay': defaultDueDay,
-    };
-    if (changes.isEmpty) return;
+  Future<void> updatePolicy(BuildingPolicy policy, {required String summary}) async {
     final batch = _db.batch()
-      ..set(_col('policy').doc('approvals'), changes, SetOptions(merge: true))
+      ..set(_col('policy').doc('approvals'), policy.toMap())
       ..set(_col('audit').doc('policy_${DateTime.now().millisecondsSinceEpoch}'),
           _audit(AuditKind.setting, summary, 'policy/approvals'));
     await _commit(batch);

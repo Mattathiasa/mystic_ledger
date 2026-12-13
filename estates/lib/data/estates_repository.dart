@@ -136,15 +136,10 @@ abstract class EstatesRepository {
   /// TaxRules.ethiopia2025.
   Stream<BuildingPolicy?> watchPolicy();
 
-  /// Owner settings, same partial-update shape as updateSettings: only the
-  /// given fields change. [clearPayday] goes back to "last day."
-  Future<void> updatePolicy({
-    int? requiredApprovers,
-    int? payday,
-    bool clearPayday = false,
-    int? defaultDueDay,
-    required String summary,
-  });
+  /// Replaces the whole policy document. EstatesState.updatePolicy composes
+  /// [policy] from the current one plus whatever the caller is changing, so
+  /// the repository layer never has to reason about partial merges.
+  Future<void> updatePolicy(BuildingPolicy policy, {required String summary});
 
   Stream<List<Staff>> watchStaff();
 
