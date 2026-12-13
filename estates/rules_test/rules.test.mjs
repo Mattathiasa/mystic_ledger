@@ -319,6 +319,55 @@ describe('expenses and approvals', () => {
       owner2: { name: 'owner2', at: serverTimestamp() },
     }, { id: 'e9' }));
   });
+
+  describe('with a required-approvers policy of one', () => {
+    beforeEach(async () => {
+      await env.withSecurityRulesDisabled((ctx) =>
+        setDoc(doc(ctx.firestore(), path('policy', 'approvals')),
+          { requiredApprovers: 1, payday: null, defaultDueDay: 5 }));
+    });
+
+    it('the creating owner completes a large spend on the spot', async () => {
+      const db = as('owner');
+      const b = writeBatch(db);
+      b.set(doc(db, path('expenses', 'ep1')), expense('owner', 4600000, 'approved', {
+        approvals: { owner: { name: 'owner', at: serverTimestamp() } },
+        decidedBy: 'owner', decidedByName: 'owner', decidedAt: serverTimestamp(),
+      }));
+      b.set(doc(db, path('audit', 'expense_ep1')), audit('owner', 'expense'));
+      await assertSucceeds(b.commit());
+    });
+
+    it('the same spend may still be left pending, with just the one approval', async () => {
+      await assertSucceeds(add('owner', 'ep1b', 4600000, 'pending'));
+    });
+
+    it('finance cannot claim it approved, even though one owner would be enough', async () => {
+      await assertFails(add('fin', 'ep1c', 4600000, 'approved'));
+    });
+  });
+
+  describe('with a required-approvers policy of three', () => {
+    beforeEach(async () => {
+      await env.withSecurityRulesDisabled(async (ctx) => {
+        const db = ctx.firestore();
+        await setDoc(doc(db, path('policy', 'approvals')),
+          { requiredApprovers: 3, payday: null, defaultDueDay: 5 });
+        await setDoc(doc(db, path('members', 'owner3')),
+          { uid: 'owner3', name: 'owner3', email: 'owner3@x.et', role: 'owner', note: '' });
+      });
+    });
+
+    it('two different owners are not enough; a third completes it', async () => {
+      await assertSucceeds(add('fin', 'ep3', 4600000, 'pending'));
+      await assertSucceeds(approve('owner', 'ep3', {}, false));
+      await assertFails(approve('owner2', 'ep3', held('owner'), true));
+      await assertSucceeds(approve('owner2', 'ep3', held('owner'), false));
+      const twoDown = { ...held('owner'), ...held('owner2') };
+      await assertFails(approve('owner3', 'ep3', twoDown, false));
+      await assertSucceeds(approve('owner3', 'ep3', twoDown, true));
+    });
+  });
 });
 
 describe('withholding from a supplier', () => {
@@ -830,6 +879,34 @@ describe('transfers between accounts', () => {
     await assertFails(updateDoc(doc(as('owner'), path('transfers', 'tx')), { amount: 1 }));
     await assertFails(deleteDoc(doc(as('owner'), path('transfers', 'tx'))));
   });
+
+  describe('with a required-approvers policy of one', () => {
+    beforeEach(async () => {
+      await env.withSecurityRulesDisabled((ctx) =>
+        setDoc(doc(ctx.firestore(), path('policy', 'approvals')),
+          { requiredApprovers: 1, payday: null, defaultDueDay: 5 }));
+    });
+
+    it('the recording owner completes a large transfer on the spot', async () => {
+      const db = as('owner');
+      const b = writeBatch(db);
+      b.set(doc(db, path('transfers', 'tr1')), bigTransfer('owner', {
+        status: 'approved',
+        approvals: { owner: { name: 'owner', at: serverTimestamp() } },
+        decidedBy: 'owner', decidedByName: 'owner', decidedAt: serverTimestamp(),
+      }));
+      b.set(doc(db, path('audit', 'transfer_tr1')), audit('owner', 'transfer'));
+      await assertSucceeds(b.commit());
+    });
+
+    it('finance still cannot claim it approved on zero approvals', async () => {
+      const db = as('fin');
+      const b = writeBatch(db);
+      b.set(doc(db, path('transfers', 'tr2')), bigTransfer('fin', { status: 'approved' }));
+      b.set(doc(db, path('audit', 'transfer_tr2')), audit('fin', 'transfer'));
+      await assertFails(b.commit());
+    });
+  });
 });
 
 describe('checking an account against the bank', () => {
@@ -1213,6 +1290,41 @@ describe('sealing the opening position', () => {
       rent.set(doc(db, path('audit', 'rent_1')), audit('fin', 'invoice'));
       await assertSucceeds(rent.commit());
     });
+  });
+});
+
+describe('approvals and payroll policy', () => {
+  const policyRef = (uid) => doc(as(uid), path('policy', 'approvals'));
+  const policy = (extra = {}) => ({ requiredApprovers: 2, payday: null, defaultDueDay: 5, ...extra });
+
+  it('an owner sets it, within range', async () => {
+    await assertSucceeds(setDoc(policyRef('owner'), policy({ requiredApprovers: 1 })));
+    await assertSucceeds(setDoc(policyRef('owner'), policy({ requiredApprovers: 3, payday: 25 })));
+    await assertFails(setDoc(policyRef('owner'), policy({ requiredApprovers: 0 })));
+    await assertFails(setDoc(policyRef('owner'), policy({ requiredApprovers: 4 })));
+    await assertFails(setDoc(policyRef('owner'), policy({ payday: 0 })));
+    await assertFails(setDoc(policyRef('owner'), policy({ payday: 32 })));
+    await assertFails(setDoc(policyRef('owner'), policy({ defaultDueDay: 0 })));
+    await assertFails(setDoc(policyRef('owner'), policy({ defaultDueDay: 32 })));
+  });
+
+  it('a blank payday means the last day, and that is allowed', async () => {
+    await assertSucceeds(setDoc(policyRef('owner'), policy({ payday: null })));
+  });
+
+  it('finance and stakeholders cannot set it, but every member reads it', async () => {
+    await assertFails(setDoc(policyRef('fin'), policy()));
+    await assertFails(setDoc(policyRef('stake'), policy()));
+    await assertSucceeds(setDoc(policyRef('owner'), policy()));
+    for (const uid of ['fin', 'stake', 'owner2']) {
+      await assertSucceeds(getDoc(policyRef(uid)));
+    }
+  });
+
+  it('only the fixed id "approvals" is allowed, and it cannot be deleted', async () => {
+    await assertFails(setDoc(doc(as('owner'), path('policy', 'other')), policy()));
+    await assertSucceeds(setDoc(policyRef('owner'), policy()));
+    await assertFails(deleteDoc(policyRef('owner')));
   });
 });
 
