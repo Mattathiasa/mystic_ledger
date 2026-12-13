@@ -424,6 +424,29 @@ describe('invoices', () => {
     await assertFails(updateDoc(doc(as('fin'), path('invoices', 'L1_202612')), { rent: 1 }));
     await assertSucceeds(updateDoc(doc(as('fin'), path('invoices', 'L1_202612')), { voided: true }));
   });
+
+  it('a stakeholder cannot issue one by default, but can once the matrix grants "invoices"', async () => {
+    const asStake = (id, auditId) => {
+      const db = as('stake');
+      const b = writeBatch(db);
+      b.set(doc(db, path('invoices', id)), {
+        number: 'n', leaseId: 'L4', unitId: 'u4', unitLabel: '5-01', tenantName: 'T', year: 2026, month: 12,
+        rent: 2200000, vat: 0, dueDate: ts(2026, 12, 5), issuedAt: serverTimestamp(), voided: false, kind: 'rent',
+        issueAuditId: auditId,
+      });
+      b.set(doc(db, path('audit', auditId)), audit('stake', 'invoice'));
+      return b.commit();
+    };
+    await assertFails(asStake('L4_202612', 'issue_stake_1'));
+
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), path('policy', 'approvals')), {
+        requiredApprovers: 2, payday: null, defaultDueDay: 5,
+        financeCapabilities: ['invoices', 'payments', 'expenses-enter', 'transfers-enter', 'leases'],
+        stakeholderCapabilities: ['invoices'],
+      }));
+    await assertSucceeds(asStake('L4_202612', 'issue_stake_2'));
+  });
 });
 
 describe('closed months', () => {
@@ -457,16 +480,16 @@ const unit = (extra = {}) => ({
 });
 
 describe('units', () => {
-  it('finance may add a unit whose id is its label', async () => {
-    await assertSucceeds(setDoc(doc(as('fin'), path('units', 'G-01')), unit()));
+  it('an owner may add a unit whose id is its label', async () => {
+    await assertSucceeds(setDoc(doc(as('owner'), path('units', 'G-01')), unit()));
   });
 
   it('refuses a unit whose label does not match its id', async () => {
-    await assertFails(setDoc(doc(as('fin'), path('units', 'G-01')), unit({ label: 'G-02' })));
+    await assertFails(setDoc(doc(as('owner'), path('units', 'G-01')), unit({ label: 'G-02' })));
   });
 
   it('accepts the basement but nothing below it', async () => {
-    const db = as('fin');
+    const db = as('owner');
     await assertSucceeds(setDoc(doc(db, path('units', 'P1')), unit({
       floor: -1, label: 'P1', type: 'parking', sizeSqm: 0, defaultRent: 0,
     })));
@@ -476,7 +499,7 @@ describe('units', () => {
   });
 
   it('refuses an unknown unit type and a negative size or rent', async () => {
-    const db = as('fin');
+    const db = as('owner');
     await assertFails(setDoc(doc(db, path('units', 'G-02')), unit({ label: 'G-02', type: 'rooftop-bar' })));
     await assertFails(setDoc(doc(db, path('units', 'G-03')), unit({ label: 'G-03', sizeSqm: -1 })));
     await assertFails(setDoc(doc(db, path('units', 'G-04')), unit({ label: 'G-04', defaultRent: -1 })));
@@ -487,6 +510,17 @@ describe('units', () => {
     await env.withSecurityRulesDisabled((ctx) =>
       setDoc(doc(ctx.firestore(), path('units', 'G-06')), unit({ label: 'G-06' })));
     await assertFails(deleteDoc(doc(as('owner'), path('units', 'G-06'))));
+  });
+
+  it('finance cannot add a unit by default, but can once granted "settings"', async () => {
+    await assertFails(setDoc(doc(as('fin'), path('units', 'G-07')), unit({ label: 'G-07' })));
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), path('policy', 'approvals')), {
+        requiredApprovers: 2, payday: null, defaultDueDay: 5,
+        financeCapabilities: ['invoices', 'payments', 'expenses-enter', 'transfers-enter', 'leases', 'settings'],
+        stakeholderCapabilities: [],
+      }));
+    await assertSucceeds(setDoc(doc(as('fin'), path('units', 'G-07')), unit({ label: 'G-07' })));
   });
 });
 
@@ -741,6 +775,16 @@ describe('accounts', () => {
     await assertSucceeds(setDoc(doc(as('owner'), path('accounts', 'a1')), account()));
     await assertFails(setDoc(doc(as('fin'), path('accounts', 'a2')), account()));
     await assertFails(setDoc(doc(as('stake'), path('accounts', 'a3')), account()));
+  });
+
+  it('finance can once granted "settings" — the same capability that covers units', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), path('policy', 'approvals')), {
+        requiredApprovers: 2, payday: null, defaultDueDay: 5,
+        financeCapabilities: ['invoices', 'payments', 'expenses-enter', 'transfers-enter', 'leases', 'settings'],
+        stakeholderCapabilities: [],
+      }));
+    await assertSucceeds(setDoc(doc(as('fin'), path('accounts', 'a4')), account()));
   });
 
   it('keeps only the last four digits of the account number', async () => {
@@ -1077,6 +1121,16 @@ describe('staff on the payroll', () => {
     await assertFails(setDoc(doc(as('stake'), path('staff', 's3')), person()));
   });
 
+  it('finance can once granted "payroll"', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), path('policy', 'approvals')), {
+        requiredApprovers: 2, payday: null, defaultDueDay: 5,
+        financeCapabilities: ['invoices', 'payments', 'expenses-enter', 'transfers-enter', 'leases', 'payroll'],
+        stakeholderCapabilities: [],
+      }));
+    await assertSucceeds(setDoc(doc(as('fin'), path('staff', 's4')), person()));
+  });
+
   it('refuses no name, no role, a zero salary and leaving before starting', async () => {
     const db = as('owner');
     for (const [id, extra] of [
@@ -1295,7 +1349,12 @@ describe('sealing the opening position', () => {
 
 describe('approvals and payroll policy', () => {
   const policyRef = (uid) => doc(as(uid), path('policy', 'approvals'));
-  const policy = (extra = {}) => ({ requiredApprovers: 2, payday: null, defaultDueDay: 5, ...extra });
+  const policy = (extra = {}) => ({
+    requiredApprovers: 2, payday: null, defaultDueDay: 5,
+    financeCapabilities: ['invoices', 'payments', 'expenses-enter', 'transfers-enter', 'leases'],
+    stakeholderCapabilities: [],
+    ...extra,
+  });
 
   it('an owner sets it, within range', async () => {
     await assertSucceeds(setDoc(policyRef('owner'), policy({ requiredApprovers: 1 })));
@@ -1325,6 +1384,14 @@ describe('approvals and payroll policy', () => {
     await assertFails(setDoc(doc(as('owner'), path('policy', 'other')), policy()));
     await assertSucceeds(setDoc(policyRef('owner'), policy()));
     await assertFails(deleteDoc(policyRef('owner')));
+  });
+
+  it('the matrix is a closed list — nothing outside kCapabilities, at most seven', async () => {
+    await assertSucceeds(setDoc(policyRef('owner'), policy({ financeCapabilities: ['payroll', 'settings'] })));
+    await assertSucceeds(setDoc(policyRef('owner'), policy({ stakeholderCapabilities: ['invoices'] })));
+    await assertFails(setDoc(policyRef('owner'), policy({ financeCapabilities: ['made-up'] })));
+    await assertFails(setDoc(policyRef('owner'), policy({ stakeholderCapabilities: ['expenses-approve'] })));
+    await assertFails(setDoc(policyRef('owner'), policy({ financeCapabilities: 'invoices' })));
   });
 });
 
