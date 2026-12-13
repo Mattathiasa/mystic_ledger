@@ -319,7 +319,7 @@ separately and copied to separate directories.
 
 ```bash
 flutter build web --release --base-href=/app/ \
-  --dart-define=ESTATES_PUSH_URL=https://tewekay-push.vercel.app \
+  --dart-define=ESTATES_PUSH_URL=https://clarion-push.vercel.app \
   --dart-define=ESTATES_VAPID_KEY=PASTE_THE_WEB_PUSH_KEY
 rm -rf landing_page/app && cp -R build/web landing_page/app
 ```

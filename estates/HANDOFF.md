@@ -1,4 +1,4 @@
-# Tewekay Profile — where the work stands
+# Clarion — where the work stands
 
 Hand this to a new session along with `CLAUDE.md`. `CLAUDE.md` is the
 permanent architecture and house rules; this file is the moving picture:
@@ -104,10 +104,10 @@ to the asset.
 https://estates-app-seven.vercel.app — both languages, with `/app/` still
 booting and its `main.dart.js` hashing equal to the local build. Its download
 button points at the repo's **releases page** for now, which has Mystic
-Ledger's v1.0.0 and v1.1.0 but nothing for Tewekay yet. When an APK exists:
+Ledger's v1.0.0 and v1.1.0 but nothing for Clarion yet. When an APK exists:
 
 ```
-gh release create tewekay-v0.1.0 <path-to.apk> --title "Tewekay Profile v0.1.0"
+gh release create clarion-v0.1.0 <path-to.apk> --title "Clarion v0.1.0"
 ```
 
 and point the button at the asset rather than the page.
@@ -246,7 +246,7 @@ How the app side works, for whoever reads it next:
   `firebase_messaging`.
 - The nudge **never throws**, and is null on the demo and in any build with no
   `ESTATES_PUSH_URL`.
-- The channel is `tewekay_approvals`, separate from `estates_alerts`, so a
+- The channel is `clarion_approvals`, separate from `estates_alerts`, so a
   phone can silence rent reminders without silencing an approval somebody is
   waiting on.
 
@@ -370,7 +370,7 @@ Deploy recipes are in `README.md`. Two traps, both already sprung once:
 
 - **`estates-app` is git-linked.** A push built the repo root — whose
   `vercel.json` publishes the Mystic Ledger landing page — and replaced
-  Tewekay with it. Its Ignored Build Step is now `exit 0`. Don't remove it.
+  Clarion with it. Its Ignored Build Step is now `exit 0`. Don't remove it.
 - **`flutter build web` wipes `build/`**, taking the `.vercel` link with it,
   so a deploy goes wherever was linked *last*. `build/web` once held the
   Firebase build while still linked to the demo project. **Re-link before

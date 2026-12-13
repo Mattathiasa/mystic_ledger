@@ -407,7 +407,8 @@ a grey material keeps picking up their cast — fading every material's
 `trimMat.emissiveIntensity` is left alone on purpose: `renderFrame` already
 overwrites it every frame for the active-floor pulse.
 
-**`lang.js` holds the language choice** (`localStorage`, `tewekay.lang`), read
+**`lang.js` holds the language choice** (`localStorage`, `clarion.lang` — the
+old `tewekay.lang` is still read once as a fallback), read
 and written by both pages. It used to be a local variable in `app.js`, so
 switching to Amharic and clicking through to another page lost it.
 
@@ -417,7 +418,7 @@ now. "Live Demo" / "Open the Demo" always means `/demo`.
 
 **`estates-app` is git-linked and was publishing the wrong site.** A push
 built the repo root, whose `vercel.json` publishes the *Mystic Ledger*
-landing page, and it replaced Tewekay with it. Its Ignored Build Step is now
+landing page, and it replaced Clarion with it. Its Ignored Build Step is now
 `exit 0`, the same guard the demo project has. Don't remove it: Vercel cannot
 build Flutter, so a git deploy can only ever publish the wrong thing.
 
@@ -433,7 +434,7 @@ Don't change these project settings: Root Directory **empty** (an upload of
 `landing_page/` has no `estates/` inside it) and Ignored Build Step **`exit 0`**
 (the project auto-deploys `main`, but Vercel cannot build Flutter, and with
 an empty root a git deploy publishes the *Mystic Ledger* landing page over
-Tewekay — so git deploys are cancelled and CLI deploys are the only way this
+Clarion — so git deploys are cancelled and CLI deploys are the only way this
 ships). `--archive=tgz` matters: the CLI's per-file upload has failed here
 with "Not authorized" where the archive path works. (The old reason — that it
 "stalls on thousands of files" — no longer applies: the whole deploy is **102
@@ -510,7 +511,7 @@ Three things to know before changing any of it:
 
 `PushKind` is in `lib/domain/push_kind.dart` so the state can name a kind
 without the widget tree importing `firebase_messaging`. The channel is
-`tewekay_approvals`, separate from `estates_alerts`, so rent reminders can be
+`clarion_approvals`, separate from `estates_alerts`, so rent reminders can be
 silenced without silencing an approval. **iOS push is deferred** — APNs needs
 a paid Apple membership; iPhone users get the installable web app, where PWA
 push has worked since iOS 16.4.
