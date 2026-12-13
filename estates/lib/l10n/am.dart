@@ -832,4 +832,30 @@ const Map<String, String> amharic = {
   'Lease ends in a month': 'ውሉ በአንድ ወር ያበቃል',
   'Lease ends today': 'ውሉ ዛሬ ያበቃል',
   'A new month': 'አዲስ ወር',
+
+  // ── Approvals & payroll policy, and who can do what ───────────────────────
+  'Approvals & Payroll': 'ማጽደቂያና ደመወዝ ክፍያ',
+  'How many owners a large spend needs, and two scheduling defaults':
+      'ትልቅ ወጪ ስንት ባለቤቶች ማጽደቅ እንዳለባቸው፣ እና ሁለት የጊዜ ቅንብሮች',
+  'REQUIRED APPROVERS FOR A LARGE SPEND': 'ለትልቅ ወጪ የሚያስፈልጉ አጽዳቂዎች',
+  'PAYROLL PAYDAY (DAY OF MONTH, BLANK = LAST DAY)':
+      'የደመወዝ ክፍያ ቀን (የወሩ ቀን፣ ባዶ ከሆነ = የመጨረሻው ቀን)',
+  'DEFAULT DUE DAY FOR A NEW LEASE': 'ለአዲስ ኪራይ ነባሪ የመክፈያ ቀን',
+  'WHAT FINANCE AND A STAKEHOLDER CAN DO': 'ፋይናንስና ባለድርሻ ምን ማድረግ ይችላሉ',
+  'An owner always has everything. Approving a large expense or transfer stays owner-only no matter how this is set.':
+      'ባለቤት ሁልጊዜ ሁሉንም ይይዛል። ይህ እንዴት ቢቀናበርም ትልቅ ወጪ ወይም ዝውውር ማጽደቅ የባለቤት ብቻ ሆኖ ይቀራል።',
+  'OWNER': 'ባለቤት',
+  'FINANCE': 'ፋይናንስ',
+  'STAKEHOLDER': 'ባለድርሻ',
+  'Invoices — issue rent invoices, send reminders':
+      'የክፍያ ጥያቄዎች — የኪራይ ክፍያ ጥያቄ ማውጣት፣ ማስታወሻ መላክ',
+  'Payments — record, reverse, check against the bank':
+      'ክፍያዎች — መመዝገብ፣ መሻር፣ ከባንክ ጋር ማመሳከር',
+  'Expenses — enter a bill': 'ወጪዎች — ክፍያ ደረሰኝ ማስገባት',
+  'Transfers — move money between accounts': 'ዝውውሮች — ገንዘብ በሂሳቦች መካከል ማዘዋወር',
+  'Leases — sign, end, import tenants': 'ኪራዮች — መፈራረም፣ ማቋረጥ፣ ተከራዮችን ማስገባት',
+  'Settings — units, floors, accounts, deadlines':
+      'ቅንብሮች — ክፍሎች፣ ወለሎች፣ ሂሳቦች፣ የጊዜ ገደቦች',
+  'Payroll — staff, pay runs, paid-over records':
+      'ደመወዝ ክፍያ — ሰራተኞች፣ የደመወዝ ሩጫዎች፣ የተከፈሉ መዝገቦች',
 };
