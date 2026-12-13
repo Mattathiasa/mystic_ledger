@@ -1,4 +1,4 @@
-# Tewekay push
+# Clarion push
 
 One endpoint. It sends the only kind of notification a phone cannot work out
 for itself: **somebody else did something that needs you.**
@@ -66,7 +66,7 @@ route and no filesystem handler, so `/api/*` there rewrites into
 ```
 cd estates/server
 npm install
-vercel link --yes --project tewekay-push
+vercel link --yes --project clarion-push
 vercel deploy --prod --yes
 ```
 

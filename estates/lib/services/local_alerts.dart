@@ -160,7 +160,7 @@ class LocalAlerts {
         body,
         NotificationDetails(
           android: AndroidNotificationDetails(
-            'tewekay_approvals',
+            'clarion_approvals',
             tr('Decisions and approvals'),
             channelDescription: tr('When somebody else needs you to look at something'),
             importance: Importance.high,

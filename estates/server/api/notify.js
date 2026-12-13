@@ -143,7 +143,7 @@ export default async function handler(req, res) {
       tokens: devices.map((d) => d.token),
       notification: { title: message.title, body: message.body },
       data: message.data,
-      android: { priority: 'high', notification: { channelId: 'tewekay_approvals' } },
+      android: { priority: 'high', notification: { channelId: 'clarion_approvals' } },
       apns: { payload: { aps: { sound: 'default' } } },
       webpush: { fcmOptions: { link: `${process.env.APP_URL ?? ''}/app/` } },
     });
