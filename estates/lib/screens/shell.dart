@@ -175,7 +175,7 @@ class _EstatesShellState extends State<EstatesShell> with WidgetsBindingObserver
     final bottomIndex = bottom.contains(_index) ? bottom.indexOf(_index) : 0;
     return Scaffold(
       appBar: AppBar(
-        title: T('Tewekay Profile', style: Grimoire.display(21)),
+        title: T('Clarion', style: Grimoire.display(21)),
         actions: [
           const LanguageButton(color: Grimoire.gold),
           Padding(
@@ -233,7 +233,7 @@ class _Sidebar extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                T('Tewekay', style: Grimoire.display(24)),
+                T('Clarion', style: Grimoire.display(24)),
                 const SizedBox(height: 2),
                 Text(
                   'PROFILE · ${(state.building?.name ?? '').toUpperCase()}',

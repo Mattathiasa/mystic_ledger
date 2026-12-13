@@ -30,7 +30,7 @@ class Push {
 
   /// Where `estates/server` is deployed. Empty by default so a build that has
   /// not been told stays silent instead of posting to nowhere:
-  /// `--dart-define=ESTATES_PUSH_URL=https://tewekay-push.vercel.app`
+  /// `--dart-define=ESTATES_PUSH_URL=https://clarion-push.vercel.app`
   static const endpoint = String.fromEnvironment('ESTATES_PUSH_URL');
 
   /// Firebase console → Cloud Messaging → Web Push certificates. The web
@@ -103,7 +103,7 @@ class Push {
       // The id has to fit a 32-bit int; the token-free parts of the message
       // are what make it stable, so a resend replaces rather than repeats.
       id: _smallHash('${m.data['kind']}_${m.data['id']}'),
-      title: n.title ?? 'Tewekay Profile',
+      title: n.title ?? 'Clarion',
       body: n.body ?? '',
       payload: screen is String ? screen : null,
     );

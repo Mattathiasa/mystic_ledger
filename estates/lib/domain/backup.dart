@@ -47,7 +47,7 @@ String backupJson({
 
   final doc = <String, Object?>{
     'backup': {
-      'app': 'Tewekay Profile',
+      'app': 'Clarion',
       'format': 1,
       'takenAt': takenAt,
       'takenBy': takenByName,
