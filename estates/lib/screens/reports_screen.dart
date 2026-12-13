@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/l10n.dart';
+import '../domain/dates.dart';
 import '../domain/ethiopian_calendar.dart';
 import '../domain/reports.dart';
 import '../models/expense.dart';
@@ -286,12 +287,20 @@ class _TrendBar extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            // Month names stay English everywhere in this app (shortDate,
-            // the Reports title, Overview's eyebrow) — the twelve of them
-            // were never added to the Amharic map, so this follows suit
-            // rather than being the one place that differs.
-            monthName3(month.month).toUpperCase(),
+            // Ethiopian leads, same ordering the Tax Chamber's own
+            // fiscal-year banner uses — already Amharic-aware inside
+            // the helper itself, same as every other date in dates.dart.
+            ethiopianMonthName(month),
             style: Grimoire.label(size: 9, color: selected ? Grimoire.ink : Grimoire.inkSoft),
+          ),
+          Text(
+            // The Gregorian month stays English everywhere in this app
+            // (shortDate, the Reports title, Overview's eyebrow) — the
+            // twelve of them were never added to the Amharic map, so
+            // this follows suit rather than being the one place that
+            // differs.
+            monthName3(month.month).toUpperCase(),
+            style: Grimoire.label(size: 7, color: Grimoire.outline),
           ),
         ]),
       ),

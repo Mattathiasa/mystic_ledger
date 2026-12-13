@@ -29,6 +29,14 @@ String ethiopianShort(DateTime day) {
   return '${L10n.instance.isAmharic ? e.monthNameAm : e.monthName} ${e.day}';
 }
 
+/// "Hidar" — or "ኅዳር" in Amharic — the month alone, for a chart axis
+/// where there's no single day to anchor on, unlike every other date
+/// this file formats.
+String ethiopianMonthName(DateTime day) {
+  final e = EthiopianDate.fromGregorian(day);
+  return L10n.instance.isAmharic ? e.monthNameAm : e.monthName;
+}
+
 /// "Dec 8, 2026".
 String gregorian(DateTime day) => '${_gregorianMonths[day.month - 1]} ${day.day}, ${day.year}';
 
