@@ -1128,5 +1128,100 @@ void main() {
       expect(t.decidedBy, 'tizita');
       expect(s.balanceFor('savings'), before + big, reason: 'an approved transfer moves at once');
     });
+
+    test('updatePolicy refuses a capability that is not on the list', () async {
+      final s = await load();
+      expect(
+        () => s.updatePolicy(financeCapabilities: {'expenses-enter', 'made-up'}, summary: 'test'),
+        throwsArgumentError,
+      );
+      expect(
+        () => s.updatePolicy(stakeholderCapabilities: {'made-up'}, summary: 'test'),
+        throwsArgumentError,
+      );
+    });
+
+    test('by default finance cannot configure an account, a stakeholder cannot record a payment', () async {
+      final s = await load();
+      final fin = s.members.firstWhere((m) => m.role == MemberRole.finance);
+      final stake = s.members.firstWhere((m) => m.role == MemberRole.stakeholder);
+      final account = s.accounts.first;
+
+      s.actAs(fin.uid);
+      await expectLater(
+        () => s.saveAccount(account.copyWith(purpose: 'Renamed'), isNew: false),
+        throwsA(isA<StateError>()),
+      );
+
+      s.actAs(stake.uid);
+      await expectLater(
+        () => s.recordPayment(
+          unitId: 'u',
+          amount: 1,
+          method: PaymentMethod.cash,
+          reference: '',
+          accountId: account.id,
+          receivedOn: today,
+        ),
+        throwsA(isA<StateError>()),
+      );
+    });
+
+    test('granting finance the settings capability lets them configure an account', () async {
+      final s = await load();
+      final fin = s.members.firstWhere((m) => m.role == MemberRole.finance);
+      await s.updatePolicy(
+        financeCapabilities: {...s.policy.financeCapabilities, 'settings'},
+        summary: 'test',
+      );
+      await _settle();
+
+      final account = s.accounts.first;
+      s.actAs(fin.uid);
+      await s.saveAccount(account.copyWith(purpose: 'Renamed by finance'), isNew: false);
+      await _settle();
+      expect(s.accounts.firstWhere((a) => a.id == account.id).purpose, 'Renamed by finance');
+    });
+
+    test('revoking payments from finance blocks recording one, even though they could before', () async {
+      final s = await load();
+      final fin = s.members.firstWhere((m) => m.role == MemberRole.finance);
+      final narrowed = {...s.policy.financeCapabilities}..remove('payments');
+      await s.updatePolicy(financeCapabilities: narrowed, summary: 'test');
+      await _settle();
+
+      s.actAs(fin.uid);
+      await expectLater(
+        () => s.recordPayment(
+          unitId: 'u',
+          amount: 1,
+          method: PaymentMethod.cash,
+          reference: '',
+          accountId: s.accounts.first.id,
+          receivedOn: today,
+        ),
+        throwsA(isA<StateError>()),
+      );
+    });
+
+    test('granting a stakeholder the payments capability lets them record one', () async {
+      final s = await load();
+      final stake = s.members.firstWhere((m) => m.role == MemberRole.stakeholder);
+      await s.updatePolicy(stakeholderCapabilities: {'payments'}, summary: 'test');
+      await _settle();
+
+      final target = s.owing.first;
+      s.actAs(stake.uid);
+      await s.recordPayment(
+        unitId: target.invoice.unitId,
+        amount: s.owingFor(target.invoice.unitId).fold<int>(0, (t, v) => t + v.balance),
+        method: PaymentMethod.cash,
+        reference: '',
+        accountId: 'current',
+        receivedOn: today,
+      );
+      await _settle();
+      expect(s.invoiceViews.firstWhere((v) => v.invoice.id == target.invoice.id).balance, 0);
+    });
   });
 }
