@@ -268,7 +268,10 @@ void main() {
     test('the sample building arrives with staff and last month already sealed', () async {
       final s = await load();
       expect(s.staff, isNotEmpty);
-      expect(s.activeStaff, hasLength(s.staff.length));
+      // One of the six left this month — gone from activeStaff, but the
+      // already-sealed November run still names all six, since she was
+      // employed the whole of that month.
+      expect(s.activeStaff, hasLength(s.staff.length - 1));
       final sealed = s.payRunFor(2026, 11);
       expect(sealed, isNotNull);
       expect(sealed!.lines, hasLength(s.staff.length));

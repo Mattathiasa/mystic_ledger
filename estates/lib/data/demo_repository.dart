@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../domain/accounts.dart';
+import '../domain/ethiopian_calendar.dart';
 import '../domain/invoice_generator.dart';
 import '../domain/payroll.dart';
 import '../domain/tax_rules.dart';
@@ -543,41 +544,48 @@ class DemoEstatesRepository implements EstatesRepository {
 
     final unitsById = {for (final u in units) u.id: u};
     final prev = DateTime(today.year, today.month - 1, 1);
+    final fyStart = ethiopianFiscalYearStart(today);
+    // Fills the trend chart's other four bars, but never invents a month
+    // before the fiscal year began — nothing else in the demo represents a
+    // prior one (no seal, no closing, no "last year" reckoning for it).
+    final backfillCount =
+        ((prev.year - fyStart.year) * 12 + prev.month - fyStart.month).clamp(0, 4);
+    final months = [
+      for (var i = backfillCount; i >= 1; i--) DateTime(prev.year, prev.month - i),
+      prev,
+      DateTime(today.year, today.month),
+    ];
     final invoices = <Invoice>[
-      ...invoicesForMonth(
-        year: prev.year,
-        month: prev.month,
-        building: building,
-        leases: leases,
-        unitsById: unitsById,
-        existingInvoiceIds: const {},
-        issuedAt: prev,
-      ),
-      ...invoicesForMonth(
-        year: today.year,
-        month: today.month,
-        building: building,
-        leases: leases,
-        unitsById: unitsById,
-        existingInvoiceIds: const {},
-        issuedAt: DateTime(today.year, today.month, 1),
-      ),
+      for (final m in months)
+        ...invoicesForMonth(
+          year: m.year,
+          month: m.month,
+          building: building,
+          leases: leases,
+          unitsById: unitsById,
+          existingInvoiceIds: const {},
+          issuedAt: m,
+        ),
     ];
     _invoices.put(invoices);
 
-    // Last month: all paid except two (now overdue). This month: three in
-    // four paid, one partial. 1-01 is excluded outright, in both months — it
-    // is the only office or terrace lease left with an active tenant (G-03
-    // and 10-T are vacant; G-01 and G-02 are the other two expiring leases),
-    // so it has to be the one that stays owing: without it, nothing in the
-    // seed demonstrates a tenant actually withholding tax on a payment.
+    // Every past month (however many the fiscal year allows, plus last
+    // month): all paid except two (now overdue, longer ago for the earlier
+    // months) — the same two tenants every month, which is a more
+    // believable story than a different reason each time. This month:
+    // three in four paid, one partial. 1-01 is excluded outright, every
+    // month — it is the only office or terrace lease left with an active
+    // tenant (G-03 and 10-T are vacant; G-01 and G-02 are the other two
+    // expiring leases), so it has to be the one that stays owing: without
+    // it, nothing in the seed demonstrates a tenant actually withholding
+    // tax on a payment.
     final payments = <Payment>[];
     var n = 0;
     for (final inv in invoices) {
       n++;
-      final isPrev = inv.month == prev.month && inv.year == prev.year;
+      final isPast = !(inv.month == today.month && inv.year == today.year);
       Santim amount;
-      if (isPrev) {
+      if (isPast) {
         if (inv.unitLabel == '3-02' || inv.unitLabel == '8-04' || inv.unitLabel == '1-01') continue;
         amount = inv.total;
       } else {
@@ -635,6 +643,37 @@ class DemoEstatesRepository implements EstatesRepository {
       exp('e10', 'Salaries · 6 staff', ExpenseCategory.salaries, 120000, 5),
     ]);
 
+    // A handful of expenses for every earlier month too (last month included
+    // — it had none before this, which made its trend bar implausibly tall
+    // next to every other month's). Same categories as this month's, amounts
+    // varying a little month to month so the trend isn't flat repeats.
+    Expense histExp(String id, String title, ExpenseCategory c, int birr, DateTime month, int day, {String from = 'current'}) =>
+        Expense(
+          id: id,
+          title: title,
+          category: c,
+          amount: Money.birr(birr),
+          accountId: from,
+          spentOn: DateTime(month.year, month.month, day),
+          status: ExpenseStatus.approved,
+          createdBy: 'netsanet',
+          createdByName: 'Netsanet',
+          createdAt: DateTime(month.year, month.month, day),
+          decidedBy: 'tizita',
+          decidedByName: 'Tizita',
+          decidedAt: DateTime(month.year, month.month, day),
+        );
+    final pastMonths = months.where((m) => !(m.year == today.year && m.month == today.month)).toList();
+    final history = <Expense>[
+      for (var i = 0; i < pastMonths.length; i++) ...[
+        histExp('h${i}a', 'Electricity bill', ExpenseCategory.utilities, 48000 + i * 1500, pastMonths[i], 20),
+        histExp('h${i}b', 'Generator diesel · 200 L', ExpenseCategory.fuel, 17000 + i * 800, pastMonths[i], 14, from: 'cashbox'),
+        histExp('h${i}c', 'Cleaning supplies', ExpenseCategory.cleaning, 19000 + i * 400, pastMonths[i], 6),
+        if (i.isEven) histExp('h${i}d', 'Minor repairs', ExpenseCategory.repairs, 15000 + i * 1000, pastMonths[i], 11),
+      ],
+    ];
+    _expenses.put([..._expenses.items, ...history]);
+
     // Somebody checked the current account against the bank a couple of days
     // ago and it agreed, so the Overview can say so. The figure is whatever
     // the ledger itself showed — a sample check that disagreed would put a
@@ -671,7 +710,10 @@ class DemoEstatesRepository implements EstatesRepository {
       Staff(id: 's3', name: 'Mulugeta A.', role: 'Guard · night', monthlyGross: Money.birr(5800), startedOn: hired),
       Staff(id: 's4', name: 'Endale K.', role: 'Guard · parking', monthlyGross: Money.birr(5800), startedOn: hired),
       Staff(id: 's5', name: 'Zewditu H.', role: 'Cleaner', monthlyGross: Money.birr(4200), startedOn: hired),
-      Staff(id: 's6', name: 'Birtukan D.', role: 'Cleaner', monthlyGross: Money.birr(4200), startedOn: hired),
+      // The second cleaner left; a replacement hasn't been hired yet. After
+      // `prev` on purpose — the already-sealed pay run for `prev` still
+      // correctly includes her.
+      Staff(id: 's6', name: 'Birtukan D.', role: 'Cleaner', monthlyGross: Money.birr(4200), startedOn: hired, endedOn: on(10)),
     ];
     _staff.put(staff);
 
