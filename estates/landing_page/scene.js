@@ -335,7 +335,9 @@ export function initCursorAndMagnets() {
     });
 
     document.querySelectorAll('.floor-bar').forEach((bar) => {
-      bar.addEventListener('pointerenter', () => setCursorState(true, `${bar.dataset.floor}F`));
+      const f = bar.dataset.floor;
+      const label = f === '-1' ? 'B' : f === '0' ? 'G' : `${f}F`;
+      bar.addEventListener('pointerenter', () => setCursorState(true, label));
       bar.addEventListener('pointerleave', () => setCursorState(false, ''));
     });
   }

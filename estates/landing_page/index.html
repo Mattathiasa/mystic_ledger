@@ -124,9 +124,9 @@
           </h1>
 
           <p class="hero-lead" data-i18n="heroLead">
-            The trusted digital representative between daily building operations and its owners.
-            Track every office, apartment, birr, staff payroll, and Ethiopian tax estimate—without
-            ever opening Peachtree.
+            The building&rsquo;s ledger in plain language: what is in the bank, who owes rent,
+            bills waiting for a second owner, staff pay, and the month&rsquo;s tax — in English
+            or Amharic.
           </p>
 
           <div class="hero-actions">
@@ -148,11 +148,11 @@
           <dl class="hero-metrics">
             <div class="metric-slip tilt-card">
               <dt data-i18n="m1Label">Active Units</dt>
-              <dd class="tabular"><span class="count-up" data-target="42">42</span> <span data-i18n="m1Unit">Floors 1–10</span></dd>
+              <dd class="tabular"><span class="count-up" data-target="41">41</span> <span data-i18n="m1Unit">B + G + 10 Floors</span></dd>
             </div>
             <div class="metric-slip tilt-card">
-              <dt data-i18n="m2Label">Occupancy</dt>
-              <dd class="tabular"><span class="count-up" data-target="95.2" data-decimals="1">95.2</span>%</dd>
+              <dt data-i18n="m2Label">Owners</dt>
+              <dd class="tabular"><span class="count-up" data-target="5">5</span> <span data-i18n="m2Unit">· 2 to approve</span></dd>
             </div>
             <div class="metric-slip tilt-card">
               <dt data-i18n="m3Label">Mixed-Use Tax</dt>
@@ -171,8 +171,8 @@
 
             <div class="hud-tabs" role="group" aria-label="Filter building floors in 3D view">
               <button type="button" class="hud-tab is-active" data-floor-filter="all" data-i18n="hudAll">All 10 Floors</button>
-              <button type="button" class="hud-tab" data-floor-filter="commercial" data-i18n="hudCom">Offices (1–4)</button>
-              <button type="button" class="hud-tab" data-floor-filter="residential" data-i18n="hudRes">Apartments (5–10)</button>
+              <button type="button" class="hud-tab" data-floor-filter="commercial" data-i18n="hudCom">Commercial</button>
+              <button type="button" class="hud-tab" data-floor-filter="residential" data-i18n="hudRes">Residential</button>
             </div>
 
             <div class="hud-readout" id="hud-readout">
@@ -186,7 +186,7 @@
               </div>
               <div class="readout-row">
                 <span class="readout-label" data-i18n="hudSnapLabel">Live Snapshot</span>
-                <strong class="readout-value tabular" id="hud-figures">42 Units · 95.2% Occupied</strong>
+                <strong class="readout-value tabular" id="hud-figures">41 Units · Mixed-Use</strong>
               </div>
             </div>
 
@@ -247,44 +247,46 @@
     <section id="preview" class="section-pad">
       <div class="container">
         <div class="section-head">
-          <p class="eyebrow" data-i18n="pvEye">INSIDE THE APP · SAMPLE BUILDING</p>
-          <h2 class="reveal-title" data-i18n="pvTitle">See what owners see—before you sign up.</h2>
+          <p class="eyebrow" data-i18n="pvEye">INSIDE THE DEMO · TAMSS BUILDING</p>
+          <h2 class="reveal-title" data-i18n="pvTitle">The five screens you will open first.</h2>
           <p class="section-desc" data-i18n="pvDesc">
-            Switch between the four core views of a 10-floor mixed-use building, or launch the
-            interactive sample building directly.
+            The demo building, already filled in: today&rsquo;s cash, bills waiting for a second
+            owner, payroll, the month&rsquo;s tax, and setup. Switch between them here — or open
+            the demo and press anything.
           </p>
         </div>
 
         <div class="preview-shell">
           <div class="preview-bar">
             <div class="preview-tabs" role="tablist" aria-label="App screen preview">
-              <button type="button" class="preview-tab is-active" role="tab" aria-selected="true" data-preview="overview" data-i18n="pvTabOverview">Overview</button>
-              <button type="button" class="preview-tab" role="tab" aria-selected="false" data-preview="units" data-i18n="pvTabUnits">Units &amp; Leases</button>
+              <button type="button" class="preview-tab is-active" role="tab" aria-selected="true" data-preview="today" data-i18n="pvTabToday">Today</button>
+              <button type="button" class="preview-tab" role="tab" aria-selected="false" data-preview="expenses" data-i18n="pvTabExpenses">Expenses</button>
+              <button type="button" class="preview-tab" role="tab" aria-selected="false" data-preview="payroll" data-i18n="pvTabPayroll">Payroll</button>
               <button type="button" class="preview-tab" role="tab" aria-selected="false" data-preview="tax" data-i18n="pvTabTax">Tax Center</button>
-              <button type="button" class="preview-tab" role="tab" aria-selected="false" data-preview="approvals" data-i18n="pvTabApprovals">Approvals</button>
+              <button type="button" class="preview-tab" role="tab" aria-selected="false" data-preview="admin" data-i18n="pvTabAdmin">Admin</button>
             </div>
-            <a href="/app/" class="btn-primary" data-i18n="pvTry">Try Sample Building →</a>
+            <a href="/demo/app/" class="btn-primary" data-i18n="pvTry">Open the Demo →</a>
           </div>
 
           <div class="preview-stage" id="preview-stage" role="tabpanel">
             <div class="preview-kpis">
               <div class="preview-kpi">
-                <span class="readout-label" id="pv-k1-label">Cash on Hand</span>
-                <strong class="tabular" id="pv-k1-val">1,482,500 ETB</strong>
+                <span class="readout-label" id="pv-k1-label">In the bank</span>
+                <strong class="tabular" id="pv-k1-val">3 accounts</strong>
               </div>
               <div class="preview-kpi">
-                <span class="readout-label" id="pv-k2-label">Collected This Month</span>
-                <strong class="tabular" id="pv-k2-val">645,000 ETB</strong>
+                <span class="readout-label" id="pv-k2-label">Rent collected</span>
+                <strong class="tabular" id="pv-k2-val">Most of the month</strong>
               </div>
               <div class="preview-kpi">
-                <span class="readout-label" id="pv-k3-label">Overdue Rent</span>
-                <strong class="tabular" id="pv-k3-val">32,500 ETB</strong>
+                <span class="readout-label" id="pv-k3-label">Bank check</span>
+                <strong class="tabular" id="pv-k3-val">A few days ago</strong>
               </div>
             </div>
             <div class="preview-ledger" id="pv-rows">
-              <div class="pv-row"><span>Ground Floor · Bank Branch (15% VAT)</span><strong class="is-good">Paid · 145,000 ETB</strong></div>
-              <div class="pv-row"><span>Floor 03 · Engineering Office (15% VAT)</span><strong class="is-good">Paid · 88,000 ETB</strong></div>
-              <div class="pv-row"><span>Floor 08 · Apt 8B (Exempt)</span><strong class="is-warn">Due · 32,500 ETB</strong></div>
+              <div class="pv-row"><span>Current · [Bank] ···· 0000</span><strong class="is-good">Rent in · bills out</strong></div>
+              <div class="pv-row"><span>Savings · [Bank] ···· 0000</span><strong class="is-good">Tax reserve</strong></div>
+              <div class="pv-row"><span>3-02 · 8-04 · 1-01</span><strong class="is-warn">Behind on rent</strong></div>
             </div>
           </div>
         </div>
@@ -306,21 +308,23 @@
               <div class="stack-header">
                 <span class="hud-kicker" data-i18n="stackKicker">LIVE FLOOR MATRIX</span>
                 <span class="stack-legend">
-                  <i class="dot-res"></i> <span data-i18n="stackApt">Apt</span> &nbsp;
-                  <i class="dot-com"></i> <span data-i18n="stackOffice">Office</span>
+                  <i class="dot-res"></i> <span data-i18n="stackApt">VAT-free</span> &nbsp;
+                  <i class="dot-com"></i> <span data-i18n="stackOffice">15% VAT</span>
                 </span>
               </div>
-              <ol class="floor-stack" id="floor-stack" aria-label="10-floor building breakdown">
-                <li class="floor-bar is-res" data-floor="10"><span data-i18n="fl10Name">10F · Penthouse &amp; Roof</span><strong data-i18n="fl10Stat">100% · Exempt</strong></li>
-                <li class="floor-bar is-res" data-floor="9"><span>09F · <span data-i18n="flResName">Residential Apts</span></span><strong data-i18n="flStat4">4/4 · Exempt</strong></li>
+              <ol class="floor-stack" id="floor-stack" aria-label="Building breakdown, basement to roof">
+                <li class="floor-bar is-com" data-floor="10"><span data-i18n="fl10Name">10F · Roof Terrace</span><strong data-i18n="flVat">15% VAT</strong></li>
+                <li class="floor-bar is-res" data-floor="9"><span data-i18n="fl9Name">09F · Penthouse</span><strong data-i18n="flExempt">VAT-free</strong></li>
                 <li class="floor-bar is-res" data-floor="8"><span>08F · <span data-i18n="flResName">Residential Apts</span></span><strong data-i18n="flStat4">4/4 · Exempt</strong></li>
-                <li class="floor-bar is-res" data-floor="7"><span>07F · <span data-i18n="flResName">Residential Apts</span></span><strong data-i18n="flStat3">3/4 · Exempt</strong></li>
+                <li class="floor-bar is-res" data-floor="7"><span>07F · <span data-i18n="flResName">Residential Apts</span></span><strong data-i18n="flStat4">4/4 · Exempt</strong></li>
                 <li class="floor-bar is-res" data-floor="6"><span>06F · <span data-i18n="flResName">Residential Apts</span></span><strong data-i18n="flStat4">4/4 · Exempt</strong></li>
                 <li class="floor-bar is-res" data-floor="5"><span>05F · <span data-i18n="flResName">Residential Apts</span></span><strong data-i18n="flStat4">4/4 · Exempt</strong></li>
-                <li class="floor-bar is-com" data-floor="4"><span>04F · <span data-i18n="flComName">Commercial Offices</span></span><strong data-i18n="flVat">15% VAT</strong></li>
-                <li class="floor-bar is-com" data-floor="3"><span>03F · <span data-i18n="flComName">Commercial Offices</span></span><strong data-i18n="flVat">15% VAT</strong></li>
-                <li class="floor-bar is-com" data-floor="2"><span>02F · <span data-i18n="flComName">Commercial Offices</span></span><strong data-i18n="flVat">15% VAT</strong></li>
-                <li class="floor-bar is-com" data-floor="1"><span data-i18n="fl01Name">01F · Ground Retail &amp; Bank</span><strong data-i18n="flVat">15% VAT</strong></li>
+                <li class="floor-bar is-res" data-floor="4"><span>04F · <span data-i18n="flResName">Residential Apts</span></span><strong data-i18n="flStat4">4/4 · Exempt</strong></li>
+                <li class="floor-bar is-res" data-floor="3"><span>03F · <span data-i18n="flResName">Residential Apts</span></span><strong data-i18n="flStat4">4/4 · Exempt</strong></li>
+                <li class="floor-bar is-res" data-floor="2"><span>02F · <span data-i18n="flResName">Residential Apts</span></span><strong data-i18n="flStat4">4/4 · Exempt</strong></li>
+                <li class="floor-bar is-com" data-floor="1"><span data-i18n="fl1Name">01F · Office</span><strong data-i18n="flVat">15% VAT</strong></li>
+                <li class="floor-bar is-com" data-floor="0"><span data-i18n="flGName">GF · Offices ×3</span><strong data-i18n="flGStat">3/3 · 15% VAT</strong></li>
+                <li class="floor-bar is-com" data-floor="-1"><span data-i18n="flBName">B · Parking ×7</span><strong data-i18n="flBStat">7 bays · 15% VAT</strong></li>
               </ol>
             </div>
           </div>
@@ -329,56 +333,57 @@
           <div class="features-column">
             <article class="feature-slip tilt-card">
               <span class="feature-num">01</span>
-              <h3 data-i18n="f1Title">Floor &amp; Lease Registry</h3>
+              <h3 data-i18n="f1Title">Floors, Leases &amp; Rent</h3>
               <p data-i18n="f1Desc">
-                Track office suites and apartments floor by floor. Import tenants via CSV,
-                monitor lease expirations, and generate deterministic monthly invoices without duplicates.
+                Forty-one units from basement to roof. Rent invoices go out once a month
+                without duplicates, and you can see at a glance which units are behind.
               </p>
             </article>
 
             <article class="feature-slip tilt-card">
               <span class="feature-num">02</span>
-              <h3 data-i18n="f2Title">Ethiopian Tax Center</h3>
+              <h3 data-i18n="f2Title">Bills That Need Two Owners</h3>
               <p data-i18n="f2Desc">
-                Built around <strong>Proc. 1395/2025</strong> rental income tax (30% company or
-                progressive brackets per co-owner share), <strong>Proc. 1341/2024</strong> 15% VAT on
-                commercial floors, and Hamle 1 fiscal years.
+                Anything over the building&rsquo;s limit waits for a second owner to agree.
+                One owner can refuse a bill — nobody can pass one alone.
               </p>
             </article>
 
             <article class="feature-slip tilt-card">
               <span class="feature-num">03</span>
-              <h3 data-i18n="f3Title">Staff Payroll &amp; Pension</h3>
+              <h3 data-i18n="f3Title">Payroll, Sealed Each Month</h3>
               <p data-i18n="f3Desc">
-                Run monthly payroll for building guards, cleaners, and technicians with automatic
-                employment tax and 7% / 11% pension calculations, sealed once per month.
+                Staff pay worked out from salaries, income-tax brackets, and pension at
+                7% from them and 11% from the building. Sealed, so the figures stay what
+                was actually paid.
               </p>
             </article>
 
             <article class="feature-slip tilt-card">
               <span class="feature-num">04</span>
-              <h3 data-i18n="f4Title">Bank SMS &amp; Audit Seal</h3>
+              <h3 data-i18n="f4Title">The Tax Center</h3>
               <p data-i18n="f4Desc">
-                Parse Ethiopian bank SMS alerts directly into payments. Every money write pairs
-                with an immutable audit entry enforced by database security rules.
+                The month&rsquo;s four returns — VAT, withholding, income tax, pension —
+                and the fiscal year in four Ethiopian quarters. Filing dates come from
+                your accountant; the app never invents them.
               </p>
             </article>
 
             <article class="feature-slip tilt-card">
               <span class="feature-num">05</span>
-              <h3 data-i18n="f5Title">Ethiopian Calendar &amp; Amharic</h3>
+              <h3 data-i18n="f5Title">Nothing Deleted, Only Reversed</h3>
               <p data-i18n="f5Desc">
-                Native Ethiopian calendar support alongside Gregorian dates, plus instant switching
-                between English and Amharic (<span lang="am">አማርኛ</span>) across every screen.
+                Every money write carries an audit entry, enforced by database security
+                rules. A correction is a visible reversal — never a silent edit.
               </p>
             </article>
 
             <article class="feature-slip tilt-card">
               <span class="feature-num">06</span>
-              <h3 data-i18n="f6Title">Cross-Platform Access</h3>
+              <h3 data-i18n="f6Title">English, Amharic &amp; the Ethiopian Calendar</h3>
               <p data-i18n="f6Desc">
-                Stakeholders review the wide desktop profile on the web, while finance staff log
-                payments and expenses on Android or iOS from the building lobby.
+                Switch language anywhere, see dates the way Ethiopia counts them, and get
+                reminders on the phone — rent days, filing dates, leases about to end.
               </p>
             </article>
           </div>
@@ -399,13 +404,14 @@
             <span class="role-stamp" data-i18n="r1Stamp">OWNER</span>
             <h3 data-i18n="r1Title">Co-Owners &amp; Partners</h3>
             <p data-i18n="r1Desc">
-              See your exact ownership share, estimated rental tax liability, and bank balances.
-              Approve large expenses and seal the building's opening position together.
+              Sees every figure, approves spending, and edits the building. A bill at or
+              above the limit needs <strong>two different owners</strong> — one owner alone
+              can refuse it, but cannot pass it.
             </p>
             <div class="role-chips">
-              <span data-i18n="chipDual">Dual-Signature</span>
-              <span data-i18n="chipTax">Tax Share</span>
-              <span data-i18n="chipSeal">Seal Opening</span>
+              <span data-i18n="chipDual">Two-owner approval</span>
+              <span data-i18n="chipTax">Tax share</span>
+              <span data-i18n="chipSeal">Seal opening</span>
             </div>
           </article>
 
@@ -413,13 +419,13 @@
             <span class="role-stamp" data-i18n="r2Stamp">FINANCE</span>
             <h3 data-i18n="r2Title">Building Accountant &amp; Manager</h3>
             <p data-i18n="r2Desc">
-              Issue monthly rent invoices in one tap, match bank SMS deposits, run staff payroll,
-              and keep clean records without fighting complex desktop software.
+              Raises invoices, records payments and bills, and runs payroll. May enter a
+              spend but cannot approve one, and cannot change who the owners are.
             </p>
             <div class="role-chips">
-              <span data-i18n="chipInv">1-Tap Invoices</span>
-              <span data-i18n="chipSms">Bank SMS</span>
-              <span data-i18n="chipPay">Pay Runs</span>
+              <span data-i18n="chipInv">Invoices &amp; payments</span>
+              <span data-i18n="chipSms">No approvals</span>
+              <span data-i18n="chipPay">Payroll</span>
             </div>
           </article>
 
@@ -427,13 +433,13 @@
             <span class="role-stamp" data-i18n="r3Stamp">STAKEHOLDER</span>
             <h3 data-i18n="r3Title">Family &amp; Silent Investors</h3>
             <p data-i18n="r3Desc">
-              Read-only transparency from anywhere. Check who is occupying each floor, what was
-              collected this month, and where every birr went—in plain language.
+              Reads the same numbers as the owners and writes nothing. In the demo, tap
+              <strong>[Stakeholder]</strong> and every save button disappears.
             </p>
             <div class="role-chips">
-              <span data-i18n="chipCash">Live Cash</span>
-              <span data-i18n="chipOcc">Occupancy</span>
-              <span data-i18n="chipAudit">Audit Log</span>
+              <span data-i18n="chipCash">Read-only</span>
+              <span data-i18n="chipOcc">Same figures</span>
+              <span data-i18n="chipAudit">Full audit log</span>
             </div>
           </article>
         </div>
@@ -811,6 +817,6 @@
   <!-- GSAP + ScrollTrigger (synchronous before module) -->
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
-  <script type="module" src="app.js?v=8"></script>
+  <script type="module" src="app.js?v=9"></script>
 </body>
 </html>

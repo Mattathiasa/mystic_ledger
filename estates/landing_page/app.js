@@ -401,34 +401,34 @@ function initInteractions(sceneCtrl) {
       all: {
         zone: 'Full 10-Floor Tower',
         tax: 'Commercial 15% VAT · Residential Exempt',
-        figures: '42 Units · 95.2% Occupied',
+        figures: '41 Units · Mixed-Use',
       },
       commercial: {
-        zone: 'Floors 1–4 · Commercial Offices',
+        zone: 'Commercial Floors',
         tax: '15% VAT (Proc. 1341/2024) + Rental Tax',
-        figures: '16 Office Suites · 100% Occupied',
+        figures: '4 Offices · Terrace · 7 Bays',
       },
       residential: {
-        zone: 'Floors 5–10 · Apartments',
+        zone: 'Residential Floors',
         tax: 'Residential Rent (VAT-Exempt) · Owner Shares',
-        figures: '26 Apartments · 92.3% Occupied',
+        figures: '28 Apts · Penthouse',
       },
     },
     am: {
       all: {
         zone: 'ሙሉ 10 ፎቅ ሕንፃ',
         tax: 'ንግድ 15% ቫት · መኖሪያ ከቫት ነፃ',
-        figures: '42 ክፍሎች · 95.2% የተከራየ',
+        figures: '41 ክፍሎች · ድብልቅ',
       },
       commercial: {
-        zone: 'ፎቅ 1–4 · የንግድ ቢሮዎች',
+        zone: 'የንግድ ፎቆች',
         tax: '15% ቫት (አዋጅ 1341/2024) + የኪራይ ግብር',
-        figures: '16 ቢሮዎች · 100% የተከራየ',
+        figures: '4 ቢሮዎች · ጣሪያ · 7 ቦታ',
       },
       residential: {
-        zone: 'ፎቅ 5–10 · መኖሪያ ቤቶች',
+        zone: 'የመኖሪያ ፎቆች',
         tax: 'የመኖሪያ ኪራይ (ከቫት ነፃ) · የባለቤት ድርሻ',
-        figures: '26 መኖሪያዎች · 92.3% የተከራየ',
+        figures: '28 መኖሪያ · ፔንትሃውስ',
       },
     },
   };
@@ -560,106 +560,133 @@ function initInteractions(sceneCtrl) {
     recalcEstimator();
   }
 
-  // Interactive App Screen Preview tabs (bilingual)
-  let activePreview = 'overview';
+  // Interactive App Screen Preview tabs (bilingual) — the demo's five screens,
+  // with the demo building's own facts (limit, bills, staff, returns, steps).
+  let activePreview = 'today';
   const previewData = {
     en: {
-      overview: {
+      today: {
         kpis: [
-          ['Cash on Hand', '1,482,500 ETB'],
-          ['Collected This Month', '645,000 ETB'],
-          ['Overdue Rent', '32,500 ETB'],
+          ['In the bank', '3 accounts'],
+          ['Rent collected', 'Most of the month'],
+          ['Bank check', 'A few days ago'],
         ],
         rows: [
-          ['Ground Floor · Bank Branch (15% VAT)', 'Paid · 145,000 ETB', 'is-good'],
-          ['Floor 03 · Engineering Office (15% VAT)', 'Paid · 88,000 ETB', 'is-good'],
-          ['Floor 08 · Apt 8B (Exempt)', 'Due · 32,500 ETB', 'is-warn'],
+          ['Current · [Bank] ···· 0000', 'Rent in · bills out', 'is-good'],
+          ['Savings · [Bank] ···· 0000', 'Tax reserve', 'is-good'],
+          ['Cash box', 'Day-to-day costs', 'is-good'],
+          ['3-02 · 8-04 · 1-01', 'Behind on rent', 'is-warn'],
         ],
       },
-      units: {
+      expenses: {
         kpis: [
-          ['Total Mixed-Use Units', '42 Units'],
-          ['Commercial Offices (1–4F)', '16 / 16 Occupied'],
-          ['Apartments (5–10F)', '24 / 26 Occupied'],
+          ['Spending limit', '30,000 ETB'],
+          ['Waiting for a 2nd owner', '2 bills'],
+          ['One owner alone', 'Can refuse only'],
         ],
         rows: [
-          ['Floor 01–04 · Commercial Suites', '15% VAT Active', 'is-good'],
-          ['Floor 05–09 · Family Apartments', 'VAT-Exempt Leases', 'is-good'],
-          ['Floor 07 · Unit 7C Lease Renewal', 'Expiring in 18 Days', 'is-warn'],
+          ['Water pump replacement · 46,000 ETB', '1 of 2 owners · pending', 'is-warn'],
+          ['Lobby repainting · 35,000 ETB', '1 of 2 owners · pending', 'is-warn'],
+          ['Anything under the limit', 'Paid and logged', 'is-good'],
+        ],
+      },
+      payroll: {
+        kpis: [
+          ['Staff', '6'],
+          ['Last month', 'Sealed'],
+          ['Pension', '7% / 11%'],
+        ],
+        rows: [
+          ['Six staff lines', 'Salary + tax + pension', 'is-good'],
+          ['Sealed last month', 'Figures stay as paid', 'is-good'],
+          ['Tax & pension handed over?', 'Still asks', 'is-warn'],
         ],
       },
       tax: {
         kpis: [
-          ['Output VAT (Commercial)', '64,500 ETB'],
-          ['Input VAT (Receipts)', '11,200 ETB'],
-          ['Rental Tax (Proc. 1395/2025)', 'Est. Per Co-Owner'],
+          ['Returns this month', '4'],
+          ['Ethiopian quarters', '4 a year'],
+          ['Filing dates', 'From your accountant'],
         ],
         rows: [
-          ['VAT Return · Commercial Floors 1–4', 'Net Payable: 53,300 ETB', 'is-warn'],
-          ['Staff Payroll + Pension (7% / 11%)', 'Monthly Pay Run Sealed', 'is-good'],
-          ['Fiscal Year · Hamle 1', 'Accountant Export Ready', 'is-good'],
+          ['VAT · offices, terrace, parking', 'Ready to file', 'is-good'],
+          ['Withholding · suppliers & staff', 'Ready to file', 'is-good'],
+          ['Income tax & pension · payroll', 'Worked out', 'is-good'],
         ],
       },
-      approvals: {
+      admin: {
         kpis: [
-          ['Approval Threshold', '25,000 ETB'],
-          ['Waiting 2nd Signature', '1 Expense'],
-          ['Opening Position', 'Sealed by 2 Owners'],
+          ['Setup steps', '8'],
+          ['Sample building', 'Half done on purpose'],
+          ['Progress reads', 'What you entered'],
         ],
         rows: [
-          ['Generator Overhaul · 68,000 ETB', '1/2 Owners Signed · Pending', 'is-warn'],
-          ['Elevator Maintenance · 14,500 ETB', 'Approved & Logged', 'is-good'],
-          ['Audit Trail Enforcement', 'Append-Only · Immutable', 'is-good'],
+          ['Name, shares, members, accounts', 'Entered', 'is-good'],
+          ['TIN and start date', 'Still missing', 'is-warn'],
+          ['Never a ticked box', 'Worked out from entries', 'is-good'],
         ],
       },
     },
     am: {
-      overview: {
+      today: {
         kpis: [
-          ['ያለ ጥሬ ገንዘብ', '1,482,500 ብር'],
-          ['በዚህ ወር የተሰበሰበ', '645,000 ብር'],
-          ['ያልተከፈለ ኪራይ', '32,500 ብር'],
+          ['በባንክ ያለው', '3 ሂሳቦች'],
+          ['የተሰበሰበ ኪራይ', 'እያንዳንዱ ወር በአብዛኛው'],
+          ['የባንክ ምርመራ', 'ከጥቂት ቀናት በኋላ'],
         ],
         rows: [
-          ['የመሬት ፎቅ · የባንክ ቅርንጫፍ (15% ቫት)', 'ተከፍሏል · 145,000 ብር', 'is-good'],
-          ['3ኛ ፎቅ · የምህንድስና ቢሮ (15% ቫት)', 'ተከፍሏል · 88,000 ብር', 'is-good'],
-          ['8ኛ ፎቅ · መኖሪያ 8B (ከቫት ነፃ)', 'የሚከፈል · 32,500 ብር', 'is-warn'],
+          ['ዋና · [ባንክ] ···· 0000', 'ኪራይ ይገባል · ወጪ ይወጣል', 'is-good'],
+          ['ቁጠባ · [ባንክ] ···· 0000', 'ታክስ ለመጠበቅ', 'is-good'],
+          ['የቀን ገንዘብ ሳጥን', 'ለዕለት ተዕለት ወጪ', 'is-good'],
+          ['3-02 · 8-04 · 1-01', 'ከኪራይ ዘግይተዋል', 'is-warn'],
         ],
       },
-      units: {
+      expenses: {
         kpis: [
-          ['ጠቅላላ ክፍሎች', '42 ክፍሎች'],
-          ['የንግድ ቢሮዎች (1–4F)', '16 / 16 የተከራየ'],
-          ['መኖሪያ ቤቶች (5–10F)', '24 / 26 የተከራየ'],
+          ['የወጪ ወሰን', '30,000 ብር'],
+          ['ሁለተኛ ባለቤት የሚጠብቅ', '2 ወጪዎች'],
+          ['አንድ ባለቤት ብቻ', 'መቀነት ብቻ ይችላል'],
         ],
         rows: [
-          ['ፎቅ 01–04 · የንግድ ቢሮዎች', '15% ቫት ንቁ ነው', 'is-good'],
-          ['ፎቅ 05–09 · የመኖሪያ ቤቶች', 'ከቫት ነፃ ውሎች', 'is-good'],
-          ['ፎቅ 07 · ክፍል 7C ውል ማደሻ', 'በ18 ቀናት ያልቃል', 'is-warn'],
+          ['የውሃ ፓምፕ ለውጥ · 46,000 ብር', '1 ከ2 ባለቤቶች · በመጠባበቅ ላይ', 'is-warn'],
+          ['የሎቢ ቀለም · 35,000 ብር', '1 ከ2 ባለቤቶች · በመጠባበቅ ላይ', 'is-warn'],
+          ['ከወሰን በታች ሁሉ', 'ተከፍሏል ተመዝግቧል', 'is-good'],
+        ],
+      },
+      payroll: {
+        kpis: [
+          ['ሰራተኞች', '6'],
+          ['ያለፈው ወር', 'ተዘግቷል'],
+          ['ጡረታ', '7% / 11%'],
+        ],
+        rows: [
+          ['ስድስት የሰራተኛ መስመሮች', 'ደመወዝ + ታክስ + ጡረታ', 'is-good'],
+          ['ያለፈው ወር ተዘግቷል', 'አኃዞች እንደተከፈሉ ይቀራሉ', 'is-good'],
+          ['ታክስና ጡረታ ተላልፈዋል?', 'አሁንም ይጠይቃል', 'is-warn'],
         ],
       },
       tax: {
         kpis: [
-          ['የውጤት ቫት (ንግድ)', '64,500 ብር'],
-          ['የግብዓት ቫት (ደረሰኞች)', '11,200 ብር'],
-          ['የኪራይ ገቢ ግብር (1395/2025)', 'በባለቤት ድርሻ ግምት'],
+          ['የወሩ ማስታወቂያዎች', '4'],
+          ['የኢትዮጵያ ሩብ ዓመታት', 'በዓመት 4'],
+          ['የማስታወቂያ ቀናት', 'ከኦዲተርዎ'],
         ],
         rows: [
-          ['የቫት ሪፖርት · ንግድ ፎቅ 1–4', 'የሚከፈል: 53,300 ብር', 'is-warn'],
-          ['ደመወዝ እና ጡረታ (7% / 11%)', 'ወርሃዊ ክፍያ ታትሟል', 'is-good'],
-          ['በጀት ዓመት · ሐምሌ 1', 'ለሂሳብ ባለሙያ ዝግጁ', 'is-good'],
+          ['ቫት · ቢሮዎች፣ ጣሪያ፣ ቦታዎች', 'ለማስታወቂያ ዝግጁ', 'is-good'],
+          ['ተቀናሽ · አቅራቢዎችና ሰራተኞች', 'ለማስታወቂያ ዝግጁ', 'is-good'],
+          ['ገቢ ታክስና ጡረታ · ደመወዝ', 'ተሰርቶኛል', 'is-good'],
         ],
       },
-      approvals: {
+      admin: {
         kpis: [
-          ['የማጽደቂያ ገደብ', '25,000 ብር'],
-          ['2ኛ ፊርማ የሚጠብቅ', '1 ወጪ'],
-          ['የመነሻ ሂሳብ', 'በ2 ባለቤቶች ታትሟል'],
+          ['የመዘጋጃ ደረጃዎች', '8'],
+          ['የናሙና ሕንፃ', 'ግማሹ ቆይቶ ተወው'],
+          ['እድገቱን', 'የገባዎት ያሳያል'],
         ],
         rows: [
-          ['የጀነሬተር ጥገና · 68,000 ብር', '1/2 ባለቤቶች ፈርመዋል · በመጠባበቅ ላይ', 'is-warn'],
-          ['የሊፍት ጥገና · 14,500 ብር', 'ጸድቆ ተመዝግቧል', 'is-good'],
-          ['የኦዲት መዝገብ ደህንነት', 'አይሰረዝም · የማይለወጥ', 'is-good'],
+          ['ስም፣ ድርሻ፣ አባላት፣ ሂሳቦች', 'ተገብቶኛል', 'is-good'],
+          ['TINና የመነሻ ቀን', 'እስካሁን የለም', 'is-warn'],
+          ['ምልክት ሳጥን አይደለም', 'ከገባ መረጃ ይሰላል', 'is-good'],
         ],
       },
     },
@@ -667,7 +694,7 @@ function initInteractions(sceneCtrl) {
 
   const renderPreview = () => {
     const lang = document.documentElement.lang === 'am' ? 'am' : 'en';
-    const data = (previewData[lang] && previewData[lang][activePreview]) || previewData.en.overview;
+    const data = (previewData[lang] && previewData[lang][activePreview]) || previewData.en.today;
 
     data.kpis.forEach(([label, val], idx) => {
       const lEl = document.getElementById(`pv-k${idx + 1}-label`);
@@ -689,7 +716,7 @@ function initInteractions(sceneCtrl) {
 
   document.querySelectorAll('[data-preview]').forEach((tab) => {
     tab.addEventListener('click', () => {
-      activePreview = tab.getAttribute('data-preview') || 'overview';
+      activePreview = tab.getAttribute('data-preview') || 'today';
       document.querySelectorAll('[data-preview]').forEach((t) => {
         const active = t === tab;
         t.classList.toggle('is-active', active);
