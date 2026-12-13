@@ -183,7 +183,7 @@ function initAnimations(sceneCtrl) {
     },
   });
 
-  // Clarity section: tilted opaque card vs crisp Tewekay card
+  // Clarity section: tilted opaque card vs crisp Clarion card
   gsap.from('#clarity .card-oxblood', {
     x: -56,
     rotation: -2.5,
@@ -798,7 +798,7 @@ function initInteractions(sceneCtrl) {
       const saas = document.getElementById('est-saas')?.textContent || '';
 
       lastSummaryText =
-        `Tewekay Profile Walkthrough Request\n` +
+        `Clarion Walkthrough Request\n` +
         `Building: ${building}\n` +
         `Floors: ${floors}\n` +
         `Plan: ${plan}\n` +

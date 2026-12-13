@@ -34,18 +34,18 @@ export const TRANSLATIONS = {
     hudHint: 'Scroll to explode floors & orbit the 3D tower.',
     hudOpen: 'Open Live Ledger →',
 
-    clarityEye: '01 · WHY TEWEKAY PROFILE',
+    clarityEye: '01 · WHY CLARION',
     clarityTitle: 'Built for owners, not just accountants.',
     clarityDesc:
-      "Traditional tools like Peachtree trap your building's reality inside bookkeeper files. Tewekay acts as your trusted representative—translating every birr into a clear, shared profile.",
-    cBadTag: 'WITHOUT TEWEKAY',
+      "Traditional tools like Peachtree trap your building's reality inside bookkeeper files. Clarion acts as your trusted representative—translating every birr into a clear, shared profile.",
+    cBadTag: 'WITHOUT CLARION',
     cBadPill: 'OPAQUE',
     cBadTitle: 'Buried in Peachtree & Excel',
     cBad1: 'Owners wait months to know actual cash vs. overdue rent.',
     cBad2: 'Commercial 15% VAT and residential rent get tangled in spreadsheets.',
     cBad3: 'Large building expenses happen without co-owner visibility.',
     cBad4: 'Opening balances and past edits leave room for disputes.',
-    cGoodTag: 'WITH TEWEKAY PROFILE',
+    cGoodTag: 'WITH CLARION',
     cGoodPill: 'AUDIT-LOCKED',
     cGoodTitle: 'One Live, Shared Profile',
     cGood1: 'Every stakeholder sees real-time occupancy, rent, and bank balances.',
@@ -175,10 +175,10 @@ export const TRANSLATIONS = {
     faqTitle: 'Questions building owners ask first.',
     faq1Q: 'Do we have to fire our accountant or stop using Peachtree?',
     faq1A:
-      'No. Your accountant can keep using Peachtree for formal tax filings if they prefer, while Tewekay Profile gives owners and stakeholders a daily, plain-language view of cash, overdue rent, expenses, and tax estimates—plus clean accountant exports.',
+      'No. Your accountant can keep using Peachtree for formal tax filings if they prefer, while Clarion gives owners and stakeholders a daily, plain-language view of cash, overdue rent, expenses, and tax estimates—plus clean accountant exports.',
     faq2Q: 'Can silent partners or family members view without editing anything?',
     faq2A:
-      'Yes. Tewekay Profile separates <strong>Owner</strong>, <strong>Finance</strong>, and <strong>Stakeholder</strong> roles. Stakeholders get read-only transparency into occupancy, cash balances, and audit logs without permission to record or alter entries.',
+      'Yes. Clarion separates <strong>Owner</strong>, <strong>Finance</strong>, and <strong>Stakeholder</strong> roles. Stakeholders get read-only transparency into occupancy, cash balances, and audit logs without permission to record or alter entries.',
     faq3Q: 'How do you prevent someone from silently deleting or changing past numbers?',
     faq3A:
       'Payments, invoices, and expenses are append-only—enforced at the database security-rules level. Corrections are recorded as visible reversal entries, and every money write creates an immutable audit log entry.',
@@ -355,18 +355,18 @@ export const TRANSLATIONS = {
     hudHint: 'ፎቆቹን ለመለየትና ሕንፃውን ለማዞር ወደ ታች ያንሸራትቱ።',
     hudOpen: 'ቀጥታ መዝገብ ክፈት →',
 
-    clarityEye: '01 · ለምን ተወካይ ፕሮፋይል',
+    clarityEye: '01 · ለምን Clarion',
     clarityTitle: 'ለሂሳብ ባለሙያ ብቻ ሳይሆን ለባለቤቶች የተሠራ።',
     clarityDesc:
-      'እንደ ፒችትሪ ያሉ ሶፍትዌሮች የሕንፃውን መረጃ በሂሳብ ክፍል ውስጥ ይደብቃሉ። ተወካይ ፕሮፋይል እያንዳንዱን ብር ለሁሉም ባለቤቶች በሚገባ መልኩ በግልጽ ያቀርባል።',
-    cBadTag: 'ያለ ተወካይ ፕሮፋይል',
+      'እንደ ፒችትሪ ያሉ ሶፍትዌሮች የሕንፃውን መረጃ በሂሳብ ክፍል ውስጥ ይደብቃሉ። Clarion እያንዳንዱን ብር ለሁሉም ባለቤቶች በሚገባ መልኩ በግልጽ ያቀርባል።',
+    cBadTag: 'ያለ Clarion',
     cBadPill: 'ግልጽ ያልሆነ',
     cBadTitle: 'በፒችትሪ እና በኤክሴል የተደበቀ',
     cBad1: 'ባለቤቶች ያለውን ጥሬ ገንዘብ እና ውዝፍ ኪራይ ለማወቅ ወራት ይጠብቃሉ።',
     cBad2: 'የንግድ 15% ቫት እና የመኖሪያ ኪራይ በኤክሴል ውስጥ ይደባለቃሉ።',
     cBad3: 'ትላልቅ የሕንፃ ወጪዎች ያለ ባለቤቶች እውቅና ይከፈላሉ።',
     cBad4: 'የመነሻ ሂሳብ እና የድሮ መዝገብ ስርዝ ድልዝ አለመግባባት ይፈጥራሉ።',
-    cGoodTag: 'በተወካይ ፕሮፋይል',
+    cGoodTag: 'በClarion',
     cGoodPill: 'በኦዲት የተጠበቀ',
     cGoodTitle: 'አንድ ግልጽ የጋራ መዝገብ',
     cGood1: 'ሁሉም ባለድርሻ አካላት የተከራየውን፣ ገቢውን እና የባንክ ሂሳቡን በቀጥታ ያያሉ።',
@@ -496,10 +496,10 @@ export const TRANSLATIONS = {
     faqTitle: 'የሕንፃ ባለቤቶች በብዛት የሚጠይቋቸው ጥያቄዎች።',
     faq1Q: 'የሂሳብ ሠራተኛችንን ማባረር ወይም ፒችትሪን ማቆም አለብን?',
     faq1A:
-      'አይደለም። የሂሳብ ሠራተኛዎ ለመደበኛ የታክስ ማቅረቢያ ፒችትሪን መጠቀም ይችላል፤ ተወካይ ፕሮፋይል ግን ለባለቤቶችና ለባለድርሻዎች የየዕለቱን ጥሬ ገንዘብ፣ ውዝፍ ኪራይ፣ ወጪና የታክስ ግምት በግልጽ ያሳያል።',
-    faq2Q: 'ዝምተኛ አጋሮች ወይም ቤተሰቦች ሳያርሙ በንባብ ብቻ ማየት ይችላሉ?',
+      'አይደለም። የሂሳብ ሠራተኛዎ ለመደበኛ የታክስ ማቅረቢያ ፒችትሪን መጠቀም ይችላል፤ Clarion ግን ለባለቤቶችና ለባለድርሻዎች የየዕለቱን ጥሬ ገንዘብ፣ ውዝፍ ኪራይ፣ ወጪና የታክስ ግምት በግልጽ ያሳያል።',
+    faq2Q: 'ዝምተኛ አጋሮች ወይም ቤተሰቦች ሳያርሙ በንባብ ብቻ ማየት ይችሉ?',
     faq2A:
-      'አዎ። ተወካይ ፕሮፋይል የ<strong>ባለቤት</strong>፣ የ<strong>ፋይናንስ</strong> እና የ<strong>ባለድርሻ</strong> ሚናዎችን ይለያል። ባለድርሻዎች ቁጥሮችን ሳይቀይሩ ሙሉ መረጃውን በንባብ ብቻ ያያሉ።',
+      'አዎ። Clarion የ<strong>ባለቤት</strong>፣ የ<strong>ፋይናንስ</strong> እና የ<strong>ባለድርሻ</strong> ሚናዎችን ይለያል። ባለድርሻዎች ቁጥሮችን ሳይቀይሩ ሙሉ መረጃውን በንባብ ብቻ ያያሉ።',
     faq3Q: 'የድሮ ቁጥሮችን በድብቅ እንዳይሰርዙ ወይም እንዳይቀይሩ እንዴት ይከላከላል?',
     faq3A:
       'ክፍያዎች፣ ደረሰኞችና ወጪዎች በዳታቤዝ ደህንነት ሕግ መሠረት አይሰረዙም። ማስተካከያዎች በግልጽ በተገላቢጦሽ መዝገብ ይጻፋሉ፤ እያንዳንዱ እንቅስቃሴም የኦዲት መዝገብ ይፈጥራል።',
