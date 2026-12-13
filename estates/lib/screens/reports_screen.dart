@@ -103,6 +103,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
               ),
             ]),
             const SizedBox(height: 24),
+            _TrendChart(
+              state: s,
+              selected: m,
+              onPick: (d) => setState(() => _month = d),
+            ),
+            const SizedBox(height: 24),
             ResponsiveGrid(children: [
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const GroupHeading('Statement'),
@@ -182,4 +188,113 @@ class _ReportsScreenState extends State<ReportsScreen> {
               style: Grimoire.figure(bold ? 17 : 14, color: color, weight: bold ? FontWeight.w800 : FontWeight.w600)),
         ]),
       );
+}
+
+/// Six months of net cash, ending with the month the statement below is
+/// showing — so paging back through Reports moves the window with it. One
+/// bar per month, not a table of figures: the shape (rising, falling, a bad
+/// month) is the point, not reading off an exact number here.
+class _TrendChart extends StatelessWidget {
+  const _TrendChart({required this.state, required this.selected, required this.onPick});
+  final EstatesState state;
+  final DateTime selected;
+  final ValueChanged<DateTime> onPick;
+
+  static const _monthsShown = 6;
+
+  @override
+  Widget build(BuildContext context) {
+    final months = trailingMonths(selected, _monthsShown);
+    final nets = [
+      for (final d in months)
+        buildMonthReport(
+          year: d.year,
+          month: d.month,
+          invoices: state.invoiceViews,
+          payments: state.payments,
+          expenses: state.expenses,
+        ).netCash,
+    ];
+    final maxAbs = nets.fold<int>(1, (t, n) => n.abs() > t ? n.abs() : t);
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const GroupHeading('Six-Month Trend', subtitle: 'Net cash, month by month'),
+      const SizedBox(height: 8),
+      Slip(
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 14),
+        squircle: true,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            for (var i = 0; i < months.length; i++)
+              Expanded(
+                child: _TrendBar(
+                  month: months[i],
+                  net: nets[i],
+                  maxAbs: maxAbs,
+                  selected: months[i].year == selected.year && months[i].month == selected.month,
+                  onTap: () => onPick(months[i]),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ]);
+  }
+}
+
+class _TrendBar extends StatelessWidget {
+  const _TrendBar({
+    required this.month,
+    required this.net,
+    required this.maxAbs,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final DateTime month;
+  final Santim net;
+  final int maxAbs;
+  final bool selected;
+  final VoidCallback onTap;
+
+  static const _barAreaHeight = 84.0;
+  static const _barMinHeight = 4.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = net >= 0 ? Grimoire.forest : Grimoire.oxblood;
+    final height = _barMinHeight + (net.abs() / maxAbs) * (_barAreaHeight - _barMinHeight);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 3),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(
+            height: _barAreaHeight,
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: Container(
+                height: height,
+                decoration: BoxDecoration(
+                  color: selected ? color : color.withValues(alpha: 0.5),
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(5)),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            // Month names stay English everywhere in this app (shortDate,
+            // the Reports title, Overview's eyebrow) — the twelve of them
+            // were never added to the Amharic map, so this follows suit
+            // rather than being the one place that differs.
+            monthName3(month.month).toUpperCase(),
+            style: Grimoire.label(size: 9, color: selected ? Grimoire.ink : Grimoire.inkSoft),
+          ),
+        ]),
+      ),
+    );
+  }
 }

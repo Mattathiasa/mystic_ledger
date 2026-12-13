@@ -199,6 +199,8 @@ const Map<String, String> amharic = {
   'Net cash': 'የተጣራ ጥሬ ገንዘብ',
   'Received − expenses': 'የገባ − ወጪዎች',
   'Statement': 'መግለጫ',
+  'Six-Month Trend': 'የስድስት ወር አዝማሚያ',
+  'Net cash, month by month': 'የተጣራ ጥሬ ገንዘብ፣ ወር በወር',
   'Expenses by Category': 'ወጪዎች በዓይነት',
   'No approved expenses this month.': 'በዚህ ወር የጸደቀ ወጪ የለም።',
   'Export for the Accountant': 'ለሂሳብ ባለሙያው ላክ',
