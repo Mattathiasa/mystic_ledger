@@ -30,8 +30,10 @@ import '../models/invite.dart';
 import '../models/invoice.dart';
 import '../models/lease.dart';
 import '../models/member.dart';
-// Screens use role.canWrite / canManage; re-export so they get the extension.
+// Screens use role.canApprove / canManage and the can() capability matrix
+// below; re-export so they get the extension.
 export '../models/member.dart' show Member, MemberRole, MemberRolePermissions;
+export '../models/building_policy.dart' show kCapabilities;
 // Screens and the shell name push kinds; re-export so they need one import.
 export '../domain/push_kind.dart' show Nudge, PushKind;
 import '../models/money.dart';
@@ -451,7 +453,7 @@ class EstatesState extends ChangeNotifier {
   }
 
   Future<int> issueInvoices(int year, int month, String periodLabel) async {
-    _require(role.canWrite);
+    _require(can('invoices'));
     _requireOpen(DateTime(year, month + 1, 0), 'invoices for this month');
     final list = invoicesToIssue(year, month);
     await repo.issueInvoices(list, summary: 'issued ${list.length} rent invoices for $periodLabel');
@@ -484,7 +486,7 @@ class EstatesState extends ChangeNotifier {
     Santim withheldSantim = 0,
     String withholdingReceiptNo = '',
   }) {
-    _require(role.canWrite);
+    _require(can('payments'));
     _requireOpen(receivedOn, 'a payment');
     _requireAccount(accountId);
     final open = owingFor(unitId);
@@ -541,7 +543,7 @@ class EstatesState extends ChangeNotifier {
   }
 
   Future<void> reversePayment(Payment p, String reason) {
-    _require(role.canWrite);
+    _require(can('payments'));
     if (p.isReversal) throw StateError('A reversal cannot be reversed');
     if (reversedPaymentIds(payments).contains(p.id)) throw StateError('Already reversed');
     return repo.reversePayment(p, reason: reason);
@@ -558,7 +560,7 @@ class EstatesState extends ChangeNotifier {
     Santim withheldSantim = 0,
     String withholdingReceiptNo = '',
   }) {
-    _require(role.canWrite);
+    _require(can('expenses-enter'));
     _requireOpen(spentOn, 'an expense');
     _requireAccount(accountId);
     final receipt = withholdingReceiptNo.trim();
@@ -698,7 +700,7 @@ class EstatesState extends ChangeNotifier {
   // ── Units and leases ────────────────────────────────────────────────────
 
   Future<void> addUnit({required int floor, required UnitType type, String description = ''}) {
-    _require(role.canWrite);
+    _require(can('settings'));
     // Parking is numbered across the building; everything else per floor.
     final onFloor = type == UnitType.parking
         ? units.where((u) => u.type == UnitType.parking).length
@@ -719,7 +721,7 @@ class EstatesState extends ChangeNotifier {
   }
 
   Future<void> updateUnit(Unit unit) {
-    _require(role.canWrite);
+    _require(can('settings'));
     return repo.saveUnit(unit, summary: 'updated unit ${unit.label}');
   }
 
@@ -729,7 +731,7 @@ class EstatesState extends ChangeNotifier {
   /// rents and VAT flags someone had already entered. Clearing a building is
   /// deliberately not possible — units are never deleted.
   Future<void> applyUnitPreset() {
-    _require(role.canWrite);
+    _require(can('settings'));
     if (units.isNotEmpty) {
       throw ArgumentError('This building already has ${units.length} units. Edit them instead.');
     }
@@ -751,7 +753,7 @@ class EstatesState extends ChangeNotifier {
     Santim? defaultRent,
     bool? chargesVat,
   }) {
-    _require(role.canWrite);
+    _require(can('settings'));
     if (sizeSqm != null && sizeSqm < 0) throw ArgumentError('A size cannot be negative.');
     if (defaultRent != null && defaultRent < 0) throw ArgumentError('A rent cannot be negative.');
     final affected = units.where((u) => u.floor == floor && u.type == type).toList();
@@ -812,7 +814,7 @@ class EstatesState extends ChangeNotifier {
   }
 
   Future<void> saveLease(Lease lease, {required bool isNew}) {
-    _require(role.canWrite);
+    _require(can('leases'));
     final problem = leaseProblem(lease);
     if (problem != null) throw ArgumentError(problem);
     final label = unit(lease.unitId)?.label ?? lease.unitId;
@@ -826,7 +828,7 @@ class EstatesState extends ChangeNotifier {
 
   /// Move-out: the lease ends on [lastDay]. Invoices already issued stay.
   Future<void> endLease(Lease lease, DateTime lastDay) {
-    _require(role.canWrite);
+    _require(can('leases'));
     if (lastDay.isBefore(lease.start)) throw ArgumentError('The lease cannot end before it starts.');
     final label = unit(lease.unitId)?.label ?? lease.unitId;
     return repo.saveLease(
@@ -863,7 +865,7 @@ class EstatesState extends ChangeNotifier {
 
   /// Records what [lease]'s tenant already owed before Estates was used.
   Future<void> addOpeningBalance(Lease lease, Santim amount) {
-    _require(role.canWrite);
+    _require(can('leases'));
     if (hasOpeningBalance(lease.id)) throw StateError('This lease already has an opening balance.');
     if (seal?.sealed ?? false) {
       throw ArgumentError('The opening position is sealed. What this tenant owes '
@@ -931,7 +933,7 @@ class EstatesState extends ChangeNotifier {
   /// Returns how many leases were created. Stops at the first failure so the
   /// user can see where it stopped; rows already saved stay saved.
   Future<int> applyImport(List<ImportCheck> checks) async {
-    _require(role.canWrite);
+    _require(can('leases'));
     var done = 0;
     for (final c in checks.where((c) => c.ok)) {
       final row = c.row;
@@ -1037,12 +1039,17 @@ class EstatesState extends ChangeNotifier {
   }
 
   /// Required-approvers count (1–3), payroll payday and the default lease
-  /// due-day. Owner-only, same gate as every other setting.
+  /// due-day, and which of [kCapabilities] finance and stakeholder members
+  /// hold. Owner-only, same gate as every other setting. Composes a whole
+  /// new [BuildingPolicy] from the current one plus whatever is given here,
+  /// so a caller changing one field never has to restate the rest.
   Future<void> updatePolicy({
     int? requiredApprovers,
     int? payday,
     bool clearPayday = false,
     int? defaultDueDay,
+    Set<String>? financeCapabilities,
+    Set<String>? stakeholderCapabilities,
     required String summary,
   }) {
     _require(role.canManage);
@@ -1055,14 +1062,28 @@ class EstatesState extends ChangeNotifier {
     if (defaultDueDay != null && (defaultDueDay < 1 || defaultDueDay > 31)) {
       throw ArgumentError('The default due day must be a day of the month, 1 to 31.');
     }
+    if ((financeCapabilities ?? const {}).any((c) => !kCapabilities.contains(c))
+        || (stakeholderCapabilities ?? const {}).any((c) => !kCapabilities.contains(c))) {
+      throw ArgumentError('Unknown capability.');
+    }
     return repo.updatePolicy(
-      requiredApprovers: requiredApprovers,
-      payday: payday,
-      clearPayday: clearPayday,
-      defaultDueDay: defaultDueDay,
+      policy.copyWith(
+        requiredApprovers: requiredApprovers,
+        payday: payday,
+        clearPayday: clearPayday,
+        defaultDueDay: defaultDueDay,
+        financeCapabilities: financeCapabilities,
+        stakeholderCapabilities: stakeholderCapabilities,
+      ),
       summary: summary,
     );
   }
+
+  /// Whether the current role holds [capability] — the matrix for finance
+  /// and stakeholder, always true for an owner. Every write path below
+  /// checks this instead of the old blanket `role.canWrite`, so Admin's
+  /// matrix is what actually decides, not a hard-coded role check.
+  bool can(String capability) => policy.grants(role, capability);
 
   /// Ethiopian TINs and VAT registration numbers are both 10 digits.
   static bool _isTaxNumber(String v) => RegExp(r'^\d{10}$').hasMatch(v);
@@ -1163,10 +1184,11 @@ class EstatesState extends ChangeNotifier {
     }
   }
 
-  /// Creates or edits an account. Owners only — it is configuration, and the
-  /// opening balance is part of the opening position.
+  /// Creates or edits an account. Configuration, gated by the 'settings'
+  /// capability — an owner always has it, finance and stakeholder only if
+  /// the matrix grants it.
   Future<void> saveAccount(Account account, {required bool isNew}) {
-    _require(role.canManage);
+    _require(can('settings'));
     final problem = account.problem;
     if (problem != null) throw ArgumentError(problem);
     if (isNew && building?.goLiveDate == null) {
@@ -1200,7 +1222,7 @@ class EstatesState extends ChangeNotifier {
     required String reason,
     required DateTime movedOn,
   }) {
-    _require(role.canWrite);
+    _require(can('transfers-enter'));
     _requireOpen(movedOn, 'a transfer');
     _requireAccount(fromAccountId);
     _requireAccount(toAccountId);
@@ -1256,7 +1278,7 @@ class EstatesState extends ChangeNotifier {
     required DateTime checkedOn,
     String note = '',
   }) {
-    _require(role.canWrite);
+    _require(can('payments'));
     _requireAccount(accountId);
     final ledgerSaid = balanceFor(accountId, asOf: checkedOn);
     final check = Reconciliation(
@@ -1284,9 +1306,10 @@ class EstatesState extends ChangeNotifier {
   /// Who is on the payroll today.
   List<Staff> get activeStaff => staff.where((p) => p.isActiveOn(today)).toList();
 
-  /// Adds or edits somebody on the payroll. Owners only.
+  /// Adds or edits somebody on the payroll. Gated by the 'payroll'
+  /// capability.
   Future<void> saveStaff(Staff person, {required bool isNew}) {
-    _require(role.canManage);
+    _require(can('payroll'));
     final problem = person.problem;
     if (problem != null) throw ArgumentError(problem);
     return repo.saveStaff(
@@ -1324,10 +1347,10 @@ class EstatesState extends ChangeNotifier {
             : !DateTime(year, month + 1, 0).isAfter(dateOnly(today)),
       );
 
-  /// Freezes the month's payroll. Owners only, and only once — the document
-  /// id is the month.
+  /// Freezes the month's payroll. Gated by the 'payroll' capability, and
+  /// only once — the document id is the month.
   Future<void> sealPayRun(int year, int month) {
-    _require(role.canManage);
+    _require(can('payroll'));
     final problem = payRunProblemFor(year, month);
     if (problem != null) throw ArgumentError(problem);
     final lines = draftPayRun(year, month);
@@ -1354,7 +1377,7 @@ class EstatesState extends ChangeNotifier {
     PayOverKind kind, {
     required String receiptNo,
   }) {
-    _require(role.canManage);
+    _require(can('payroll'));
     final receipt = receiptNo.trim();
     if (receipt.isEmpty) {
       throw ArgumentError('Enter the receipt number — it is what proves this was paid.');
@@ -1484,7 +1507,7 @@ class EstatesState extends ChangeNotifier {
     Santim? amount,
     String note = '',
   }) {
-    _require(role.canWrite);
+    _require(can('settings'));
     if (title.trim().isEmpty) throw ArgumentError('Say what is due.');
     final d = existing == null
         ? Deadline(
@@ -1504,7 +1527,7 @@ class EstatesState extends ChangeNotifier {
   }
 
   Future<void> markDeadlineDone(Deadline d, {bool done = true}) {
-    _require(role.canWrite);
+    _require(can('settings'));
     return repo.saveDeadline(
       d.copyWith(done: done, doneAt: done ? today : null),
       summary: '${done ? 'marked done' : 'reopened'}: "${d.title}"',
@@ -1512,7 +1535,7 @@ class EstatesState extends ChangeNotifier {
   }
 
   Future<void> deleteDeadline(Deadline d) {
-    _require(role.canManage);
+    _require(can('settings'));
     return repo.deleteDeadline(d);
   }
 
