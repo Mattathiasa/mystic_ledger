@@ -458,6 +458,16 @@ collection-group query (`BuildingSetup.membershipsFor`), with
 
 Decisions already made — don't re-litigate:
 
+- **No general ledger, no chart of accounts, no double-entry bookkeeping —
+  reversed (Matty, Dec 2026).** A "Wave 1: general ledger" was proposed as
+  part of a larger ERP build-out (chart of accounts, journal entries,
+  auto-posting, a trial balance/balance sheet/P&L/cash-flow suite, year-end
+  close) and then explicitly declined before any of it was built. The point
+  of Estates is making it easy for owners and stakeholders to see the
+  building's numbers at a high level — not to become bookkeeping software.
+  Don't propose this again; if asked for "more financial depth," point at
+  what already exists (`domain/reports.dart`'s `MonthReport`, the Tax
+  Center, the CSV exports) rather than a chart of accounts.
 - **Sequencing.** TAMSS first: finish steps 7–12 and get the real building in
   daily use before building billing. Pricing and limits are guesses until
   somebody has used it.
