@@ -33,7 +33,6 @@ service cloud.firestore {
       function auditPath(id) { return /databases/$(database)/documents/buildings/$(b)/audit/$(id); }
       function isMember() { return signedIn() && exists(memberPath(request.auth.uid)); }
       function role() { return get(memberPath(request.auth.uid)).data.role; }
-      function canWrite() { return isMember() && role() in ['owner', 'finance']; }
       function isOwner() { return isMember() && role() == 'owner'; }
       function invitePath(code) { return /databases/$(database)/documents/invites/$(code); }
       // Last closed day; entries dated on or before it are refused.
@@ -58,6 +57,51 @@ service cloud.firestore {
         return exists(policyPath()) && get(policyPath()).data.requiredApprovers is int
           ? get(policyPath()).data.requiredApprovers
           : 2;
+      }
+      // ── Who can do what ───────────────────────────────────────────────────
+      //
+      // Seven capabilities, matching lib/models/building_policy.dart's
+      // kCapabilities exactly — keep the two lists in sync by hand, there is
+      // no way to share one constant between Dart and rules. An owner always
+      // has every one; finance and stakeholder hold whatever the policy
+      // document's matrix grants them, same fallback shape as every other
+      // policy field: absent means today's old behaviour (finance had
+      // canWrite's five, a stakeholder had none) rather than nothing at all.
+      function defaultFinanceCapabilities() {
+        return ['invoices', 'payments', 'expenses-enter', 'transfers-enter', 'leases'];
+      }
+      function can(capability) {
+        return isMember() && (
+          isOwner()
+          || (role() == 'finance' && (
+                (exists(policyPath()) && 'financeCapabilities' in get(policyPath()).data)
+                  ? capability in get(policyPath()).data.financeCapabilities
+                  : capability in defaultFinanceCapabilities()
+              ))
+          || (role() == 'stakeholder'
+                && exists(policyPath()) && 'stakeholderCapabilities' in get(policyPath()).data
+                && capability in get(policyPath()).data.stakeholderCapabilities)
+        );
+      }
+      // Whether this member holds any capability at all — used only to admit
+      // the audit entry a widened write must carry alongside it; the write
+      // itself is still checked capability-by-capability where it happens.
+      // A plain "any of the seven" OR'd from seven can() calls each re-walks
+      // isMember()/isOwner()/role() — cheap alone, costly unrolled seven
+      // times in the one rule (audit's) every write passes through, and this
+      // building is already near the expression ceiling elsewhere. Reading
+      // the matrix once and asking if it is non-empty says the same thing.
+      function hasAnyCapability() {
+        return isOwner() || (
+          isMember() && (
+            (role() == 'finance'
+              && (!(exists(policyPath()) && 'financeCapabilities' in get(policyPath()).data)
+                  || get(policyPath()).data.financeCapabilities.size() > 0))
+            || (role() == 'stakeholder' && exists(policyPath())
+                && 'stakeholderCapabilities' in get(policyPath()).data
+                && get(policyPath()).data.stakeholderCapabilities.size() > 0)
+          )
+        );
       }
       // ── Configurable approval ─────────────────────────────────────────────
       //
@@ -307,7 +351,7 @@ service cloud.firestore {
 
       match /accounts/{id} {
         allow read: if isMember();
-        allow create, update: if isOwner()
+        allow create, update: if can('settings')
           // The balance on the start date is part of the opening position: a
           // sealed one may not be edited, and no new account may claim one.
           && (!sealedNow()
@@ -326,7 +370,7 @@ service cloud.firestore {
       // ── Transfers between the building's own accounts: write-once ────────
       match /transfers/{id} {
         allow read: if isMember();
-        allow create: if canWrite()
+        allow create: if can('transfers-enter')
           && isAmount(data().amount)
           && isShortString(data().reason)
           && data().fromAccountId != data().toAccountId
@@ -383,7 +427,7 @@ service cloud.firestore {
       // zero or negative (an overdraft), hence plain ints.
       match /reconciliations/{id} {
         allow read: if isMember();
-        allow create: if canWrite()
+        allow create: if can('payments')
           && accountExists(data().accountId)
           && data().bankSays is int && data().ledgerSaid is int
           && data().checkedOn is timestamp
@@ -397,7 +441,7 @@ service cloud.firestore {
       // ── Units and leases: editable by finance/owner, never deleted ───────
       match /units/{id} {
         allow read: if isMember();
-        allow create, update: if canWrite()
+        allow create, update: if can('settings')
           // One basement level ("B") up to floor 200.
           && data().floor is int && data().floor >= -1 && data().floor <= 200
           // The id IS the label people read out ("G-01", "9-PH", "P1"), so
@@ -415,7 +459,7 @@ service cloud.firestore {
 
       match /leases/{id} {
         allow read: if isMember();
-        allow create, update: if canWrite()
+        allow create, update: if can('leases')
           && isShortString(data().unitId) && isShortString(data().tenantName)
           && isAmount(data().monthlyRent)
           && data().dueDay is int && data().dueDay >= 1 && data().dueDay <= 31
@@ -434,7 +478,7 @@ service cloud.firestore {
       // ── Invoices: created in an audited batch, only ever voided ──────────
       match /invoices/{id} {
         allow read: if isMember();
-        allow create: if canWrite()
+        allow create: if can('invoices')
           && isAmount(data().rent)
           && data().vat is int && data().vat >= 0
           && data().year is int && data().month is int && data().month >= 1 && data().month <= 12
@@ -453,7 +497,7 @@ service cloud.firestore {
           )
           && getAfter(auditPath(data().issueAuditId)).data.kind == 'invoice'
           && getAfter(auditPath(data().issueAuditId)).data.at == request.time;
-        allow update: if canWrite()
+        allow update: if can('invoices')
           && resource.data.dueDate > closedThrough()
           && data().diff(resource.data).affectedKeys().hasOnly(['voided'])
           && resource.data.voided == false && data().voided == true;
@@ -463,7 +507,7 @@ service cloud.firestore {
       // ── Payments: write-once; reversals are negative payments ────────────
       match /payments/{id} {
         allow read: if isMember();
-        allow create: if canWrite()
+        allow create: if can('payments')
           && isSignedAmount(data().amount)
           && (data().amount > 0 || isShortString(data().reversesPaymentId))
           && data().allocations is map
@@ -491,7 +535,7 @@ service cloud.firestore {
       // ── Expenses: pending until an owner decides (above the threshold) ───
       match /expenses/{id} {
         allow read: if isMember();
-        allow create: if canWrite()
+        allow create: if can('expenses-enter')
           && isAmount(data().amount)
           && data().inputVat is int && data().inputVat >= 0 && data().inputVat < data().amount
           && isShortString(data().title)
@@ -594,6 +638,18 @@ service cloud.firestore {
       // settings — it asks for no audit entry of its own; the app writes one
       // anyway, for the trail.
       match /policy/{id} {
+        // Mirrors kCapabilities in lib/models/building_policy.dart exactly —
+        // a closed list, so Admin can only ever check a box next to one of
+        // these, never write an arbitrary string into the matrix.
+        function capabilityListOk(key) {
+          return data()[key] is list
+            && data()[key].size() <= 7
+            && data()[key].hasOnly([
+                 'invoices', 'payments', 'expenses-enter', 'transfers-enter',
+                 'leases', 'settings', 'payroll',
+               ]);
+        }
+
         allow read: if isMember();
         allow create, update: if isOwner()
           && id == 'approvals'
@@ -602,7 +658,9 @@ service cloud.firestore {
           && (!('payday' in data()) || data().payday == null
               || (data().payday is int && data().payday >= 1 && data().payday <= 31))
           && data().defaultDueDay is int
-          && data().defaultDueDay >= 1 && data().defaultDueDay <= 31;
+          && data().defaultDueDay >= 1 && data().defaultDueDay <= 31
+          && capabilityListOk('financeCapabilities')
+          && capabilityListOk('stakeholderCapabilities');
         allow delete: if false;
       }
 
@@ -613,7 +671,7 @@ service cloud.firestore {
       // a sealed pay run refers to these people.
       match /staff/{id} {
         allow read: if isMember();
-        allow create, update: if isOwner()
+        allow create, update: if can('payroll')
           && isShortString(data().name) && isShortString(data().role)
           && isAmount(data().monthlyGross)
           && data().startedOn is timestamp
@@ -641,7 +699,7 @@ service cloud.firestore {
         }
 
         allow read: if isMember();
-        allow create: if isOwner()
+        allow create: if can('payroll')
           && data().year is int && data().month is int
           && data().month >= 1 && data().month <= 12
           && id == string(data().year) + (data().month < 10 ? '0' : '') + string(data().month)
@@ -656,7 +714,7 @@ service cloud.firestore {
           && existsAfter(auditPath('payrun_' + id));
         // Only the handing-over records may be added afterwards, and each of
         // them only once.
-        allow update: if isOwner()
+        allow update: if can('payroll')
           && data().diff(resource.data).affectedKeys()
                .hasOnly(['salariesPaid', 'taxPaid', 'pensionPaid'])
           && fillOk('salariesPaid') && fillOk('taxPaid') && fillOk('pensionPaid');
@@ -666,12 +724,12 @@ service cloud.firestore {
       // ── Deadlines the accountant gives the building ───────────────────────
       match /deadlines/{id} {
         allow read: if isMember();
-        allow create, update: if canWrite()
+        allow create, update: if can('settings')
           && isShortString(data().title)
           && data().dueDate is timestamp
           && data().done is bool
           && (data().amount == null || (data().amount is int && data().amount >= 0));
-        allow delete: if isOwner();
+        allow delete: if can('settings');
       }
 
       // ── Audit scroll: append-only ────────────────────────────────────────
@@ -681,7 +739,7 @@ service cloud.firestore {
             // Someone joining writes their own "joined" line once.
             (signedIn() && id == 'join_' + request.auth.uid && data().kind == 'member'
               && !exists(memberPath(request.auth.uid)) && existsAfter(memberPath(request.auth.uid)))
-            || canWrite()
+            || hasAnyCapability()
             || (signedIn() && !exists(/databases/$(database)/documents/buildings/$(b)))
           )
           && data().actorUid == request.auth.uid
