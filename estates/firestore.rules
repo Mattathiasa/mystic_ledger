@@ -42,13 +42,32 @@ service cloud.firestore {
         return ('closedThrough' in bd && bd.closedThrough != null) ? bd.closedThrough : timestamp.date(2000, 1, 1);
       }
       function threshold() { return get(/databases/$(database)/documents/buildings/$(b)).data.approvalThreshold; }
-      // ── Two-owner approval ───────────────────────────────────────────────
+      // ── Configurable approvals and payroll policy ────────────────────────
       //
-      // A spend at or above the threshold needs TWO DIFFERENT owners. That is
-      // the promise to stakeholders: no single person moves a large sum, not
-      // even their own request. Enforced here and not merely in the app,
-      // because the app is a convenience and this is the boundary.
-      function needsTwo() { return data().amount >= threshold(); }
+      // A handful of operational knobs — how many owners a large spend
+      // needs, the payroll payday, a new lease's default due day — live in
+      // their own document for the same reason the seal does: the building's
+      // own update rule is already within a few expressions of the ceiling
+      // Firestore will evaluate at all (the unrolled shares sum and the
+      // tax-rate table have spent that budget). Absent until an owner sets
+      // one, same as a brand-new building: falls back to today's default.
+      function policyPath() {
+        return /databases/$(database)/documents/buildings/$(b)/policy/approvals;
+      }
+      function requiredApprovers() {
+        return exists(policyPath()) && get(policyPath()).data.requiredApprovers is int
+          ? get(policyPath()).data.requiredApprovers
+          : 2;
+      }
+      // ── Configurable approval ─────────────────────────────────────────────
+      //
+      // A spend at or above the threshold needs DIFFERENT owners — however
+      // many the building's own policy asks for, one to three. That is the
+      // promise to stakeholders: no single person moves a large sum alone,
+      // unless the building's own owners have explicitly said one is enough.
+      // Enforced here and not merely in the app, because the app is a
+      // convenience and this is the boundary.
+      function needsApproval() { return data().amount >= threshold(); }
       // Compared as key LISTS, never as maps with an empty-map fallback: an
       // empty map literal is not something these rules can call .keys() on,
       // whereas an empty list literal is unambiguous.
@@ -319,13 +338,14 @@ service cloud.firestore {
           && data().recordedAt == request.time
           && (
             // Under the threshold it is done as it is recorded.
-            (data().status == 'approved' && !needsTwo() && newKeys().size() == 0)
-            // At or over it, pending — carrying the writer's own approval if
-            // they are an owner, and nobody else's.
-            || (data().status == 'pending' && needsTwo() && (
-                 newKeys().size() == 0
-                 || (newKeys().size() == 1 && request.auth.uid in newKeys() && isOwner())
-               ))
+            (!needsApproval() && data().status == 'approved' && newKeys().size() == 0)
+            // At or over it: zero approvals stays pending (finance cannot
+            // self-approve); one owner's own approval follows whatever the
+            // policy's required count says — approved outright if that is
+            // all it asks for, pending otherwise.
+            || (needsApproval() && newKeys().size() == 0 && data().status == 'pending')
+            || (needsApproval() && newKeys().size() == 1 && request.auth.uid in newKeys() && isOwner()
+                && statusMatchesApprovals(requiredApprovers()))
           )
           && existsAfter(auditPath('transfer_' + id));
         // The money is write-once: only the decision may change, and only
@@ -347,7 +367,7 @@ service cloud.firestore {
               data().diff(resource.data).affectedKeys()
                    .hasOnly(['approvals', 'status', 'decidedBy', 'decidedByName', 'decidedAt'])
               && addsOwnApprovalOnly()
-              && statusMatchesApprovals(resource.data.amount >= threshold() ? 2 : 1)
+              && statusMatchesApprovals(resource.data.amount >= threshold() ? requiredApprovers() : 1)
               && (data().status == 'approved'
                   ? (data().decidedBy == request.auth.uid && data().decidedAt == request.time)
                   : data().decidedBy == null)
@@ -488,13 +508,14 @@ service cloud.firestore {
           && data().createdAt == request.time
           && (
             // Under the threshold it counts at once, whoever entered it.
-            (data().status == 'approved' && !needsTwo() && newKeys().size() == 0)
-            // At or over it, pending — carrying the writer's own approval if
-            // they are an owner, and nobody else's.
-            || (data().status == 'pending' && needsTwo() && (
-                 newKeys().size() == 0
-                 || (newKeys().size() == 1 && request.auth.uid in newKeys() && isOwner())
-               ))
+            (!needsApproval() && data().status == 'approved' && newKeys().size() == 0)
+            // At or over it: zero approvals stays pending (finance cannot
+            // self-approve); one owner's own approval follows whatever the
+            // policy's required count says — approved outright if that is
+            // all it asks for, pending otherwise.
+            || (needsApproval() && newKeys().size() == 0 && data().status == 'pending')
+            || (needsApproval() && newKeys().size() == 1 && request.auth.uid in newKeys() && isOwner()
+                && statusMatchesApprovals(requiredApprovers()))
           )
           && existsAfter(auditPath('expense_' + id));
         // Only the decision changes, only by an owner, only while pending.
@@ -520,7 +541,7 @@ service cloud.firestore {
               data().diff(resource.data).affectedKeys()
                    .hasOnly(['approvals', 'status', 'decidedBy', 'decidedByName', 'decidedAt'])
               && addsOwnApprovalOnly()
-              && statusMatchesApprovals(resource.data.amount >= threshold() ? 2 : 1)
+              && statusMatchesApprovals(resource.data.amount >= threshold() ? requiredApprovers() : 1)
               && (data().status == 'approved'
                   ? (data().decidedBy == request.auth.uid && data().decidedAt == request.time)
                   : data().decidedBy == null)
@@ -561,6 +582,27 @@ service cloud.firestore {
               ? data().sealedAt == request.time
               : (!('sealedAt' in data()) || data().sealedAt == null))
           && existsAfter(auditPath('seal_' + request.auth.uid));
+        allow delete: if false;
+      }
+
+      // ── Approvals and payroll policy ─────────────────────────────────────
+      //
+      // One document, `policy/approvals`: how many owners a large spend
+      // needs (1 to 3), the payroll payday (absent means the month's last
+      // day, today's only behaviour), and a new lease's default due day. An
+      // operational setting, not a money write, so — like the building's own
+      // settings — it asks for no audit entry of its own; the app writes one
+      // anyway, for the trail.
+      match /policy/{id} {
+        allow read: if isMember();
+        allow create, update: if isOwner()
+          && id == 'approvals'
+          && data().requiredApprovers is int
+          && data().requiredApprovers >= 1 && data().requiredApprovers <= 3
+          && (!('payday' in data()) || data().payday == null
+              || (data().payday is int && data().payday >= 1 && data().payday <= 31))
+          && data().defaultDueDay is int
+          && data().defaultDueDay >= 1 && data().defaultDueDay <= 31;
         allow delete: if false;
       }
 
