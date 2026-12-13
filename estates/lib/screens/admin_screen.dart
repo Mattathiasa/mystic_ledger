@@ -178,13 +178,13 @@ class _AdminScreenState extends State<AdminScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            KeyedSubtree(key: _anchors[SetupStepId.accounts], child: _AccountsSection(state: s, canEdit: canEdit)),
+            KeyedSubtree(key: _anchors[SetupStepId.accounts], child: _AccountsSection(state: s, canEdit: s.can('settings'))),
             const SizedBox(height: 20),
             KeyedSubtree(key: _anchors[SetupStepId.units], child: _FloorsSection(state: s)),
             const SizedBox(height: 20),
             KeyedSubtree(key: _anchors[SetupStepId.leases], child: _LeasesSection(state: s)),
             const SizedBox(height: 20),
-            KeyedSubtree(key: _anchors[SetupStepId.staff], child: _StaffSection(state: s, canEdit: canEdit)),
+            KeyedSubtree(key: _anchors[SetupStepId.staff], child: _StaffSection(state: s, canEdit: s.can('payroll'))),
             const SizedBox(height: 20),
             KeyedSubtree(
               key: _anchors[SetupStepId.rules],
@@ -329,7 +329,7 @@ class _DeadlinesSection extends StatelessWidget {
             DeadlineRow(deadline: d),
             const SizedBox(height: 6),
           ],
-          if (s.role.canWrite)
+          if (s.can('settings'))
             TextButton(onPressed: () => showDeadlineForm(context), child: const T('+ ADD DEADLINE')),
         ]),
       ),
@@ -627,7 +627,7 @@ class _LeasesSection extends StatelessWidget {
     final leases = state.leasesByUnit;
     // "12 of 32 entered": how many units that could be let have a lease.
     final lettable = state.units.where((u) => u.type != UnitType.parking).length;
-    final canEdit = state.role.canWrite;
+    final canEdit = state.can('leases');
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       GroupHeading(
@@ -1321,7 +1321,7 @@ class _FloorsSection extends StatelessWidget {
     final groups = state.floorGroups;
     final parking = state.units.where((u) => u.type == UnitType.parking).length;
     final rooms = state.units.length - parking;
-    final canEdit = state.role.canWrite;
+    final canEdit = state.can('settings');
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       GroupHeading(
@@ -2090,10 +2090,23 @@ class _PolicySection extends StatefulWidget {
   State<_PolicySection> createState() => _PolicySectionState();
 }
 
+/// What each row of the matrix means, in the order it's shown.
+const Map<String, String> _capabilityLabels = {
+  'invoices': 'Invoices — issue rent invoices, send reminders',
+  'payments': 'Payments — record, reverse, check against the bank',
+  'expenses-enter': 'Expenses — enter a bill',
+  'transfers-enter': 'Transfers — move money between accounts',
+  'leases': 'Leases — sign, end, import tenants',
+  'settings': 'Settings — units, floors, accounts, deadlines',
+  'payroll': 'Payroll — staff, pay runs, paid-over records',
+};
+
 class _PolicySectionState extends State<_PolicySection> {
   late int _requiredApprovers = widget.state.policy.requiredApprovers;
   late final _payday = TextEditingController(text: widget.state.policy.payday?.toString() ?? '');
   late final _defaultDueDay = TextEditingController(text: '${widget.state.policy.defaultDueDay}');
+  late final Set<String> _finance = {...widget.state.policy.financeCapabilities};
+  late final Set<String> _stakeholder = {...widget.state.policy.stakeholderCapabilities};
   bool _busy = false;
 
   @override
@@ -2122,7 +2135,9 @@ class _PolicySectionState extends State<_PolicySection> {
         payday: payday,
         clearPayday: payday == null,
         defaultDueDay: defaultDueDay,
-        summary: 'changed approvals and payroll policy',
+        financeCapabilities: _finance,
+        stakeholderCapabilities: _stakeholder,
+        summary: 'changed approvals, payroll and the permissions matrix',
       );
       if (mounted) showResult(context, 'Policy saved');
     } catch (e) {
@@ -2170,6 +2185,42 @@ class _PolicySectionState extends State<_PolicySection> {
             keyboardType: TextInputType.number,
             decoration: InputDecoration(labelText: tr('DEFAULT DUE DAY FOR A NEW LEASE')),
           ),
+          const SizedBox(height: 20),
+          Text(tr('WHAT FINANCE AND A STAKEHOLDER CAN DO'), style: Grimoire.label()),
+          const SizedBox(height: 4),
+          const Observation('An owner always has everything. Approving a large expense or transfer '
+              'stays owner-only no matter how this is set.'),
+          const SizedBox(height: 10),
+          Row(children: [
+            const Expanded(flex: 3, child: SizedBox()),
+            Expanded(child: Text(tr('OWNER'), style: Grimoire.label(size: 10), textAlign: TextAlign.center)),
+            Expanded(child: Text(tr('FINANCE'), style: Grimoire.label(size: 10), textAlign: TextAlign.center)),
+            Expanded(child: Text(tr('STAKEHOLDER'), style: Grimoire.label(size: 10), textAlign: TextAlign.center)),
+          ]),
+          for (final capability in kCapabilities)
+            Row(children: [
+              Expanded(flex: 3, child: Text(tr(_capabilityLabels[capability] ?? capability))),
+              const Expanded(
+                child: Checkbox(value: true, onChanged: null),
+              ),
+              Expanded(
+                child: Checkbox(
+                  value: _finance.contains(capability),
+                  onChanged: on
+                      ? (v) => setState(() => v == true ? _finance.add(capability) : _finance.remove(capability))
+                      : null,
+                ),
+              ),
+              Expanded(
+                child: Checkbox(
+                  value: _stakeholder.contains(capability),
+                  onChanged: on
+                      ? (v) =>
+                          setState(() => v == true ? _stakeholder.add(capability) : _stakeholder.remove(capability))
+                      : null,
+                ),
+              ),
+            ]),
           if (on) ...[
             const SizedBox(height: 14),
             FilledButton(onPressed: _busy ? null : _save, child: Text(tr(_busy ? 'SAVING…' : 'SAVE'))),
