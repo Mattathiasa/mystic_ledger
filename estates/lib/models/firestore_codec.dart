@@ -26,6 +26,9 @@ T readEnum<T extends Enum>(List<T> values, Object? v, T fallback) {
   return fallback;
 }
 
+Set<String> readStringSet(Object? v, Set<String> fallback) =>
+    v is List ? v.whereType<String>().toSet() : fallback;
+
 /// Date-only comparison helper: strips the time so "due Dec 5" is not overdue
 /// until Dec 6 regardless of the hour.
 DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);

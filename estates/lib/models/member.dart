@@ -5,9 +5,6 @@ import 'firestore_codec.dart';
 enum MemberRole { owner, finance, stakeholder }
 
 extension MemberRolePermissions on MemberRole {
-  /// Record payments, add expenses, issue invoices, file reversals.
-  bool get canWrite => this == MemberRole.owner || this == MemberRole.finance;
-
   /// Approve or reject expenses above the threshold.
   bool get canApprove => this == MemberRole.owner;
 
