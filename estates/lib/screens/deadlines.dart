@@ -90,9 +90,9 @@ class DeadlineRow extends StatelessWidget {
     final urgent = !d.done && left <= 7;
     return LedgerRow(
       color: d.done ? Grimoire.slipHighest : (left < 0 ? Grimoire.oxbloodWash : Grimoire.parchment),
-      onTap: s.role.canWrite && !compact ? () => showDeadlineForm(context, existing: d) : null,
+      onTap: s.can('settings') && !compact ? () => showDeadlineForm(context, existing: d) : null,
       child: Row(children: [
-        if (s.role.canWrite && !compact)
+        if (s.can('settings') && !compact)
           Checkbox(
             value: d.done,
             activeColor: Grimoire.forest,
@@ -115,7 +115,7 @@ class DeadlineRow extends StatelessWidget {
         ],
         Text(deadlineWhen(d, s.today),
             style: Grimoire.label(size: 10, color: urgent ? Grimoire.oxblood : Grimoire.inkSoft)),
-        if (s.role.canManage && !compact)
+        if (s.can('settings') && !compact)
           IconButton(
             tooltip: tr('Remove'),
             icon: const Icon(Icons.delete_outline, size: 20),

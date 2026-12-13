@@ -64,7 +64,7 @@ class OverviewScreen extends StatelessWidget {
                 onPressed: () => EstatesShell.goTo(context, 'Reports'),
                 child: const T('EXPORT REPORT'),
               ),
-            if (wide && s.role.canWrite) ...[
+            if (wide && s.can('payments')) ...[
               const SizedBox(width: 8),
               FilledButton(
                 onPressed: () => showRecordPaymentSheet(context),
@@ -80,13 +80,13 @@ class OverviewScreen extends StatelessWidget {
             Text(tr(eyebrow).toUpperCase(), style: Grimoire.label(size: 11)),
             const SizedBox(height: 16),
             _BankCards(state: s, wide: wide),
-            if (s.role.canWrite) _IssueBanner(state: s),
+            if (s.can('invoices')) _IssueBanner(state: s),
             // Also the mobile "Today" tab: this screen is what the phone's
             // first destination shows.
             LeaseAlertBanner(compact: !wide),
-            if (!wide && s.role.canWrite) ...[
+            if (!wide && (s.can('payments') || s.can('expenses-enter'))) ...[
               const SizedBox(height: 14),
-              const _PhoneActions(),
+              _PhoneActions(state: s),
             ],
             const SizedBox(height: 24),
             if (wide)
@@ -371,32 +371,38 @@ class _BankCard extends StatelessWidget {
 /// The phone's two big buttons: the two things somebody standing in the
 /// building actually does.
 class _PhoneActions extends StatelessWidget {
-  const _PhoneActions();
+  const _PhoneActions({required this.state});
+  final EstatesState state;
 
   @override
-  Widget build(BuildContext context) => Row(children: [
-        Expanded(
-          child: _ActionTile(
-            sign: '+',
-            label: 'RECORD PAYMENT',
-            background: Grimoire.gold,
-            foreground: Colors.white,
-            signColor: Colors.white,
-            onTap: () => showRecordPaymentSheet(context),
-          ),
+  Widget build(BuildContext context) {
+    final tiles = [
+      if (state.can('payments'))
+        _ActionTile(
+          sign: '+',
+          label: 'RECORD PAYMENT',
+          background: Grimoire.gold,
+          foreground: Colors.white,
+          signColor: Colors.white,
+          onTap: () => showRecordPaymentSheet(context),
         ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _ActionTile(
-            sign: '−',
-            label: 'ADD EXPENSE',
-            background: Grimoire.slipHigh,
-            foreground: Grimoire.ink,
-            signColor: Grimoire.oxblood,
-            onTap: () => EstatesShell.goTo(context, 'Expenses'),
-          ),
+      if (state.can('expenses-enter'))
+        _ActionTile(
+          sign: '−',
+          label: 'ADD EXPENSE',
+          background: Grimoire.slipHigh,
+          foreground: Grimoire.ink,
+          signColor: Grimoire.oxblood,
+          onTap: () => EstatesShell.goTo(context, 'Expenses'),
         ),
-      ]);
+    ];
+    return Row(children: [
+      for (final (i, tile) in tiles.indexed) ...[
+        if (i > 0) const SizedBox(width: 10),
+        Expanded(child: tile),
+      ],
+    ]);
+  }
 }
 
 class _ActionTile extends StatelessWidget {

@@ -121,7 +121,7 @@ class _TenantImportScreenState extends State<_TenantImportScreen> {
             OutlinedButton(onPressed: () => _check(s), child: const T('CHECK')),
             const SizedBox(width: 10),
             FilledButton(
-              onPressed: _busy || ready == 0 || !s.role.canWrite ? null : () => _import(s),
+              onPressed: _busy || ready == 0 || !s.can('leases') ? null : () => _import(s),
               child: Text(_busy ? 'IMPORTING…' : 'IMPORT $ready'),
             ),
           ]),

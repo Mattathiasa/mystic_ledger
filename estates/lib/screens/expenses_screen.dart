@@ -38,7 +38,7 @@ class ExpensesScreen extends StatelessWidget {
           titleTextStyle: Grimoire.display(28),
           toolbarTextStyle: Grimoire.display(18),
           actions: [
-            if (s.role.canWrite)
+            if (s.can('expenses-enter'))
               FilledButton(onPressed: () => showAddExpenseSheet(context), child: const T('+ ADD EXPENSE')),
             const SizedBox(width: 8),
           ],

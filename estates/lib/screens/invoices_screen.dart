@@ -43,16 +43,16 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
           titleTextStyle: Grimoire.display(28),
           toolbarTextStyle: Grimoire.display(18),
           actions: [
-            if (s.role.canWrite && toIssue.isNotEmpty)
+            if (s.can('invoices') && toIssue.isNotEmpty)
               OutlinedButton(
                 onPressed: () => _issue(context, s, toIssue.length),
                 child: Text('ISSUE ${toIssue.length} FOR ${monthName(today.month).toUpperCase()}'),
               ),
-            if (s.role.canWrite && s.owing.isNotEmpty) ...[
+            if (s.can('invoices') && s.owing.isNotEmpty) ...[
               const SizedBox(width: 8),
               OutlinedButton(onPressed: () => showRemindersList(context), child: const T('REMINDERS')),
             ],
-            if (s.role.canWrite) ...[
+            if (s.can('payments')) ...[
               const SizedBox(width: 8),
               FilledButton(onPressed: () => showRecordPaymentSheet(context), child: const T('+ RECORD PAYMENT')),
             ],
@@ -80,7 +80,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                   ? const Padding(padding: EdgeInsets.all(24), child: T('No invoices here.'))
                   : Column(children: [
                       for (final v in shown) ...[
-                        _InvoiceRow(view: v, canPay: s.role.canWrite),
+                        _InvoiceRow(view: v, canPay: s.can('payments')),
                         const SizedBox(height: 6),
                       ],
                     ]),

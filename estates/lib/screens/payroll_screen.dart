@@ -67,12 +67,12 @@ class _PayrollScreenState extends State<PayrollScreen> {
           titleTextStyle: Grimoire.display(28),
           toolbarTextStyle: Grimoire.display(18),
           actions: [
-            if (s.role.canManage)
+            if (s.can('payroll'))
               OutlinedButton(
                 onPressed: () => showStaffForm(context, s),
                 child: const T('+ ADD STAFF'),
               ),
-            if (sealed == null && s.role.canManage) ...[
+            if (sealed == null && s.can('payroll')) ...[
               const SizedBox(width: 8),
               FilledButton(
                 onPressed: problem != null ? null : () => _seal(context, s, month),
@@ -104,7 +104,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
             ),
             const SizedBox(height: 20),
             if (lines.isEmpty)
-              _NoStaff(canManage: s.role.canManage, month: monthWords)
+              _NoStaff(canManage: s.can('payroll'), month: monthWords)
             else ...[
               if (sealed == null && problem != null) ...[
                 Slip(
@@ -594,7 +594,7 @@ class _PaidOverRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final over = _over;
-    final can = state.role.canManage && !over.done;
+    final can = state.can('payroll') && !over.done;
     return LedgerRow(
       color: Colors.transparent,
       onTap: can ? () => _ask(context) : null,

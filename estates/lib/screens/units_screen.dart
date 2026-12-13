@@ -37,9 +37,9 @@ class UnitsScreen extends StatelessWidget {
           titleTextStyle: Grimoire.display(28),
           toolbarTextStyle: Grimoire.display(18),
           actions: [
-            if (s.role.canWrite)
+            if (s.can('leases'))
               OutlinedButton(onPressed: () => showTenantImport(context), child: const T('IMPORT TENANTS')),
-            if (s.role.canWrite) ...[
+            if (s.can('settings')) ...[
               const SizedBox(width: 8),
               FilledButton(onPressed: () => showAddUnitDialog(context), child: const T('+ ADD UNIT')),
             ],
@@ -226,21 +226,24 @@ class _UnitDetail extends StatelessWidget {
           if (status != null) Stamp.forStatus(status),
         ]),
         const SizedBox(height: 16),
-        if (s.role.canWrite)
+        if (s.can('leases') || s.can('settings'))
           Padding(
             padding: const EdgeInsets.only(bottom: 14),
             child: Wrap(spacing: 8, runSpacing: 8, children: [
-              if (lease == null)
-                FilledButton(onPressed: () => showLeaseForm(context, unit: unit), child: const T('SIGN A LEASE'))
-              else ...[
-                OutlinedButton(onPressed: () => showLeaseForm(context, unit: unit, lease: lease), child: const T('EDIT LEASE')),
-                OutlinedButton(onPressed: () => confirmEndLease(context, lease), child: const T('MOVE-OUT')),
-                if (!s.hasOpeningBalance(lease.id))
-                  OutlinedButton(onPressed: () => showOpeningBalanceDialog(context, lease), child: const T('OPENING BALANCE')),
+              if (s.can('leases')) ...[
+                if (lease == null)
+                  FilledButton(onPressed: () => showLeaseForm(context, unit: unit), child: const T('SIGN A LEASE'))
+                else ...[
+                  OutlinedButton(onPressed: () => showLeaseForm(context, unit: unit, lease: lease), child: const T('EDIT LEASE')),
+                  OutlinedButton(onPressed: () => confirmEndLease(context, lease), child: const T('MOVE-OUT')),
+                  if (!s.hasOpeningBalance(lease.id))
+                    OutlinedButton(onPressed: () => showOpeningBalanceDialog(context, lease), child: const T('OPENING BALANCE')),
+                ],
+                if (balance > 0)
+                  OutlinedButton(onPressed: () => showReminderFor(context, unit.id), child: const T('REMIND')),
               ],
-              if (balance > 0)
-                OutlinedButton(onPressed: () => showReminderFor(context, unit.id), child: const T('REMIND')),
-              TextButton(onPressed: () => _editUnit(context, s, unit), child: const T('EDIT UNIT')),
+              if (s.can('settings'))
+                TextButton(onPressed: () => _editUnit(context, s, unit), child: const T('EDIT UNIT')),
             ]),
           ),
         if (lease == null)
@@ -276,7 +279,7 @@ class _UnitDetail extends StatelessWidget {
             ]),
           ),
           const SizedBox(height: 14),
-          if (s.role.canWrite && owing.isNotEmpty)
+          if (s.can('payments') && owing.isNotEmpty)
             FilledButton(
               onPressed: () => showRecordPaymentSheet(context, preselect: owing.first),
               child: const T('RECORD PAYMENT'),
@@ -347,7 +350,7 @@ class _UnitDetail extends StatelessWidget {
                         icon: const Icon(Icons.receipt_outlined, size: 20),
                         onPressed: () => showReceiptFor(context, p),
                       ),
-                    if (s.role.canWrite && !p.isReversal && !reversed.contains(p.id))
+                    if (s.can('payments') && !p.isReversal && !reversed.contains(p.id))
                       IconButton(
                         tooltip: tr('Reverse this payment'),
                         icon: const Icon(Icons.undo, size: 20),

@@ -67,7 +67,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 },
                 child: const T('STATEMENT EXPORT'),
               ),
-            if (s.role.canWrite && accounts.length >= 2) ...[
+            if (s.can('transfers-enter') && accounts.length >= 2) ...[
               const SizedBox(width: 8),
               FilledButton(
                 onPressed: () => _showMoveMoney(context, s),
@@ -83,7 +83,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
             Text(tr('As of today · ${shortDate(s.today)} · ETB').toUpperCase(), style: Grimoire.label(size: 11)),
             const SizedBox(height: 18),
             if (accounts.isEmpty)
-              _NoAccounts(canManage: s.role.canManage)
+              _NoAccounts(canManage: s.can('settings'))
             else ...[
               const Observation('Every owner sees the same balance. No one person holds the only copy.'),
               const SizedBox(height: 20),
@@ -108,7 +108,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 onPick: (id) => setState(() => _showing = id),
               ),
               const SizedBox(height: 20),
-              if (s.role.canWrite) _BankCheck(state: s, initialAccountId: showing),
+              if (s.can('payments')) _BankCheck(state: s, initialAccountId: showing),
             ],
           ]),
         ),
