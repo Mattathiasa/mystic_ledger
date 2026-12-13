@@ -576,14 +576,11 @@ class EstatesState extends ChangeNotifier {
       throw ArgumentError('Salaries are not supplier withholding — payroll has its own tax.');
     }
     final b = building!;
-    // Above the threshold a spend needs two different owners — so an owner
-    // entering one no longer waves it through on their own. Their own
-    // approval is recorded up front, leaving one more to find.
+    // Above the threshold a spend needs the policy's configured number of
+    // different owners. Their own approval is recorded up front — on its
+    // own if that is all the policy asks for, or leaving the rest to find.
     final needsApproval = amount >= b.approvalThreshold;
-    final mine = role == MemberRole.owner
-        ? {repo.currentUid: Approval(name: repo.currentName, at: today)}
-        : const <String, Approval>{};
-    final e = Expense(
+    var e = Expense(
       id: repo.newId(),
       title: title.trim(),
       category: category,
@@ -595,11 +592,19 @@ class EstatesState extends ChangeNotifier {
       accountId: accountId,
       spentOn: spentOn,
       status: needsApproval ? ExpenseStatus.pending : ExpenseStatus.approved,
-      approvals: needsApproval ? mine : const {},
       createdBy: repo.currentUid,
       createdByName: repo.currentName,
       createdAt: today,
     );
+    if (needsApproval && role == MemberRole.owner) {
+      e = e.approvedBy(
+        uid: repo.currentUid,
+        name: repo.currentName,
+        at: today,
+        threshold: b.approvalThreshold,
+        requiredApprovers: policy.requiredApprovers,
+      );
+    }
     return repo.addExpense(e).then((_) async {
       // Only a spend that is actually waiting on somebody. One that went
       // straight through needs no decision, so there is nobody to wake.
@@ -1206,10 +1211,7 @@ class EstatesState extends ChangeNotifier {
           '${approvalsRequired(amount, threshold, requiredApprovers: policy.requiredApprovers)} owners and the building has $ownerCount. '
           'Invite another owner from Members & Audit.');
     }
-    final mine = role == MemberRole.owner
-        ? {repo.currentUid: Approval(name: repo.currentName, at: today)}
-        : const <String, Approval>{};
-    final t = Transfer(
+    var t = Transfer(
       id: repo.newId(),
       fromAccountId: fromAccountId,
       toAccountId: toAccountId,
@@ -1219,9 +1221,17 @@ class EstatesState extends ChangeNotifier {
       recordedBy: repo.currentUid,
       recordedByName: repo.currentName,
       status: needsApproval ? TransferStatus.pending : TransferStatus.approved,
-      approvals: needsApproval ? mine : const {},
       recordedAt: today,
     );
+    if (needsApproval && role == MemberRole.owner) {
+      t = t.approvedBy(
+        uid: repo.currentUid,
+        name: repo.currentName,
+        at: today,
+        threshold: threshold,
+        requiredApprovers: policy.requiredApprovers,
+      );
+    }
     final problem = t.problem;
     if (problem != null) throw ArgumentError(problem);
     return repo
@@ -1229,7 +1239,7 @@ class EstatesState extends ChangeNotifier {
           t,
           summary: 'moved ${Money.format(amount)} from ${accountName(fromAccountId)} '
               'to ${accountName(toAccountId)} — "${t.reason}"'
-              '${needsApproval ? ', waiting for two owners' : ''}',
+              '${t.status == TransferStatus.pending ? ', waiting for more owners' : ''}',
         )
         .then((_) async {
       if (t.status == TransferStatus.pending) {

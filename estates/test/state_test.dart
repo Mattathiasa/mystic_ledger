@@ -1068,5 +1068,65 @@ void main() {
       );
       expect(s.approvalsStillNeeded(big), 1);
     });
+
+    test('a required-approvers count of one lets the creating owner complete a large expense on the spot', () async {
+      final s = await load();
+      await s.updatePolicy(requiredApprovers: 1, summary: 'test');
+      await _settle();
+      final before = s.balanceFor('current');
+      await s.addExpense(
+        title: 'New lift',
+        category: ExpenseCategory.repairs,
+        amount: Money.birr(50000),
+        hasVatInvoice: false,
+        accountId: 'current',
+        spentOn: today,
+      );
+      await _settle();
+      final e = s.expenses.firstWhere((x) => x.title == 'New lift');
+      expect(e.status, ExpenseStatus.approved, reason: 'one owner is all the policy asks for');
+      expect(e.decidedBy, 'tizita');
+      expect(e.approvals.keys, ['tizita']);
+      expect(s.balanceFor('current'), before - Money.birr(50000), reason: 'an approved expense counts at once');
+    });
+
+    test('a required-approvers count of three still leaves a large expense pending on the creating owner alone', () async {
+      final s = await load();
+      await s.updatePolicy(requiredApprovers: 3, summary: 'test');
+      await _settle();
+      await s.addExpense(
+        title: 'New lift',
+        category: ExpenseCategory.repairs,
+        amount: Money.birr(50000),
+        hasVatInvoice: false,
+        accountId: 'current',
+        spentOn: today,
+      );
+      await _settle();
+      final e = s.expenses.firstWhere((x) => x.title == 'New lift');
+      expect(e.status, ExpenseStatus.pending);
+      expect(e.approvals.keys, ['tizita']);
+      expect(s.approvalsStillNeeded(e), 2);
+    });
+
+    test('a required-approvers count of one lets the recording owner complete a large transfer on the spot', () async {
+      final s = await load();
+      await s.updatePolicy(requiredApprovers: 1, summary: 'test');
+      await _settle();
+      final before = s.balanceFor('savings');
+      final big = (s.building!.approvalThreshold) + Money.birr(1000);
+      await s.recordTransfer(
+        fromAccountId: 'current',
+        toAccountId: 'savings',
+        amount: big,
+        reason: 'Q2 tax advance',
+        movedOn: today,
+      );
+      await _settle();
+      final t = s.transfers.first;
+      expect(t.status, TransferStatus.approved);
+      expect(t.decidedBy, 'tizita');
+      expect(s.balanceFor('savings'), before + big, reason: 'an approved transfer moves at once');
+    });
   });
 }
