@@ -48,6 +48,13 @@ class MonthReport {
 
 bool _inMonth(DateTime d, int y, int m) => d.year == y && d.month == m;
 
+/// The last [count] months ending with [end] (inclusive), oldest first —
+/// what "trailing N months" means everywhere this app shows a trend.
+/// `DateTime`'s own month overflow handles the year rolling back, so
+/// January minus one is December of the year before without special-casing it.
+List<DateTime> trailingMonths(DateTime end, int count) =>
+    [for (var i = count - 1; i >= 0; i--) DateTime(end.year, end.month - i)];
+
 MonthReport buildMonthReport({
   required int year,
   required int month,

@@ -30,6 +30,19 @@ void main() {
     expect(r.rentInvoiced, greaterThan(0));
   });
 
+  test('trailingMonths ends with the given month, oldest first', () {
+    final months = trailingMonths(DateTime(2026, 12), 6);
+    expect(months, [
+      DateTime(2026, 7), DateTime(2026, 8), DateTime(2026, 9),
+      DateTime(2026, 10), DateTime(2026, 11), DateTime(2026, 12),
+    ]);
+  });
+
+  test('trailingMonths rolls the year back across January', () {
+    final months = trailingMonths(DateTime(2026, 2), 4);
+    expect(months, [DateTime(2025, 11), DateTime(2025, 12), DateTime(2026, 1), DateTime(2026, 2)]);
+  });
+
   test('exports have a header and one line per item', () async {
     final s = EstatesState(DemoEstatesRepository(today: today), clock: () => today);
     await _settle();
