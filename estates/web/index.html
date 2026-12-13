@@ -19,18 +19,18 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="theme-color" content="#735C00">
-  <meta name="description" content="Tewekay Profile — your building's trusted representative: rent, expenses and tax in one clear profile.">
+  <meta name="description" content="Clarion — your building's trusted representative: rent, expenses and tax in one clear profile.">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="Tewekay Profile">
+  <meta name="apple-mobile-web-app-title" content="Clarion">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>Tewekay Profile</title>
+  <title>Clarion</title>
   <link rel="manifest" href="manifest.json">
 
   <!--
@@ -132,7 +132,7 @@
 <body>
   <div id="boot" role="status" aria-live="polite">
     <div>
-      <div class="mark">Tewekay</div>
+      <div class="mark">Clarion</div>
       <div class="sub">PROFILE</div>
     </div>
     <div class="rule" aria-hidden="true"></div>
@@ -147,12 +147,15 @@
       var boot = document.getElementById('boot');
       if (!boot) return;
 
-      // Speak whichever language the visitor already chose. `tewekay.lang` is
+      // Speak whichever language the visitor already chose. `clarion.lang` is
       // written by the landing page's lang.js and is exactly 'en' or 'am';
-      // the Flutter preference is shared_preferences' own key, whose encoding
-      // is its business, so that one is only tested for containing 'am'.
+      // `tewekay.lang` was the key before the rename and is still read once,
+      // so a returning visitor keeps the choice they already made. The Flutter
+      // preference is shared_preferences' own key, whose encoding is its
+      // business, so that one is only tested for containing 'am'.
       try {
-        var site = localStorage.getItem('tewekay.lang');
+        var site = localStorage.getItem('clarion.lang') ||
+            localStorage.getItem('tewekay.lang');
         var app = localStorage.getItem('flutter.estates.language') || '';
         if (site === 'am' || (site === null && app.indexOf('am') !== -1)) {
           document.documentElement.lang = 'am';

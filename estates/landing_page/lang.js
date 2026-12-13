@@ -9,12 +9,16 @@
 // browser with storage blocked — and a language preference is not worth taking
 // the page down for, so both calls are guarded.
 
-const KEY = 'tewekay.lang';
+const KEY = 'clarion.lang';
+// The key before the rename. Still read once when the new one is empty, so a
+// visitor who already chose Amharic does not get put back in English.
+const OLD_KEY = 'tewekay.lang';
 
 /// 'am' only when that is actually what is stored; anything else is English.
 export function savedLang() {
   try {
-    return localStorage.getItem(KEY) === 'am' ? 'am' : 'en';
+    const v = localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY);
+    return v === 'am' ? 'am' : 'en';
   } catch (_) {
     return 'en';
   }

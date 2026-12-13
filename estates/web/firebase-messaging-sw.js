@@ -1,4 +1,4 @@
-// Web push for Tewekay Profile.
+// Web push for Clarion.
 //
 // This file is hand-written on purpose. Flutter's own `flutter_service_worker.js`
 // is a self-unregistering stub, and `firebase_messaging` on the web will not
@@ -30,7 +30,7 @@ const messaging = firebase.messaging();
 messaging.onBackgroundMessage((message) => {
   const n = message.notification ?? {};
   const data = message.data ?? {};
-  self.registration.showNotification(n.title ?? 'Tewekay Profile', {
+  self.registration.showNotification(n.title ?? 'Clarion', {
     body: n.body ?? '',
     icon: '/app/icons/Icon-192.png',
     badge: '/app/icons/Icon-192.png',
