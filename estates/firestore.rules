@@ -72,12 +72,16 @@ service cloud.firestore {
       // Seven capabilities, matching lib/models/building_policy.dart's
       // kCapabilities exactly — keep the two lists in sync by hand, there is
       // no way to share one constant between Dart and rules. An owner always
-      // has every one; finance holds whatever the policy document's matrix
-      // grants them, same fallback shape as every other policy field:
-      // absent means today's old behaviour (finance had canWrite's five)
-      // rather than nothing at all.
+      // has every one; finance and the building manager hold whatever the
+      // policy document's matrix grants them, same fallback shape as every
+      // other policy field: absent means today's old behaviour (finance had
+      // canWrite's five, a manager the day-to-day four) rather than nothing
+      // at all.
       function defaultFinanceCapabilities() {
         return ['invoices', 'payments', 'expenses-enter', 'transfers-enter', 'leases'];
+      }
+      function defaultManagerCapabilities() {
+        return ['invoices', 'payments', 'expenses-enter', 'leases'];
       }
       function can(capability) {
         return isMember() && (
@@ -86,6 +90,11 @@ service cloud.firestore {
                 (exists(policyPath()) && 'financeCapabilities' in get(policyPath()).data)
                   ? capability in get(policyPath()).data.financeCapabilities
                   : capability in defaultFinanceCapabilities()
+              ))
+          || ('manager' in roles() && (
+                (exists(policyPath()) && 'managerCapabilities' in get(policyPath()).data)
+                  ? capability in get(policyPath()).data.managerCapabilities
+                  : capability in defaultManagerCapabilities()
               ))
         );
       }
@@ -103,6 +112,9 @@ service cloud.firestore {
             ('finance' in roles()
               && (!(exists(policyPath()) && 'financeCapabilities' in get(policyPath()).data)
                   || get(policyPath()).data.financeCapabilities.size() > 0))
+            || ('manager' in roles()
+              && (!(exists(policyPath()) && 'managerCapabilities' in get(policyPath()).data)
+                  || get(policyPath()).data.managerCapabilities.size() > 0))
           )
         );
       }
@@ -663,7 +675,8 @@ service cloud.firestore {
               || (data().payday is int && data().payday >= 1 && data().payday <= 31))
           && data().defaultDueDay is int
           && data().defaultDueDay >= 1 && data().defaultDueDay <= 31
-          && capabilityListOk('financeCapabilities');
+          && capabilityListOk('financeCapabilities')
+          && capabilityListOk('managerCapabilities');
         allow delete: if false;
       }
 

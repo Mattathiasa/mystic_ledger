@@ -45,7 +45,7 @@ beforeEach(async () => {
       name: 'Test Tower', city: 'Addis Ababa', floorCount: 10, ownership: 'unset', coOwners: [],
       vatRegistered: true, approvalThreshold: 3000000, createdBy: 'owner', closedThrough: null,
     });
-    for (const [uid, roles] of [['owner', ['owner']], ['owner2', ['owner']], ['fin', ['finance']], ['stake', ['finance']]]) {
+    for (const [uid, roles] of [['owner', ['owner']], ['owner2', ['owner']], ['fin', ['finance']], ['stake', ['finance']], ['mgr', ['manager']]]) {
       await setDoc(doc(db, path('members', uid)), { uid, name: uid, email: `${uid}@x.et`, roles, note: '' });
     }
     await setDoc(doc(db, path('invoices', 'L1_202612')), {
@@ -143,7 +143,7 @@ describe('finding which buildings you are in', () => {
 
 describe('reading', () => {
   it('members of any role can read the building and its ledger', async () => {
-    for (const uid of ['owner', 'fin', 'stake']) {
+    for (const uid of ['owner', 'fin', 'stake', 'mgr']) {
       await assertSucceeds(getDoc(doc(as(uid), 'buildings', B)));
       await assertSucceeds(getDoc(doc(as(uid), path('payments', 'p0'))));
     }
@@ -166,6 +166,28 @@ describe('payments', () => {
 
   it('a payment without its audit entry is refused', async () => {
     await assertFails(setDoc(doc(as('fin'), path('payments', 'p2')), payment('fin')));
+  });
+
+  it('a manager records a payment with an audit entry', async () => {
+    const db = as('mgr');
+    const b = writeBatch(db);
+    b.set(doc(db, path('payments', 'pm1')), payment('mgr'));
+    b.set(doc(db, path('audit', 'payment_pm1')), audit('mgr', 'payment'));
+    await assertSucceeds(b.commit());
+  });
+
+  it('a manager without the payments capability cannot record one', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), path('policy', 'approvals')), {
+        requiredApprovers: 2, payday: null, defaultDueDay: 5,
+        financeCapabilities: ['invoices', 'payments', 'expenses-enter', 'transfers-enter', 'leases'],
+        managerCapabilities: ['invoices', 'expenses-enter', 'leases'],
+      }));
+    const db = as('mgr');
+    const b = writeBatch(db);
+    b.set(doc(db, path('payments', 'pm2')), payment('mgr'));
+    b.set(doc(db, path('audit', 'payment_pm2')), audit('mgr', 'payment'));
+    await assertFails(b.commit());
   });
 
   it('a member without the payments capability cannot record one', async () => {
@@ -1368,6 +1390,7 @@ describe('approvals and payroll policy', () => {
   const policy = (extra = {}) => ({
     requiredApprovers: 2, payday: null, defaultDueDay: 5,
     financeCapabilities: ['invoices', 'payments', 'expenses-enter', 'transfers-enter', 'leases'],
+    managerCapabilities: ['invoices', 'payments', 'expenses-enter', 'leases'],
     ...extra,
   });
 
@@ -1389,8 +1412,9 @@ describe('approvals and payroll policy', () => {
   it('finance cannot set it, but every member reads it', async () => {
     await assertFails(setDoc(policyRef('fin'), policy()));
     await assertFails(setDoc(policyRef('stake'), policy()));
+    await assertFails(setDoc(policyRef('mgr'), policy()));
     await assertSucceeds(setDoc(policyRef('owner'), policy()));
-    for (const uid of ['fin', 'stake', 'owner2']) {
+    for (const uid of ['fin', 'stake', 'mgr', 'owner2']) {
       await assertSucceeds(getDoc(policyRef(uid)));
     }
   });
@@ -1404,7 +1428,10 @@ describe('approvals and payroll policy', () => {
   it('the matrix is a closed list — nothing outside kCapabilities, at most seven', async () => {
     await assertSucceeds(setDoc(policyRef('owner'), policy({ financeCapabilities: ['payroll', 'settings'] })));
     await assertSucceeds(setDoc(policyRef('owner'), policy({ financeCapabilities: [] })));
+    await assertSucceeds(setDoc(policyRef('owner'), policy({ managerCapabilities: ['payroll'] })));
     await assertFails(setDoc(policyRef('owner'), policy({ financeCapabilities: ['made-up'] })));
+    await assertFails(setDoc(policyRef('owner'), policy({ managerCapabilities: ['made-up'] })));
+    await assertFails(setDoc(policyRef('owner'), policy({ managerCapabilities: 'leases' })));
     await assertFails(setDoc(policyRef('owner'), policy({
       financeCapabilities: ['invoices', 'payments', 'expenses-enter', 'transfers-enter', 'leases', 'settings', 'payroll', 'settings'],
     })));
