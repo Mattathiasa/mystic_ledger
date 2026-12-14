@@ -23,13 +23,18 @@ flutter run                  # phone layout (finance staff)
 `flutter create .` only adds the missing platform folders. It does not
 overwrite anything in `lib/` or `test/`.
 
-The sample building is **TAMSS** — Tizita, Mekides, Samuel and Sintayehu own
-it, Netsanet keeps the books, and Almaz reads them as a stakeholder while she
-lives in the ninth-floor tent house. On the **Members & Audit** page, tap a
-member to see the app as any of them: four owners means you can watch a large
-spend wait for a second signature. Nothing is saved in sample mode, and no
-shares are set — the Overview asks for those, as it would for a real
-building.
+The sample building is **TAMSS** — Tizita, Mekides, Samuel, Sintayehu and
+Almaz own it, Netsanet and an outsourced accountant keep the books, and
+Tizita also holds the Building Manager role, so `Owner + Building Manager`
+shows what more than one hat looks like. On the **Members & Audit** page, tap
+a member to see the app as any of them: five owners means you can watch a
+large spend wait for a second signature. Nothing is saved in sample mode.
+
+Roles are a set (`owner`, `manager`, `finance`), not one choice. What a
+manager or finance may do is the building's own permissions matrix in Admin.
+A platform super admin — a `superAdmin` custom claim, not a member — opens a
+separate **Platform** screen; see `CLAUDE.md` and the grant command in
+`server/README.md`.
 
 ## Release
 

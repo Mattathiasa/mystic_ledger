@@ -90,10 +90,12 @@ or a bank from a mockup.
 
 Names are where the line moved (Matty, Dec 2026). The **demo repository** is
 the TAMSS building: Tizita, Mekides, Samuel, Sintayehu **and Almaz** as
-owners, Netsanet and an outsourced accountant on finance, and one
-`[Stakeholder]` who reads everything and writes nothing. That is deliberate
-and tested — don't put `[Building name]` back. A **real Firestore building**
-still enters its own name, members and shares through Admin and invites.
+owners (five), Netsanet and an outsourced accountant on finance (two), and
+Tizita also holds the Building Manager role — `{owner, manager}`, the
+multi-role example the redesign wanted. There is no Stakeholder row. That is
+deliberate and tested — don't put `[Building name]` back. A **real Firestore
+building** still enters its own name, members and shares through Admin and
+invites.
 
 Three things the cast is carrying:
 
@@ -101,12 +103,49 @@ Three things the cast is carrying:
   seal.** One owner alone can do neither.
 - **Shares ARE seeded** — five holders at 20% each (`demo_repository.dart`),
   which is what makes the Overview read "The Five Shares" rather than ask for
-  them. `sharesProblem()` requires every shareholder to be an owner, which is
-  why the stakeholder holds none.
-- **`[Stakeholder]` is a placeholder, like `[Outsourced accountant]`** — a
-  real one is invited, never seeded. It exists so the read-only role can be
-  *looked at*: tap the row in Members & Audit and every button that writes
-  anything goes.
+  them. `sharesProblem()` requires every shareholder to be an owner.
+- **Tizita's note says why she has two hats** — "Opened the ledger · building
+  manager" — and her role stamp reads `Owner + Building Manager` from the
+  shared `rolesLabel()`.
+
+### Roles are a set
+
+A member (and an invite) holds a **non-empty set** of `MemberRole`:
+`{owner, manager, finance}`, in that enum order. There is no read-only
+Stakeholder role — it was deleted, and a stored `role: 'stakeholder'`, an
+unknown name or a corrupt list reads as `{finance}`, never Owner
+(`readRoles`). Several hats are ordinary: permissions are the union of what
+each role grants, and an owner short-circuits to everything. Labels, stamps
+and list order all come from the enum index, owner first. The app writes the
+`roles` list in that order so an invite's list compares equal to the
+membership's with a plain `==` in the rules (`rolesOk()`).
+
+What a manager and what finance may do is the building's own matrix on
+`policy/approvals` (seven closed capabilities, defaulting to finance's five
+and the manager's day-to-day four). Approval, members, settings, the seal and
+closing a month stay owner-only whatever the matrix says.
+
+### The platform super admin
+
+One person runs the service, not a building: a Firebase Auth **custom claim**
+`superAdmin: true`, never a `MemberRole` and never a member document. It is
+granted with
+`node server/scripts/grant-superadmin.mjs <email> [--revoke]`, which uses the
+same service account as the push API. The app reads it once per cold start
+(`PlatformSession.read`, one forced `getIdTokenResult(true)` in the non-demo
+auth-gate branch) and provides it above `EstatesState`; only that account
+gets the **Platform** destination.
+
+The claim opens exactly these doors: read any building (the building doc's
+`get` is split from its `list`, both admitting the claim), read every members
+list, change any member's roles, and edit the permissions matrix anywhere —
+all with the same `rolesOk()`/capability-list validation as owners. It opens
+no money door: payments, invoices, expenses, transfers, the seal, closed
+months, staff, pay runs and billing (`allow write: if false` still means
+false) all refuse it, and so does the building's own `update`. The rules test
+`isSuperAdmin()` **first** in every OR where the alternative would be a
+`get()` that fails for a non-member, because the claim is already in the
+token and costs no read.
 
 What the demo **deliberately leaves blank** is the building's own TIN and
 start date — `tin`, `goLiveDate` — so Admin's eight-step strip still has
@@ -388,8 +427,8 @@ functions, called from the same places. `demo.html` imports the same three,
 plus its own `demo.js` choreography: a gentler four-stage scroll/camera
 story than the landing page's own (this is a walkthrough, not a hero
 sequence), and `setGlow(role)` — a new capability on the scene controller —
-washing every floor gold, emerald, or dimmed grey as the three role cards
-come into view, so the model answers what the card next to it says in
+washing every floor gold, amber or emerald as the three role cards
+(Owner, Building Manager, Finance) come into view, so the model answers what the card next to it says in
 words. The role glow is bound to hover above `.roles-grid`'s 960px
 breakpoint (a fixed 3-column row there, so scroll position can't tell the
 cards apart) and to scroll below it (where they stack and pass one at a

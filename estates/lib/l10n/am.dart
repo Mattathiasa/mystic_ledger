@@ -851,6 +851,11 @@ const Map<String, String> amharic = {
   'OWNER': 'ባለቤት',
   'MANAGER': 'አስኪያጅ',
   'FINANCE': 'ፋይናንስ',
+  'Platform': 'መድረክ',
+  'EVERY BUILDING ON THE SERVICE': 'በአገልግሎቱ ላይ ያለ እያንዳንዱ ሕንፃ',
+  'MEMBERS': 'አባላት',
+  'Nobody holds a key yet.': 'እስካሁን ማንም ቁልፍ አልያዘም።',
+  'SAVE MATRIX': 'ማትሪክስ አስቀምጥ',
   'Invoices — issue rent invoices, send reminders':
       'የክፍያ ጥያቄዎች — የኪራይ ክፍያ ጥያቄ ማውጣት፣ ማስታወሻ መላክ',
   'Payments — record, reverse, check against the bank':

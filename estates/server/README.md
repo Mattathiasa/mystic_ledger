@@ -88,6 +88,24 @@ If pasting the three fields separately is easier, `FIREBASE_PROJECT_ID`,
 `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` work instead — the private
 key may keep its literal `\n` sequences, which `lib/admin.js` unescapes.
 
+## Granting the platform super admin
+
+One account can read every building and repair member roles and the
+permissions matrix anywhere. That account is a Firebase Auth custom claim,
+`superAdmin: true`, set by a local script — never a member document:
+
+```
+npm --prefix server install
+node server/scripts/grant-superadmin.mjs matty@example.com
+node server/scripts/grant-superadmin.mjs matty@example.com --revoke
+```
+
+It uses the same `FIREBASE_SERVICE_ACCOUNT` (or the three separate fields)
+the API does, and prints the uid. The flag takes effect on the next cold
+start: the app asks for a fresh token once per launch. The claim is not a
+way into the money — the rules still refuse payments, invoices, the seal,
+closed months, payroll and billing for it.
+
 ## Tests
 
 ```
