@@ -61,8 +61,11 @@ class BuildingPolicy {
 
   /// An owner always has every capability; it is never stored, never shown
   /// as an unlocked checkbox, and cannot be taken away by this matrix.
+  /// A building manager's own matrix arrives with the policy section that
+  /// edits it — until then a manager holds none of these.
   bool grants(MemberRole role, String capability) => switch (role) {
         MemberRole.owner => true,
+        MemberRole.manager => false,
         MemberRole.finance => financeCapabilities.contains(capability),
       };
 

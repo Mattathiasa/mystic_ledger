@@ -1,8 +1,8 @@
 import 'firestore_codec.dart';
 
-/// The two keys to the ledger. Firestore rules enforce the same split, so
+/// The three keys to the ledger. Firestore rules enforce the same split, so
 /// hiding a button in the UI is a convenience, not the security boundary.
-enum MemberRole { owner, finance }
+enum MemberRole { owner, manager, finance }
 
 extension MemberRolePermissions on MemberRole {
   /// Approve or reject expenses above the threshold.
@@ -13,6 +13,7 @@ extension MemberRolePermissions on MemberRole {
 
   String get label => switch (this) {
         MemberRole.owner => 'Owner',
+        MemberRole.manager => 'Building Manager',
         MemberRole.finance => 'Finance',
       };
 }

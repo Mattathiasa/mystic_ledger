@@ -31,7 +31,7 @@ class MembersScreen extends StatelessWidget {
           sliver: SliverList.list(children: [
             Text(tr('Who holds a key · what they did').toUpperCase(), style: Grimoire.label(size: 11)),
             const SizedBox(height: 22),
-            const ResponsiveGrid(columns: 2, minItemWidth: 220, gap: 18, children: [
+            const ResponsiveGrid(columns: 3, minItemWidth: 220, gap: 18, children: [
               _RoleCard(
                 role: 'Owner',
                 title: 'Holds the seal',
@@ -39,6 +39,14 @@ class MembersScreen extends StatelessWidget {
                 color: Grimoire.goldWash,
                 ink: Grimoire.onGoldWash,
                 tilt: -0.6,
+              ),
+              _RoleCard(
+                role: 'Building Manager',
+                title: 'Runs the day-to-day',
+                body: 'Records rent, invoices and expenses. Cannot approve a large spend, seal the ledger or change settings.',
+                color: Grimoire.slipHigh,
+                ink: Grimoire.inkSoft,
+                tilt: -0.4,
               ),
               _RoleCard(
                 role: 'Finance',
@@ -195,6 +203,7 @@ class MembersScreen extends StatelessWidget {
 
   Widget _roleStamp(MemberRole r) => switch (r) {
         MemberRole.owner => const Stamp('Owner', background: Grimoire.goldWash, foreground: Grimoire.onGoldWash),
+        MemberRole.manager => const Stamp('Building Manager', background: Grimoire.slipHighest, foreground: Grimoire.inkSoft),
         MemberRole.finance => const Stamp('Finance', background: Grimoire.forestWash, foreground: Grimoire.onForestWash),
       };
 }

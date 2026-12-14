@@ -381,6 +381,7 @@ class _LoadProblem extends StatelessWidget {
 
 String _roleLine(MemberRole r) => switch (r) {
       MemberRole.owner => 'Sees all, approves, manages members',
+      MemberRole.manager => 'May run leases, invoices and payments',
       MemberRole.finance => 'May record and reverse entries',
     };
 
@@ -392,6 +393,7 @@ class _RoleStamp extends StatelessWidget {
   Widget build(BuildContext context) {
     final (bg, fg) = switch (role) {
       MemberRole.owner => (Grimoire.goldWash, Grimoire.onGoldWash),
+      MemberRole.manager => (Grimoire.slipHighest, Grimoire.inkSoft),
       MemberRole.finance => (Grimoire.forestWash, Grimoire.onForestWash),
     };
     return Container(
