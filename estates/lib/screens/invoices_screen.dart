@@ -12,6 +12,7 @@ import '../models/payment.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/grimoire_widgets.dart';
+import '../widgets/responsive.dart';
 import '../widgets/account_picker.dart';
 
 class InvoicesScreen extends StatefulWidget {
@@ -39,28 +40,37 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
           pinned: true,
           backgroundColor: Grimoire.appBar,
           foregroundColor: Grimoire.ink,
-          title: Text(tr('Rent & Invoices')),
-          titleTextStyle: Grimoire.display(28),
+          title: Text(tr('Rent & Invoices'), maxLines: 1, overflow: TextOverflow.ellipsis),
+          titleTextStyle: Grimoire.display(isCompact(context) ? 22 : 28),
           toolbarTextStyle: Grimoire.display(18),
           actions: [
-            if (s.can('invoices') && toIssue.isNotEmpty)
-              OutlinedButton(
-                onPressed: () => _issue(context, s, toIssue.length),
-                child: Text('ISSUE ${toIssue.length} FOR ${monthName(today.month).toUpperCase()}'),
-              ),
-            if (s.can('invoices') && s.owing.isNotEmpty) ...[
-              const SizedBox(width: 8),
-              OutlinedButton(onPressed: () => showRemindersList(context), child: const T('REMINDERS')),
-            ],
-            if (s.can('payments')) ...[
-              const SizedBox(width: 8),
-              FilledButton(onPressed: () => showRecordPaymentSheet(context), child: const T('+ RECORD PAYMENT')),
-            ],
-            const SizedBox(width: 8),
+            AdaptiveActions(actions: [
+              if (s.can('invoices') && toIssue.isNotEmpty)
+                AdaptiveAction(
+                  label: 'Issue ${toIssue.length} for ${monthName(today.month)}',
+                  wide: OutlinedButton(
+                    onPressed: () => _issue(context, s, toIssue.length),
+                    child: Text('ISSUE ${toIssue.length} FOR ${monthName(today.month).toUpperCase()}'),
+                  ),
+                  onSelected: () => _issue(context, s, toIssue.length),
+                ),
+              if (s.can('invoices') && s.owing.isNotEmpty)
+                AdaptiveAction(
+                  label: tr('Reminders'),
+                  wide: OutlinedButton(onPressed: () => showRemindersList(context), child: const T('REMINDERS')),
+                  onSelected: () => showRemindersList(context),
+                ),
+              if (s.can('payments'))
+                AdaptiveAction(
+                  label: tr('Record a payment'),
+                  wide: FilledButton(onPressed: () => showRecordPaymentSheet(context), child: const T('+ RECORD PAYMENT')),
+                  onSelected: () => showRecordPaymentSheet(context),
+                ),
+            ]),
           ],
         ),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
+          padding: pageCritical(context),
           sliver: SliverList.list(children: [
             Text(
               tr('${monthName(today.month)} ${today.year} · ${all.where((v) => v.invoice.isFor(today.year, today.month)).length} invoices this month').toUpperCase(),

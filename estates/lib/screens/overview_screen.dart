@@ -396,12 +396,16 @@ class _PhoneActions extends StatelessWidget {
           onTap: () => EstatesShell.goTo(context, 'Expenses'),
         ),
     ];
-    return Row(children: [
-      for (final (i, tile) in tiles.indexed) ...[
-        if (i > 0) const SizedBox(width: 10),
-        Expanded(child: tile),
-      ],
-    ]);
+    // Equal heights: a phone's narrower tile wraps its label and grows, so
+    // the row stretches every tile to the tallest one.
+    return IntrinsicHeight(
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final (i, tile) in tiles.indexed) ...[
+          if (i > 0) const SizedBox(width: 10),
+          Expanded(child: tile),
+        ],
+      ]),
+    );
   }
 }
 
@@ -430,10 +434,11 @@ class _ActionTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,
           child: Container(
-            height: 68,
+            constraints: const BoxConstraints(minHeight: 68),
             padding: const EdgeInsets.all(12),
             alignment: Alignment.topLeft,
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [

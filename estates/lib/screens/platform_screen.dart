@@ -6,6 +6,7 @@ import '../models/building_policy.dart';
 import '../models/member.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/grimoire_widgets.dart';
+import '../widgets/responsive.dart';
 
 /// The platform super admin's desk.
 ///
@@ -40,11 +41,11 @@ class PlatformScreen extends StatelessWidget {
               backgroundColor: Grimoire.appBar,
               foregroundColor: Grimoire.ink,
               title: Text(tr('Platform')),
-              titleTextStyle: Grimoire.display(28),
+              titleTextStyle: Grimoire.display(isCompact(context) ? 22 : 28),
               toolbarTextStyle: Grimoire.display(18),
             ),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
+              padding: pageCritical(context),
               sliver: SliverList.list(children: [
                 Text(tr('EVERY BUILDING ON THE SERVICE').toUpperCase(),
                     style: Grimoire.label(size: 11)),

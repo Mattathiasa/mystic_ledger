@@ -111,25 +111,37 @@ class _AlertRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = alert;
     final tone = a.expired ? Grimoire.oxblood : Grimoire.ink;
-    return Row(children: [
-      SizedBox(
-        width: 58,
-        child: Text(a.unitLabel, style: Grimoire.label(size: 11, color: Grimoire.gold)),
-      ),
-      Expanded(
-        child: Text(
-          a.lease.tenantName,
-          overflow: TextOverflow.ellipsis,
-          style: Grimoire.figure(compact ? 12 : 13, color: tone),
-        ),
-      ),
-      const SizedBox(width: 8),
-      Text(_when(a), style: Grimoire.figure(compact ? 12 : 13, color: tone)),
-      if (!compact) ...[
-        const SizedBox(width: 12),
-        Text(Money.format(a.lease.monthlyRent), style: Grimoire.figure(13, color: Grimoire.inkSoft)),
-      ],
-    ]);
+    final label = SizedBox(
+      width: 58,
+      child: Text(a.unitLabel, style: Grimoire.label(size: 11, color: Grimoire.gold)),
+    );
+    final tenant = Text(
+      a.lease.tenantName,
+      overflow: TextOverflow.ellipsis,
+      style: Grimoire.figure(compact ? 12 : 13, color: tone),
+    );
+    final when = Text(_when(a), style: Grimoire.figure(compact ? 12 : 13, color: tone));
+
+    return LayoutBuilder(builder: (context, c) {
+      // A phone puts "expired 30 days ago" on its own line under the name;
+      // anywhere with room keeps the single row.
+      if (c.maxWidth < 360) {
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [label, Expanded(child: tenant)]),
+          Padding(padding: const EdgeInsets.only(left: 58, top: 2), child: when),
+        ]);
+      }
+      return Row(children: [
+        label,
+        Expanded(child: tenant),
+        const SizedBox(width: 8),
+        Flexible(child: when),
+        if (!compact) ...[
+          const SizedBox(width: 12),
+          Text(Money.format(a.lease.monthlyRent), style: Grimoire.figure(13, color: Grimoire.inkSoft)),
+        ],
+      ]);
+    });
   }
 }
 

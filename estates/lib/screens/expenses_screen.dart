@@ -8,6 +8,7 @@ import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/grimoire_widgets.dart';
 import '../widgets/account_picker.dart';
+import '../widgets/responsive.dart';
 
 class ExpensesScreen extends StatelessWidget {
   const ExpensesScreen({super.key});
@@ -34,17 +35,22 @@ class ExpensesScreen extends StatelessWidget {
           pinned: true,
           backgroundColor: Grimoire.appBar,
           foregroundColor: Grimoire.ink,
-          title: Text(tr('Expenses')),
-          titleTextStyle: Grimoire.display(28),
+          title: Text(tr('Expenses'), maxLines: 1, overflow: TextOverflow.ellipsis),
+          titleTextStyle: Grimoire.display(isCompact(context) ? 22 : 28),
           toolbarTextStyle: Grimoire.display(18),
           actions: [
-            if (s.can('expenses-enter'))
-              FilledButton(onPressed: () => showAddExpenseSheet(context), child: const T('+ ADD EXPENSE')),
-            const SizedBox(width: 8),
+            AdaptiveActions(actions: [
+              if (s.can('expenses-enter'))
+                AdaptiveAction(
+                  label: tr('Add an expense'),
+                  wide: FilledButton(onPressed: () => showAddExpenseSheet(context), child: const T('+ ADD EXPENSE')),
+                  onSelected: () => showAddExpenseSheet(context),
+                ),
+            ]),
           ],
         ),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
+          padding: pageCritical(context),
           sliver: SliverList.list(children: [
             Text(tr('${monthName(today.month)} ${today.year} · where the money went').toUpperCase(), style: Grimoire.label(size: 11)),
             const SizedBox(height: 22),
@@ -171,27 +177,25 @@ class _PendingRow extends StatelessWidget {
                 style: Grimoire.label(size: 9, color: Grimoire.gold),
               ),
           ]),
-          Row(mainAxisSize: MainAxisSize.min, children: [
-            Text(Money.format(expense.amount), style: Grimoire.figure(18)),
-            if (canDecide && !alreadyMine) ...[
-              const SizedBox(width: 10),
+          // The amount and the buttons are separate wrap entries, so a phone
+          // drops the buttons onto their own line instead of squeezing them.
+          Text(Money.format(expense.amount), style: Grimoire.figure(18)),
+          if (canDecide && !alreadyMine)
+            Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
               FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: Grimoire.forest),
                 onPressed: () => decide(true),
                 child: Text(tr(stillNeeded > 1 ? 'APPROVE · 1 OF 2' : 'APPROVE')),
               ),
-              const SizedBox(width: 6),
               TextButton(onPressed: () => decide(false), child: const T('REJECT')),
-            ] else if (canDecide && alreadyMine) ...[
-              const SizedBox(width: 10),
+            ])
+          else if (canDecide && alreadyMine)
+            Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
               T('WAITING FOR ANOTHER OWNER', style: Grimoire.label(color: Grimoire.onGoldWash)),
-              const SizedBox(width: 6),
               TextButton(onPressed: () => decide(false), child: const T('REJECT')),
-            ] else ...[
-              const SizedBox(width: 10),
-              T('WAITING FOR OWNER', style: Grimoire.label(color: Grimoire.onGoldWash)),
-            ],
-          ]),
+            ])
+          else
+            T('WAITING FOR OWNER', style: Grimoire.label(color: Grimoire.onGoldWash)),
         ],
       ),
     );

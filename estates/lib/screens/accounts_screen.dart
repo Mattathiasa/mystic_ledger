@@ -13,6 +13,7 @@ import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/account_picker.dart';
 import '../widgets/grimoire_widgets.dart';
+import '../widgets/responsive.dart';
 import 'shell.dart';
 
 /// Where the building's money sits, what moved, and whether it agrees with
@@ -51,34 +52,32 @@ class _AccountsScreenState extends State<AccountsScreen> {
           pinned: true,
           backgroundColor: Grimoire.appBar,
           foregroundColor: Grimoire.ink,
-          title: Text(tr(accounts.length == 1 ? 'The Vault' : title)),
-          titleTextStyle: Grimoire.display(28),
+          title: Text(tr(accounts.length == 1 ? 'The Vault' : title),
+              maxLines: 1, overflow: TextOverflow.ellipsis),
+          titleTextStyle: Grimoire.display(isCompact(context) ? 22 : 28),
           toolbarTextStyle: Grimoire.display(18),
           actions: [
-            if (accounts.isNotEmpty)
-              OutlinedButton(
-                onPressed: () async {
-                  await Clipboard.setData(
-                    ClipboardData(text: accountStatementCsv(s.movementsFor(showing))),
-                  );
-                  if (context.mounted) {
-                    showResult(context, 'Statement copied — paste into Excel or Google Sheets');
-                  }
-                },
-                child: const T('STATEMENT EXPORT'),
-              ),
-            if (s.can('transfers-enter') && accounts.length >= 2) ...[
-              const SizedBox(width: 8),
-              FilledButton(
-                onPressed: () => _showMoveMoney(context, s),
-                child: const T('⇄ MOVE MONEY'),
-              ),
-            ],
-            const SizedBox(width: 8),
+            AdaptiveActions(actions: [
+              if (accounts.isNotEmpty)
+                AdaptiveAction(
+                  label: tr('Copy the statement'),
+                  wide: OutlinedButton(onPressed: () => _export(context, s, showing), child: const T('STATEMENT EXPORT')),
+                  onSelected: () => _export(context, s, showing),
+                ),
+              if (s.can('transfers-enter') && accounts.length >= 2)
+                AdaptiveAction(
+                  label: tr('Move money'),
+                  wide: FilledButton(
+                    onPressed: () => _showMoveMoney(context, s),
+                    child: const T('⇄ MOVE MONEY'),
+                  ),
+                  onSelected: () => _showMoveMoney(context, s),
+                ),
+            ]),
           ],
         ),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
+          padding: pageCritical(context),
           sliver: SliverList.list(children: [
             Text(tr('As of today · ${shortDate(s.today)} · ETB').toUpperCase(), style: Grimoire.label(size: 11)),
             const SizedBox(height: 18),
@@ -114,6 +113,11 @@ class _AccountsScreenState extends State<AccountsScreen> {
         ),
       ],
     );
+  }
+
+  Future<void> _export(BuildContext context, EstatesState s, String showing) async {
+    await Clipboard.setData(ClipboardData(text: accountStatementCsv(s.movementsFor(showing))));
+    if (context.mounted) showResult(context, 'Statement copied — paste into Excel or Google Sheets');
   }
 
   Future<void> _showMoveMoney(BuildContext context, EstatesState s) => showGrimoireSheet<void>(
@@ -180,7 +184,7 @@ class _AccountCard extends StatelessWidget {
 
     return Slip(
       color: wash,
-      padding: const EdgeInsets.all(22),
+      padding: EdgeInsets.all(isCompact(context) ? 16 : 22),
       squircle: true,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -202,9 +206,16 @@ class _AccountCard extends StatelessWidget {
         const SizedBox(height: 10),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text('ETB ', style: Grimoire.figure(16, color: on)),
-          Text(
-            Money.format(balance),
-            style: Grimoire.figure(30, color: balance < 0 ? Grimoire.oxblood : Grimoire.ink),
+          // A big balance and a narrow phone: shrink the figure, never clip it.
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.bottomLeft,
+              child: Text(
+                Money.format(balance),
+                style: Grimoire.figure(30, color: balance < 0 ? Grimoire.oxblood : Grimoire.ink),
+              ),
+            ),
           ),
         ]),
         if (account.purpose.trim().isNotEmpty) ...[
@@ -213,9 +224,13 @@ class _AccountCard extends StatelessWidget {
         ],
         const SizedBox(height: 14),
         Row(children: [
-          _Mini(label: 'IN · ${monthName(state.today.month).substring(0, 3).toUpperCase()}', amount: inM, color: on),
+          Expanded(
+            child: _Mini(label: 'IN · ${monthName(state.today.month).substring(0, 3).toUpperCase()}', amount: inM, color: on),
+          ),
           const SizedBox(width: 18),
-          _Mini(label: 'OUT · ${monthName(state.today.month).substring(0, 3).toUpperCase()}', amount: outM, color: on),
+          Expanded(
+            child: _Mini(label: 'OUT · ${monthName(state.today.month).substring(0, 3).toUpperCase()}', amount: outM, color: on),
+          ),
         ]),
         if (account.earmarks.isNotEmpty) ...[
           const SizedBox(height: 16),
@@ -258,8 +273,8 @@ class _Mini extends StatelessWidget {
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(tr(label), style: Grimoire.label(size: 9, color: color)),
-          Text(Money.format(amount), style: Grimoire.figure(16)),
+          Text(tr(label), style: Grimoire.label(size: 9, color: color), maxLines: 1, overflow: TextOverflow.ellipsis),
+          Text(Money.format(amount), style: Grimoire.figure(16), maxLines: 1, overflow: TextOverflow.ellipsis),
         ],
       );
 }

@@ -12,6 +12,7 @@ import '../models/account.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/grimoire_widgets.dart';
+import '../widgets/responsive.dart';
 
 class ReportsScreen extends StatefulWidget {
   const ReportsScreen({super.key});
@@ -55,8 +56,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
           pinned: true,
           backgroundColor: Grimoire.appBar,
           foregroundColor: Grimoire.ink,
-          title: Text(tr('Reports')),
-          titleTextStyle: Grimoire.display(28),
+          title: Text(tr('Reports'), maxLines: 1, overflow: TextOverflow.ellipsis),
+          titleTextStyle: Grimoire.display(isCompact(context) ? 22 : 28),
           toolbarTextStyle: Grimoire.display(18),
           actions: [
             IconButton(
@@ -64,10 +65,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
               onPressed: () => setState(() => _month = DateTime(m.year, m.month - 1, 1)),
               icon: const Icon(Icons.chevron_left),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text('${monthName(m.month)} ${m.year}', style: Grimoire.display(20)),
-            ),
+            // On a phone the month already appears in the line under the title.
+            if (!isCompact(context))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text('${monthName(m.month)} ${m.year}', style: Grimoire.display(20)),
+              ),
             IconButton(
               tooltip: tr('Next month'),
               onPressed: isCurrent ? null : () => setState(() => _month = DateTime(m.year, m.month + 1, 1)),
@@ -77,7 +80,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           ],
         ),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
+          padding: pageCritical(context),
           sliver: SliverList.list(children: [
             Text(tr(eyebrow).toUpperCase(), style: Grimoire.label(size: 11)),
             const SizedBox(height: 24),

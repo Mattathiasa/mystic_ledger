@@ -7,6 +7,7 @@ import '../models/audit_entry.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/grimoire_widgets.dart';
+import '../widgets/responsive.dart';
 
 class MembersScreen extends StatelessWidget {
   const MembersScreen({super.key});
@@ -22,12 +23,12 @@ class MembersScreen extends StatelessWidget {
           pinned: true,
           backgroundColor: Grimoire.appBar,
           foregroundColor: Grimoire.ink,
-          title: Text(tr('Members & Archives')),
-          titleTextStyle: Grimoire.display(28),
+          title: Text(tr('Members & Archives'), maxLines: 1, overflow: TextOverflow.ellipsis),
+          titleTextStyle: Grimoire.display(isCompact(context) ? 22 : 28),
           toolbarTextStyle: Grimoire.display(18),
         ),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
+          padding: pageCritical(context),
           sliver: SliverList.list(children: [
             Text(tr('Who holds a key · what they did').toUpperCase(), style: Grimoire.label(size: 11)),
             const SizedBox(height: 22),
@@ -86,15 +87,28 @@ class MembersScreen extends StatelessWidget {
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Text(m.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                              Text(m.note.isEmpty ? m.email : m.note, style: const TextStyle(fontSize: 12, color: Grimoire.inkSoft)),
+                              Text(m.note.isEmpty ? m.email : m.note,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 12, color: Grimoire.inkSoft)),
+                              // A phone cannot fit three role stamps beside the
+                              // name, so they go under it.
+                              if (isCompact(context))
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Wrap(spacing: 4, runSpacing: 4, children: [
+                                    for (final r in m.orderedRoles) _roleStamp(r),
+                                  ]),
+                                ),
                             ]),
                           ),
-                          Row(mainAxisSize: MainAxisSize.min, children: [
-                            for (final (i, r) in m.orderedRoles.indexed) ...[
-                              if (i > 0) const SizedBox(width: 4),
-                              _roleStamp(r),
-                            ],
-                          ]),
+                          if (!isCompact(context))
+                            Row(mainAxisSize: MainAxisSize.min, children: [
+                              for (final (i, r) in m.orderedRoles.indexed) ...[
+                                if (i > 0) const SizedBox(width: 4),
+                                _roleStamp(r),
+                              ],
+                            ]),
                           if (s.canManage && m.uid != s.repo.currentUid) _MemberMenu(member: m),
                           if (s.repo.isDemo) ...[
                             const SizedBox(width: 4),

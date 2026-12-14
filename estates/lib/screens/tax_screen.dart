@@ -13,6 +13,7 @@ import '../models/money.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/grimoire_widgets.dart';
+import '../widgets/responsive.dart';
 import 'deadlines.dart';
 import 'shell.dart';
 
@@ -22,6 +23,21 @@ import 'shell.dart';
 /// when the accountant has entered it (Admin → Deadlines), and the app never
 /// claims a return was filed — it can only know what was handed over, which
 /// for payroll it does.
+/// Copies the month's tax pack for the accountant. Shared by the wide
+/// button and the phone's menu entry.
+Future<void> _copyPack(BuildContext context, EstatesState s, DateTime month, List<MonthlyReturn> returns) async {
+  await Clipboard.setData(ClipboardData(
+    text: taxPackCsv(
+      year: month.year,
+      month: month.month,
+      returns: returns,
+      quarters: s.quarters,
+      reckoning: s.yearSoFar,
+    ),
+  ));
+  if (context.mounted) showResult(context, 'Copied — paste into Excel or Google Sheets for the accountant');
+}
+
 class TaxScreen extends StatefulWidget {
   const TaxScreen({super.key});
 
@@ -53,32 +69,24 @@ class _TaxScreenState extends State<TaxScreen> {
           pinned: true,
           backgroundColor: Grimoire.appBar,
           foregroundColor: Grimoire.ink,
-          title: Text(tr('The Tax Chamber')),
-          titleTextStyle: Grimoire.display(28),
+          title: Text(tr('The Tax Chamber'), maxLines: 1, overflow: TextOverflow.ellipsis),
+          titleTextStyle: Grimoire.display(isCompact(context) ? 22 : 28),
           toolbarTextStyle: Grimoire.display(18),
           actions: [
-            OutlinedButton(
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(
-                  text: taxPackCsv(
-                    year: month.year,
-                    month: month.month,
-                    returns: returns,
-                    quarters: s.quarters,
-                    reckoning: s.yearSoFar,
-                  ),
-                ));
-                if (context.mounted) {
-                  showResult(context, 'Copied — paste into Excel or Google Sheets for the accountant');
-                }
-              },
-              child: const T('EXPORT FOR ACCOUNTANT'),
-            ),
-            const SizedBox(width: 8),
+            AdaptiveActions(actions: [
+              AdaptiveAction(
+                label: tr('Export for the accountant'),
+                wide: OutlinedButton(
+                  onPressed: () => _copyPack(context, s, month, returns),
+                  child: const T('EXPORT FOR ACCOUNTANT'),
+                ),
+                onSelected: () => _copyPack(context, s, month, returns),
+              ),
+            ]),
           ],
         ),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
+          padding: pageCritical(context),
           sliver: SliverList.list(children: [
             // The whole span, in both calendars: a fiscal year is Hamle 1 to
             // Sene 30, and a start date with no end is half the sentence.
@@ -222,8 +230,10 @@ class _EveryMonth extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Row(mainAxisSize: MainAxisSize.min, children: [
-              Text('${tr('Every Month')} · ${tr('for')} ${monthName(month.month)}',
-                  style: Grimoire.display(24)),
+              Flexible(
+                child: Text('${tr('Every Month')} · ${tr('for')} ${monthName(month.month)}',
+                    style: Grimoire.display(24), maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
               IconButton(
                 tooltip: tr('Earlier month'),
                 icon: const Icon(Icons.chevron_left),

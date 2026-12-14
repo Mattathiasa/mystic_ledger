@@ -11,6 +11,7 @@ import '../services/push.dart';
 import '../state/estates_state.dart';
 import '../state/platform_session.dart';
 import '../theme/estates_theme.dart';
+import '../widgets/responsive.dart';
 import 'accounts_screen.dart';
 import 'admin_screen.dart';
 import 'expenses_screen.dart';
@@ -182,18 +183,21 @@ class _EstatesShellState extends State<EstatesShell> with WidgetsBindingObserver
     }
 
     // Phone: four tabs at the bottom, the rest in the drawer.
+    final myRoles = state.me?.orderedRoles ?? const <MemberRole>[];
     const bottom = [0, 1, 2, 3];
     final bottomIndex = bottom.contains(_index) ? bottom.indexOf(_index) : 0;
     return Scaffold(
       appBar: AppBar(
         title: T('Clarion', style: Grimoire.display(21)),
         actions: [
-          const LanguageButton(color: Grimoire.gold),
+          // The drawer carries the language switch and the full seal, so a
+          // phone's app bar keeps only one role stamp and stays on one line.
+          if (!isCompact(context)) const LanguageButton(color: Grimoire.gold),
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Center(
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                for (final (i, r) in (state.me?.orderedRoles ?? const <MemberRole>[]).indexed) ...[
+                for (final (i, r) in (isCompact(context) ? myRoles.take(1) : myRoles).indexed) ...[
                   if (i > 0) const SizedBox(width: 4),
                   _RoleStamp(role: r),
                 ],

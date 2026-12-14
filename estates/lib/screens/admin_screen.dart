@@ -22,6 +22,7 @@ import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/ethiopian_date_field.dart';
 import '../widgets/grimoire_widgets.dart';
+import '../widgets/responsive.dart';
 import 'deadlines.dart';
 import 'import_screen.dart';
 import 'lease_form.dart';
@@ -91,8 +92,8 @@ class _AdminScreenState extends State<AdminScreen> {
           pinned: true,
           backgroundColor: Grimoire.appBar,
           foregroundColor: Grimoire.ink,
-          title: Text(tr('The Founding Charter')),
-          titleTextStyle: Grimoire.display(28),
+          title: Text(tr('The Founding Charter'), maxLines: 1, overflow: TextOverflow.ellipsis),
+          titleTextStyle: Grimoire.display(isCompact(context) ? 22 : 28),
           toolbarTextStyle: Grimoire.display(18),
           actions: [
             // On a narrow screen three buttons here don't fit the bar's
@@ -115,13 +116,17 @@ class _AdminScreenState extends State<AdminScreen> {
             ],
             FilledButton(
               onPressed: canSealOpening(steps) ? () => _goTo(SetupStepId.seal) : null,
-              child: T('${tr('SEAL OPENING BALANCES')} · $done ${tr('OF 8')}'),
+              // A short label on a phone: the long one would not fit beside
+              // even a one-word title.
+              child: isCompact(context)
+                  ? Text('${tr('SEAL')} · $done/8')
+                  : T('${tr('SEAL OPENING BALANCES')} · $done ${tr('OF 8')}'),
             ),
             const SizedBox(width: 8),
           ],
         ),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
+          padding: pageCritical(context),
           sliver: SliverList.list(children: [
             Text(
               tr(canEdit ? 'Admin · enter the real building once · ETB' : 'Admin · read-only for your role').toUpperCase(),
@@ -586,12 +591,17 @@ class _BuildingSectionState extends State<_BuildingSection> {
         ),
         const SizedBox(height: 14),
         _GoLiveField(day: _goLive, enabled: on, onPick: _pickGoLive),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          value: _vat,
-          onChanged: on ? (v) => setState(() => _vat = v) : null,
-          title: const T('The owner is VAT-registered'),
-          subtitle: const T('When off, no invoice carries VAT. Applies to invoices issued from now on.'),
+        // A tile inside the coloured slip needs its own Material, or its ink
+        // paints behind the slip's colour.
+        Material(
+          type: MaterialType.transparency,
+          child: SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _vat,
+            onChanged: on ? (v) => setState(() => _vat = v) : null,
+            title: const T('The owner is VAT-registered'),
+            subtitle: const T('When off, no invoice carries VAT. Applies to invoices issued from now on.'),
+          ),
         ),
         TextField(
           controller: _threshold,
@@ -1494,9 +1504,8 @@ class _GoLiveField extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = day;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
+      Wrap(spacing: 6, runSpacing: 2, children: [
         Text(tr('FISCAL YEAR STARTS'), style: Grimoire.label(size: 9)),
-        const SizedBox(width: 6),
         Text(tr('Hamle 1 (Jul 8)'), style: Grimoire.figure(12, color: Grimoire.inkSoft)),
       ]),
       const SizedBox(height: 10),

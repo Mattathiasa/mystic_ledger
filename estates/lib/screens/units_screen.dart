@@ -12,6 +12,7 @@ import '../models/unit.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/grimoire_widgets.dart';
+import '../widgets/responsive.dart';
 import '../widgets/unit_type_picker.dart';
 import '../widgets/lease_alert_banner.dart';
 import 'invoices_screen.dart';
@@ -26,6 +27,7 @@ class UnitsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<EstatesState>();
     final floors = s.unitsByFloor.keys.toList()..sort((a, b) => b.compareTo(a));
+    final compact = isCompact(context);
 
     return CustomScrollView(
       slivers: [
@@ -33,29 +35,39 @@ class UnitsScreen extends StatelessWidget {
           pinned: true,
           backgroundColor: Grimoire.appBar,
           foregroundColor: Grimoire.ink,
-          title: Text(tr('Floors & Units')),
-          titleTextStyle: Grimoire.display(28),
+          title: Text(tr('Floors & Units'), maxLines: 1, overflow: TextOverflow.ellipsis),
+          titleTextStyle: Grimoire.display(compact ? 22 : 28),
           toolbarTextStyle: Grimoire.display(18),
+          // A phone gets a menu, not two wide buttons that would push the
+          // title off its own app bar.
           actions: [
-            if (s.can('leases'))
-              OutlinedButton(onPressed: () => showTenantImport(context), child: const T('IMPORT TENANTS')),
-            if (s.can('settings')) ...[
-              const SizedBox(width: 8),
-              FilledButton(onPressed: () => showAddUnitDialog(context), child: const T('+ ADD UNIT')),
-            ],
-            const SizedBox(width: 8),
+            AdaptiveActions(actions: [
+              if (s.can('leases'))
+                AdaptiveAction(
+                  label: tr('Import tenants'),
+                  wide: OutlinedButton(onPressed: () => showTenantImport(context), child: const T('IMPORT TENANTS')),
+                  onSelected: () => showTenantImport(context),
+                ),
+              if (s.can('settings'))
+                AdaptiveAction(
+                  label: tr('Add a unit'),
+                  wide: FilledButton(onPressed: () => showAddUnitDialog(context), child: const T('+ ADD UNIT')),
+                  onSelected: () => showAddUnitDialog(context),
+                ),
+            ]),
           ],
         ),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
+          padding: pageCritical(context),
           sliver: SliverList.list(children: [
             Text(
               tr('The building · ${s.building?.floorCount ?? 0} floors · ${s.units.length} units').toUpperCase(),
               style: Grimoire.label(size: 11),
+              maxLines: 2,
             ),
             const SizedBox(height: 16),
-            LeaseAlertBanner(compact: MediaQuery.of(context).size.width < 600),
-            Wrap(spacing: 18, runSpacing: 8, children: [
+            LeaseAlertBanner(compact: compact),
+            Wrap(spacing: compact ? 12 : 18, runSpacing: 8, children: [
               _legend(Grimoire.forestWash, 'Paid this month'),
               _legend(Grimoire.goldWash, 'Due / partial'),
               _legend(Grimoire.oxbloodWash, 'Overdue'),
@@ -63,10 +75,13 @@ class UnitsScreen extends StatelessWidget {
             ]),
             const SizedBox(height: 16),
             Slip(
-              padding: const EdgeInsets.all(20),
+              padding: EdgeInsets.all(compact ? 12 : 20),
               squircle: true,
               child: Column(children: [
-                for (final f in floors) _FloorRow(floor: f, units: s.unitsByFloor[f]!),
+                for (final (i, f) in floors.indexed) ...[
+                  if (i > 0) const Divider(height: 20),
+                  _FloorRow(floor: f, units: s.unitsByFloor[f]!),
+                ],
               ]),
             ),
           ]),
@@ -103,47 +118,101 @@ class _FloorRow extends StatelessWidget {
     final full = units.isNotEmpty && occupied == units.length;
     final empty = occupied == 0;
     final barColor = empty ? Grimoire.outline : (full ? Grimoire.forest : Grimoire.gold);
+    final compact = isCompact(context);
+
+    final label = _FloorLabel(
+      floor: floor,
+      type: tr(commercial ? 'COMMERCIAL' : 'RESIDENTIAL'),
+      occupied: occupied,
+      total: units.length,
+      barColor: barColor,
+      wide: !compact,
+    );
+
+    final tiles = LayoutBuilder(builder: (context, c) {
+      // One tile per 96 pixels, never fewer than two and never more than
+      // five, so a phone gets three narrow tiles and a laptop five wide ones.
+      final perRow = (c.maxWidth / 96).floor().clamp(2, 5);
+      final w = (c.maxWidth - 10 * (perRow - 1)) / perRow;
+      return Wrap(spacing: 10, runSpacing: 10, children: [
+        for (final u in units) SizedBox(width: w, child: _UnitTile(unit: u, state: s)),
+      ]);
+    });
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(
-          width: 100,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Floor $floor', style: Grimoire.display(18)),
-            Text(tr(commercial ? 'COMMERCIAL' : 'RESIDENTIAL'), style: Grimoire.label(size: 9)),
-            const SizedBox(height: 7),
-            Row(children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(3),
-                child: SizedBox(
-                  width: 34,
-                  height: 5,
-                  child: Stack(children: [
-                    Container(color: Grimoire.slipHighest),
-                    FractionallySizedBox(
-                      widthFactor: units.isEmpty ? 0 : occupied / units.length,
-                      child: Container(color: barColor),
-                    ),
-                  ]),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Text('$occupied/${units.length}', style: Grimoire.label(size: 9, color: barColor)),
+      // A phone stacks the floor name above its units, so the tiles keep the
+      // full width; a wide screen puts the name in its own column.
+      child: compact
+          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              label,
+              const SizedBox(height: 10),
+              tiles,
+            ])
+          : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SizedBox(width: 100, child: label),
+              Expanded(child: tiles),
             ]),
+    );
+  }
+}
+
+class _FloorLabel extends StatelessWidget {
+  const _FloorLabel({
+    required this.floor,
+    required this.type,
+    required this.occupied,
+    required this.total,
+    required this.barColor,
+    required this.wide,
+  });
+
+  final int floor;
+  final String type;
+  final int occupied;
+  final int total;
+  final Color barColor;
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = Text('Floor $floor', style: Grimoire.display(wide ? 18 : 16));
+    final kind = Text(type, style: Grimoire.label(size: 9));
+    final bar = Row(mainAxisSize: MainAxisSize.min, children: [
+      ClipRRect(
+        borderRadius: BorderRadius.circular(3),
+        child: SizedBox(
+          width: 34,
+          height: 5,
+          child: Stack(children: [
+            Container(color: Grimoire.slipHighest),
+            FractionallySizedBox(
+              widthFactor: total == 0 ? 0 : occupied / total,
+              child: Container(color: barColor),
+            ),
           ]),
         ),
-        Expanded(
-          child: LayoutBuilder(builder: (context, c) {
-            // Five tiles a row on wide screens, three on phones.
-            final perRow = c.maxWidth >= 560 ? 5 : 3;
-            final w = (c.maxWidth - 10 * (perRow - 1)) / perRow;
-            return Wrap(spacing: 10, runSpacing: 10, children: [
-              for (final u in units) SizedBox(width: w, child: _UnitTile(unit: u, state: s)),
-            ]);
-          }),
-        ),
-      ]),
-    );
+      ),
+      const SizedBox(width: 6),
+      Text('$occupied/$total', style: Grimoire.label(size: 9, color: barColor)),
+    ]);
+
+    // On a phone the name and the occupancy sit on one line above the tiles.
+    if (!wide) {
+      return Row(children: [
+        name,
+        const SizedBox(width: 8),
+        Expanded(child: kind),
+        const SizedBox(width: 8),
+        bar,
+      ]);
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      name,
+      kind,
+      const SizedBox(height: 7),
+      bar,
+    ]);
   }
 }
 
@@ -265,7 +334,12 @@ class _UnitDetail extends StatelessWidget {
 
     return ListView(
       controller: scroll,
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+      padding: EdgeInsets.fromLTRB(
+        gutter(context),
+        20,
+        gutter(context),
+        32 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         Text(
           'FLOOR ${unit.floor} · ${unit.description.toUpperCase()} · ${unit.use.name.toUpperCase()}'
@@ -273,18 +347,23 @@ class _UnitDetail extends StatelessWidget {
           style: Grimoire.label(),
         ),
         const SizedBox(height: 4),
-        Row(children: [
-          Expanded(
-            child: Hero(
+        // A long label and a status stamp share the line when they fit and
+        // wrap when a phone is too narrow for both.
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 10,
+          runSpacing: 6,
+          children: [
+            Hero(
               tag: 'unit-${unit.id}',
               child: Material(
                 type: MaterialType.transparency,
-                child: Text('Unit ${unit.label}', style: Grimoire.display(32)),
+                child: Text('Unit ${unit.label}', style: Grimoire.display(isCompact(context) ? 26 : 32)),
               ),
             ),
-          ),
-          if (status != null) Stamp.forStatus(status),
-        ]),
+            if (status != null) Stamp.forStatus(status),
+          ],
+        ),
         const SizedBox(height: 16),
         if (s.can('leases') || s.can('settings'))
           Padding(

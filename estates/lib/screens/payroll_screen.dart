@@ -11,6 +11,7 @@ import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/ethiopian_date_field.dart';
 import '../widgets/grimoire_widgets.dart';
+import '../widgets/responsive.dart';
 
 /// The month's wages: what each person earns, what the ledger deducts for
 /// income tax and pension, and what the building really pays.
@@ -63,27 +64,36 @@ class _PayrollScreenState extends State<PayrollScreen> {
           pinned: true,
           backgroundColor: Grimoire.appBar,
           foregroundColor: Grimoire.ink,
-          title: Text(tr("The Keepers' Wages")),
-          titleTextStyle: Grimoire.display(28),
+          title: Text(tr("The Keepers' Wages"), maxLines: 1, overflow: TextOverflow.ellipsis),
+          titleTextStyle: Grimoire.display(isCompact(context) ? 22 : 28),
           toolbarTextStyle: Grimoire.display(18),
           actions: [
-            if (s.can('payroll'))
-              OutlinedButton(
-                onPressed: () => showStaffForm(context, s),
-                child: const T('+ ADD STAFF'),
-              ),
-            if (sealed == null && s.can('payroll')) ...[
-              const SizedBox(width: 8),
-              FilledButton(
-                onPressed: problem != null ? null : () => _seal(context, s, month),
-                child: T('${tr('SEAL')} ${monthName(month.month).toUpperCase()} ${tr('PAY RUN')}'),
-              ),
-            ],
-            const SizedBox(width: 8),
+            AdaptiveActions(actions: [
+              if (s.can('payroll'))
+                AdaptiveAction(
+                  label: tr('Add staff'),
+                  wide: OutlinedButton(
+                    onPressed: () => showStaffForm(context, s),
+                    child: const T('+ ADD STAFF'),
+                  ),
+                  onSelected: () => showStaffForm(context, s),
+                ),
+              if (sealed == null && s.can('payroll'))
+                AdaptiveAction(
+                  label: 'Seal ${monthName(month.month)} pay run',
+                  wide: FilledButton(
+                    onPressed: problem != null ? null : () => _seal(context, s, month),
+                    child: T('${tr('SEAL')} ${monthName(month.month).toUpperCase()} ${tr('PAY RUN')}'),
+                  ),
+                  onSelected: () {
+                    if (problem == null) _seal(context, s, month);
+                  },
+                ),
+            ]),
           ],
         ),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
+          padding: pageCritical(context),
           sliver: SliverList.list(children: [
             Text(
               tr('${monthWords.toUpperCase()} pay run · '
