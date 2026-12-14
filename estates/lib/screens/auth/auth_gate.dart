@@ -1,10 +1,12 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../l10n/l10n.dart';
 import '../../data/building_setup.dart';
 import '../../data/firestore_repository.dart';
 import '../../session/session.dart';
+import '../../state/platform_session.dart';
 import '../../theme/estates_theme.dart';
 import 'building_picker.dart';
 import 'onboarding_screen.dart';
@@ -50,9 +52,18 @@ class _AuthGateState extends State<AuthGate> {
   }
 
   Future<_Opening> _resolve(User user) async {
-    final memberships = await BuildingSetup.membershipsFor(user);
-    final remembered = await FirestoreEstatesRepository.buildingFor(user.uid);
-    return _Opening(memberships, remembered);
+    // The one forced token read of the session, next to the membership
+    // lookup so a super admin never sees a screen before the flag arrives.
+    final results = await Future.wait([
+      BuildingSetup.membershipsFor(user),
+      FirestoreEstatesRepository.buildingFor(user.uid),
+      PlatformSession.read(user),
+    ]);
+    return _Opening(
+      results[0] as List<Membership>,
+      results[1] as String?,
+      results[2] as PlatformSession,
+    );
   }
 
   /// Opens [buildingId] and remembers it for next time.
@@ -64,7 +75,10 @@ class _AuthGateState extends State<AuthGate> {
   @override
   Widget build(BuildContext context) {
     if (_demo) {
-      return BuildingSession.demo(onExit: () => setState(() => _demo = false));
+      return _withPlatform(
+        PlatformSession.none,
+        BuildingSession.demo(onExit: () => setState(() => _demo = false)),
+      );
     }
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.userChanges(),
@@ -86,21 +100,22 @@ class _AuthGateState extends State<AuthGate> {
               );
             }
             final opening = pointer.data!;
+            Widget page(Widget child) => _withPlatform(opening.platform, child);
             final buildingId = _chosen ?? opening.openDirectly;
             if (buildingId == null) {
               // Nothing to open: either no memberships at all, or several and
               // none remembered.
               return opening.memberships.isEmpty
-                  ? OnboardingScreen(user: user, onReady: _reload)
-                  : BuildingPicker(
+                  ? page(OnboardingScreen(user: user, onReady: _reload))
+                  : page(BuildingPicker(
                       memberships: opening.memberships,
                       onPick: (id) => _open(user, id),
                       onJoinAnother: () => setState(() => _chosen = null),
                       user: user,
                       onReady: _reload,
-                    );
+                    ));
             }
-            return BuildingSession(
+            return page(BuildingSession(
               key: ValueKey('$buildingId/${user.uid}'),
               repository: FirestoreEstatesRepository(
                 buildingId: buildingId,
@@ -121,12 +136,17 @@ class _AuthGateState extends State<AuthGate> {
                         _reload();
                       },
               ),
-            );
+            ));
           },
         );
       },
     );
   }
+
+  /// The platform flag sits above every signed-in screen, and above
+  /// EstatesState, so the shell can offer the Platform destination.
+  Widget _withPlatform(PlatformSession platform, Widget child) =>
+      Provider<PlatformSession>.value(value: platform, child: child);
 }
 
 class _Loading extends StatelessWidget {
@@ -162,10 +182,11 @@ class _Problem extends StatelessWidget {
 /// What the gate needs to decide: every building this user is in, and which
 /// one they last opened.
 class _Opening {
-  const _Opening(this.memberships, this.remembered);
+  const _Opening(this.memberships, this.remembered, this.platform);
 
   final List<Membership> memberships;
   final String? remembered;
+  final PlatformSession platform;
 
   /// See `buildingToOpen` in `data/building_setup.dart`, which is where the
   /// decision lives so it can be tested without Firebase.

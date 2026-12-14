@@ -9,6 +9,7 @@ import '../session/session.dart';
 import '../services/local_alerts.dart';
 import '../services/push.dart';
 import '../state/estates_state.dart';
+import '../state/platform_session.dart';
 import '../theme/estates_theme.dart';
 import 'accounts_screen.dart';
 import 'admin_screen.dart';
@@ -17,6 +18,7 @@ import 'invoices_screen.dart';
 import 'members_screen.dart';
 import 'overview_screen.dart';
 import 'payroll_screen.dart';
+import 'platform_screen.dart';
 import 'reports_screen.dart';
 import 'tax_screen.dart';
 import 'units_screen.dart';
@@ -28,7 +30,7 @@ class _Dest {
   final Widget Function() builder;
 }
 
-final _destinations = <_Dest>[
+final _baseDestinations = <_Dest>[
   _Dest('Overview', Icons.auto_stories_outlined, () => const OverviewScreen()),
   _Dest('Floors & Units', Icons.apartment_outlined, () => const UnitsScreen()),
   _Dest('Rent & Invoices', Icons.receipt_long_outlined, () => const InvoicesScreen()),
@@ -145,6 +147,14 @@ class _EstatesShellState extends State<EstatesShell> with WidgetsBindingObserver
     if (i >= 0) setState(() => _index = i);
   }
 
+  /// Everything an ordinary member sees, plus the platform desk for the one
+  /// account holding the superAdmin claim.
+  List<_Dest> get _destinations => [
+        ..._baseDestinations,
+        if (context.read<PlatformSession>().isSuperAdmin)
+          _Dest('Platform', Icons.admin_panel_settings_outlined, () => const PlatformScreen()),
+      ];
+
   @override
   Widget build(BuildContext context) {
     final state = context.watch<EstatesState>();
@@ -154,7 +164,8 @@ class _EstatesShellState extends State<EstatesShell> with WidgetsBindingObserver
       WidgetsBinding.instance.addPostFrameCallback((_) => _armAlerts());
     }
     final wide = MediaQuery.sizeOf(context).width >= 900;
-    final body = KeyedSubtree(key: ValueKey(_index), child: _destinations[_index].builder());
+    final destinations = _destinations;
+    final body = KeyedSubtree(key: ValueKey(_index), child: destinations[_index].builder());
 
     final Widget banner = state.repo.isDemo ? const _DemoBanner() : const _OfflineBanner();
 
@@ -163,7 +174,7 @@ class _EstatesShellState extends State<EstatesShell> with WidgetsBindingObserver
         body: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _Sidebar(index: _index, onSelect: (i) => setState(() => _index = i)),
+            _Sidebar(destinations: destinations, index: _index, onSelect: (i) => setState(() => _index = i)),
             Expanded(child: Column(children: [banner, Expanded(child: body)])),
           ],
         ),
@@ -195,6 +206,7 @@ class _EstatesShellState extends State<EstatesShell> with WidgetsBindingObserver
         backgroundColor: Grimoire.nav,
         child: SafeArea(
           child: _Sidebar(
+            destinations: destinations,
             index: _index,
             onSelect: (i) {
               Navigator.of(context).pop();
@@ -221,7 +233,8 @@ class _EstatesShellState extends State<EstatesShell> with WidgetsBindingObserver
 }
 
 class _Sidebar extends StatelessWidget {
-  const _Sidebar({required this.index, required this.onSelect});
+  const _Sidebar({required this.destinations, required this.index, required this.onSelect});
+  final List<_Dest> destinations;
   final int index;
   final ValueChanged<int> onSelect;
 
@@ -250,7 +263,7 @@ class _Sidebar extends StatelessWidget {
               ],
             ),
           ),
-          for (var i = 0; i < _destinations.length; i++)
+          for (var i = 0; i < destinations.length; i++)
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: Material(
@@ -262,10 +275,10 @@ class _Sidebar extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     child: Row(children: [
-                      Icon(_destinations[i].icon, size: 20, color: i == index ? Grimoire.onGoldWash : Grimoire.inkSoft),
+                      Icon(destinations[i].icon, size: 20, color: i == index ? Grimoire.onGoldWash : Grimoire.inkSoft),
                       const SizedBox(width: 12),
                       Text(
-                        tr(_destinations[i].label),
+                        tr(destinations[i].label),
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: i == index ? FontWeight.w700 : FontWeight.w600,
