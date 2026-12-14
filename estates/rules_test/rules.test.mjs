@@ -16,7 +16,7 @@ import {
   assertSucceeds,
 } from '@firebase/rules-unit-testing';
 import {
-  doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, Timestamp,
+  doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, Timestamp,
   collectionGroup, query, where,
 } from 'firebase/firestore';
 import assert from 'node:assert/strict';
@@ -1493,5 +1493,91 @@ describe('the devices a person is reachable on', () => {
     // Having a phone in this building grants no write anywhere: the
     // building document itself is owner-only.
     await assertFails(updateDoc(doc(as('stake'), 'buildings', B), { name: 'Renamed' }));
+  });
+});
+
+describe('the platform super admin', () => {
+  // A custom claim, not a membership: 'matty' appears in no members list.
+  const admin = () => env.authenticatedContext('matty', { superAdmin: true }).firestore();
+  const policy = (extra = {}) => ({
+    requiredApprovers: 2, payday: null, defaultDueDay: 5,
+    financeCapabilities: ['invoices', 'payments', 'expenses-enter', 'transfers-enter', 'leases'],
+    managerCapabilities: ['invoices', 'payments', 'expenses-enter', 'leases'],
+    ...extra,
+  });
+
+  it('reads any building and lists them all, with no membership', async () => {
+    const db = admin();
+    const building = await assertSucceeds(getDoc(doc(db, 'buildings', B)));
+    assert.equal(building.data().name, 'Test Tower');
+    const all = await assertSucceeds(getDocs(collection(db, 'buildings')));
+    assert.deepEqual(all.docs.map((d) => d.id), [B]);
+    await assertSucceeds(getDoc(doc(db, path('members', 'owner'))));
+    await assertSucceeds(getDocs(collection(db, path('members'))));
+  });
+
+  it('a signed-in user without the claim is still an outsider', async () => {
+    const other = 'not-a-member';
+    const plain = env.authenticatedContext(other).firestore();
+    await assertFails(getDoc(doc(plain, 'buildings', B)));
+    await assertFails(getDoc(doc(plain, path('members', 'owner'))));
+    // A false claim is not the claim either.
+    const falseClaim = env.authenticatedContext('matty', { superAdmin: false }).firestore();
+    await assertFails(getDoc(doc(falseClaim, 'buildings', B)));
+    await assertFails(getDoc(doc(falseClaim, path('members', 'owner'))));
+  });
+
+  it('changes any member\'s roles anywhere, but only to a real role set', async () => {
+    const db = admin();
+    await assertSucceeds(updateDoc(doc(db, path('members', 'fin')), { roles: ['finance', 'manager'] }));
+    await assertSucceeds(updateDoc(doc(db, path('members', 'owner')), { roles: ['owner', 'finance'] }));
+    await assertFails(updateDoc(doc(db, path('members', 'fin')), { roles: [] }));
+    await assertFails(updateDoc(doc(db, path('members', 'fin')), { roles: ['stakeholder'] }));
+    await assertFails(updateDoc(doc(db, path('members', 'fin')), { roles: 'finance' }));
+    // Not a back door into membership: adding somebody is still an owner's
+    // or an invite's job.
+    await assertFails(setDoc(doc(db, path('members', 'stranger')), {
+      uid: 'stranger', name: 'stranger', email: 's@x.et', roles: ['finance'], note: '',
+    }));
+  });
+
+  it('edits the permissions matrix anywhere', async () => {
+    const db = admin();
+    await assertSucceeds(setDoc(doc(db, path('policy', 'approvals')), policy({ managerCapabilities: ['leases'] })));
+    await assertSucceeds(updateDoc(doc(db, path('policy', 'approvals')), { financeCapabilities: ['payments'] }));
+    await assertFails(setDoc(doc(db, path('policy', 'approvals')), policy({ financeCapabilities: ['made-up'] })));
+    await assertSucceeds(getDoc(doc(db, path('policy', 'approvals'))));
+  });
+
+  it('keeps its hands off the money', async () => {
+    const db = admin();
+    await assertFails(setDoc(doc(db, path('payments', 'p1')), payment('matty')));
+    await assertFails(setDoc(doc(db, path('expenses', 'e1')), expense('matty', 100, 'approved')));
+    await assertFails(setDoc(doc(db, path('transfers', 't1')), {
+      amount: 100, reason: 'x', fromAccountId: 'current', toAccountId: 'savings',
+      movedOn: ts(2026, 12, 5), recordedBy: 'matty', recordedAt: serverTimestamp(),
+      status: 'approved', approvals: {},
+    }));
+    await assertFails(updateDoc(doc(db, path('invoices', 'L1_202612')), { voided: true }));
+    // And no audit line of its own either: a role change is not a money
+    // entry, and the audit path stays members-only.
+    await assertFails(setDoc(doc(db, path('audit', 'sa1')), audit('matty', 'member')));
+  });
+
+  it('cannot change a building\'s own settings, its seal, staff, pay runs or billing', async () => {
+    const db = admin();
+    await assertFails(updateDoc(doc(db, 'buildings', B), { name: 'Renamed' }));
+    await assertFails(setDoc(doc(db, path('seal', 'opening')), {
+      approvals: { matty: serverTimestamp() }, sealedAt: null,
+    }));
+    await assertFails(setDoc(doc(db, path('staff', 's1')), {
+      name: 'A', role: 'Clerk', monthlyGross: 100, startedOn: ts(2026, 1, 1),
+    }));
+    await assertFails(setDoc(doc(db, path('payruns', '202612')), {
+      year: 2026, month: 12, lines: [{ name: 'A', gross: 100 }],
+      sealedBy: 'matty', sealedAt: serverTimestamp(),
+      salariesPaid: { at: null }, taxPaid: { at: null }, pensionPaid: { at: null },
+    }));
+    await assertFails(setDoc(doc(db, path('billing', 'sub')), { plan: 'paid' }));
   });
 });

@@ -20,6 +20,18 @@ service cloud.firestore {
 
     function signedIn() { return request.auth != null; }
     function data() { return request.resource.data; }
+    // ── The platform super admin ─────────────────────────────────────────────
+    //
+    // One person who runs the service, not a building: a custom claim set by
+    // server/scripts/grant-superadmin.mjs, never a MemberRole and never a
+    // member document. It reads any building and fixes member roles and the
+    // permissions matrix anywhere. It is NOT a way into the money: payments,
+    // invoices, expenses, the seal, closed months, payroll, billing and a
+    // building's own settings all stay closed to it, and `allow write: if
+    // false` on billing still means false. This test costs no read — the
+    // claim is in the token already — so it is checked FIRST wherever the
+    // alternative would be a get() that fails for a non-member.
+    function isSuperAdmin() { return signedIn() && request.auth.token.superAdmin == true; }
 
     function isAmount(v) { return v is int && v > 0 && v <= 100000000000; } // ≤ 1bn birr in santim
     function isSignedAmount(v) { return v is int && v != 0 && v >= -100000000000 && v <= 100000000000; }
@@ -261,7 +273,10 @@ service cloud.firestore {
       }
 
       // ── The building itself ──────────────────────────────────────────────
-      allow read: if isMember();
+      // Split so the platform admin can list every building, and read any
+      // one, without a members/{uid} document to look up.
+      allow get: if isSuperAdmin() || isMember();
+      allow list: if isSuperAdmin() || isMember();
       // Creating a building: the creator becomes its first owner in the same
       // batch (see members rule below).
       allow create: if signedIn()
@@ -299,7 +314,7 @@ service cloud.firestore {
 
       // ── Members ──────────────────────────────────────────────────────────
       match /members/{uid} {
-        allow read: if isMember();
+        allow read: if isSuperAdmin() || isMember();
         allow create: if (
             // Joining with an invite: the invite is for this building and
             // these roles, unused before this write and marked used by it.
@@ -322,8 +337,10 @@ service cloud.firestore {
             && !exists(/databases/$(database)/documents/buildings/$(b))
           );
         // Owners change roles, but never their own (no accidental lock-out).
-        allow update: if isOwner() && uid != request.auth.uid
-          && rolesOk();
+        // The platform admin may change anyone's — that is the point of the
+        // claim — but the roles list itself is checked exactly the same way.
+        allow update: if rolesOk()
+          && ((isOwner() && uid != request.auth.uid) || isSuperAdmin());
         allow delete: if isOwner() && uid != request.auth.uid;
       }
 
@@ -666,8 +683,8 @@ service cloud.firestore {
                ]);
         }
 
-        allow read: if isMember();
-        allow create, update: if isOwner()
+        allow read: if isSuperAdmin() || isMember();
+        allow create, update: if (isSuperAdmin() || isOwner())
           && id == 'approvals'
           && data().requiredApprovers is int
           && data().requiredApprovers >= 1 && data().requiredApprovers <= 3
