@@ -55,7 +55,7 @@ void main() {
       final invite = await s.createInvite({MemberRole.finance}, note: 'Accountant');
       expect(invite.roles, {MemberRole.finance});
       s.actAs('netsanet');
-      expect(() => s.createInvite({MemberRole.stakeholder}), throwsStateError);
+      expect(() => s.createInvite({MemberRole.finance}), throwsStateError);
     });
 
     test('owner changes roles but not their own', () async {
@@ -64,7 +64,7 @@ void main() {
       await s.changeRoles(almaz, {MemberRole.finance});
       await _settle();
       expect(s.members.firstWhere((m) => m.uid == 'almaz').roles, {MemberRole.finance});
-      expect(() => s.changeRoles(s.me!, {MemberRole.stakeholder}), throwsStateError);
+      expect(() => s.changeRoles(s.me!, {MemberRole.finance}), throwsStateError);
     });
 
     test('the last owner cannot remove themself', () async {

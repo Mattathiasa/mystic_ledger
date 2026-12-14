@@ -26,7 +26,7 @@ void main() {
   test('every page and role has an Amharic name, and no translation is empty', () {
     for (final key in [
       'Overview', 'Floors & Units', 'Rent & Invoices', 'Expenses', 'Tax Center', 'Reports',
-      'Members & Audit', 'Admin', 'Owner', 'Finance', 'Stakeholder', 'PAID', 'DUE', 'OVERDUE',
+      'Members & Audit', 'Admin', 'Owner', 'Finance', 'PAID', 'DUE', 'OVERDUE',
     ]) {
       expect(amharic[key], isNotNull, reason: key);
     }

@@ -1,8 +1,8 @@
 import 'firestore_codec.dart';
 
-/// The three keys to the ledger. Firestore rules enforce the same split, so
+/// The two keys to the ledger. Firestore rules enforce the same split, so
 /// hiding a button in the UI is a convenience, not the security boundary.
-enum MemberRole { owner, finance, stakeholder }
+enum MemberRole { owner, finance }
 
 extension MemberRolePermissions on MemberRole {
   /// Approve or reject expenses above the threshold.
@@ -14,7 +14,6 @@ extension MemberRolePermissions on MemberRole {
   String get label => switch (this) {
         MemberRole.owner => 'Owner',
         MemberRole.finance => 'Finance',
-        MemberRole.stakeholder => 'Stakeholder',
       };
 }
 
@@ -32,9 +31,10 @@ String rolesLabel(Set<MemberRole> roles) =>
 ///
 /// The stored `roles` list is the source of truth; a single legacy `role`
 /// string is still honoured so a document written before this conversion
-/// reads back exactly as it did. A document with neither — or with names
-/// nobody recognises — comes back read-only: corrupt data must never grant
-/// Owner.
+/// reads back exactly as it did — including `stakeholder`, which now reads
+/// as finance, the least-privileged real role. A document with neither — or
+/// with names nobody recognises — comes back the same way: corrupt data
+/// must never grant Owner.
 Set<MemberRole> readRoles(Object? stored, Object? legacy) {
   final out = <MemberRole>{};
   if (stored is List) {
@@ -53,7 +53,7 @@ Set<MemberRole> readRoles(Object? stored, Object? legacy) {
       if (r.name == legacy) return {r};
     }
   }
-  return {MemberRole.stakeholder};
+  return {MemberRole.finance};
 }
 
 class Member {

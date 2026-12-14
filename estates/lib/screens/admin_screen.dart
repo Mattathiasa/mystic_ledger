@@ -2106,7 +2106,6 @@ class _PolicySectionState extends State<_PolicySection> {
   late final _payday = TextEditingController(text: widget.state.policy.payday?.toString() ?? '');
   late final _defaultDueDay = TextEditingController(text: '${widget.state.policy.defaultDueDay}');
   late final Set<String> _finance = {...widget.state.policy.financeCapabilities};
-  late final Set<String> _stakeholder = {...widget.state.policy.stakeholderCapabilities};
   bool _busy = false;
 
   @override
@@ -2136,7 +2135,6 @@ class _PolicySectionState extends State<_PolicySection> {
         clearPayday: payday == null,
         defaultDueDay: defaultDueDay,
         financeCapabilities: _finance,
-        stakeholderCapabilities: _stakeholder,
         summary: 'changed approvals, payroll and the permissions matrix',
       );
       if (mounted) showSuccess(context, 'Policy saved');
@@ -2186,7 +2184,7 @@ class _PolicySectionState extends State<_PolicySection> {
             decoration: InputDecoration(labelText: tr('DEFAULT DUE DAY FOR A NEW LEASE')),
           ),
           const SizedBox(height: 20),
-          Text(tr('WHAT FINANCE AND A STAKEHOLDER CAN DO'), style: Grimoire.label()),
+          Text(tr('WHAT FINANCE CAN DO'), style: Grimoire.label()),
           const SizedBox(height: 4),
           const Observation('An owner always has everything. Approving a large expense or transfer '
               'stays owner-only no matter how this is set.'),
@@ -2195,7 +2193,6 @@ class _PolicySectionState extends State<_PolicySection> {
             const Expanded(flex: 3, child: SizedBox()),
             Expanded(child: Text(tr('OWNER'), style: Grimoire.label(size: 10), textAlign: TextAlign.center)),
             Expanded(child: Text(tr('FINANCE'), style: Grimoire.label(size: 10), textAlign: TextAlign.center)),
-            Expanded(child: Text(tr('STAKEHOLDER'), style: Grimoire.label(size: 10), textAlign: TextAlign.center)),
           ]),
           for (final capability in kCapabilities)
             Row(children: [
@@ -2208,15 +2205,6 @@ class _PolicySectionState extends State<_PolicySection> {
                   value: _finance.contains(capability),
                   onChanged: on
                       ? (v) => setState(() => v == true ? _finance.add(capability) : _finance.remove(capability))
-                      : null,
-                ),
-              ),
-              Expanded(
-                child: Checkbox(
-                  value: _stakeholder.contains(capability),
-                  onChanged: on
-                      ? (v) =>
-                          setState(() => v == true ? _stakeholder.add(capability) : _stakeholder.remove(capability))
                       : null,
                 ),
               ),

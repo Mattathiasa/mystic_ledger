@@ -1056,17 +1056,16 @@ class EstatesState extends ChangeNotifier {
   }
 
   /// Required-approvers count (1–3), payroll payday and the default lease
-  /// due-day, and which of [kCapabilities] finance and stakeholder members
-  /// hold. Owner-only, same gate as every other setting. Composes a whole
-  /// new [BuildingPolicy] from the current one plus whatever is given here,
-  /// so a caller changing one field never has to restate the rest.
+  /// due-day, and which of [kCapabilities] finance members hold. Owner-only,
+  /// same gate as every other setting. Composes a whole new [BuildingPolicy]
+  /// from the current one plus whatever is given here, so a caller changing
+  /// one field never has to restate the rest.
   Future<void> updatePolicy({
     int? requiredApprovers,
     int? payday,
     bool clearPayday = false,
     int? defaultDueDay,
     Set<String>? financeCapabilities,
-    Set<String>? stakeholderCapabilities,
     required String summary,
   }) {
     _require(canManage);
@@ -1079,8 +1078,7 @@ class EstatesState extends ChangeNotifier {
     if (defaultDueDay != null && (defaultDueDay < 1 || defaultDueDay > 31)) {
       throw ArgumentError('The default due day must be a day of the month, 1 to 31.');
     }
-    if ((financeCapabilities ?? const {}).any((c) => !kCapabilities.contains(c))
-        || (stakeholderCapabilities ?? const {}).any((c) => !kCapabilities.contains(c))) {
+    if ((financeCapabilities ?? const {}).any((c) => !kCapabilities.contains(c))) {
       throw ArgumentError('Unknown capability.');
     }
     return repo.updatePolicy(
@@ -1090,14 +1088,13 @@ class EstatesState extends ChangeNotifier {
         clearPayday: clearPayday,
         defaultDueDay: defaultDueDay,
         financeCapabilities: financeCapabilities,
-        stakeholderCapabilities: stakeholderCapabilities,
       ),
       summary: summary,
     );
   }
 
   /// Whether any hat the current person wears holds [capability] — the
-  /// matrix for finance and stakeholder, always true for an owner. Every
+  /// matrix for finance, always true for an owner. Every
   /// write path below checks this instead of the old blanket `role.canWrite`,
   /// so Admin's
   /// matrix is what actually decides, not a hard-coded role check.
@@ -1203,8 +1200,8 @@ class EstatesState extends ChangeNotifier {
   }
 
   /// Creates or edits an account. Configuration, gated by the 'settings'
-  /// capability — an owner always has it, finance and stakeholder only if
-  /// the matrix grants it.
+  /// capability — an owner always has it, finance only if the matrix
+  /// grants it.
   Future<void> saveAccount(Account account, {required bool isNew}) {
     _require(can('settings'));
     final problem = account.problem;

@@ -70,14 +70,15 @@ void main() {
     );
   });
 
-  test('a stakeholder cannot write', () async {
+  test('a member with an empty capability matrix cannot write', () async {
     final s = await load();
-    // Everybody in the sample building owns it or keeps its books, so a
-    // read-only member has to be made before one can be tested.
-    await s.changeRoles(s.members.firstWhere((m) => m.uid == 'netsanet'), {MemberRole.stakeholder});
+    // Everybody in the sample building owns it or keeps its books with a
+    // working matrix, so an empty one has to be set before it can be tested.
+    await s.updatePolicy(financeCapabilities: <String>{}, summary: 'test');
     await _settle();
     s.actAs('netsanet');
-    expect(s.myRoles, {MemberRole.stakeholder});
+    expect(s.myRoles, {MemberRole.finance});
+    expect(s.can('expenses-enter'), isFalse);
     expect(
       () => s.addExpense(
         title: 'x',
@@ -537,17 +538,13 @@ void main() {
           s.members.where((m) => m.uid == uid).firstOrNull?.orderedRoles.map((r) => r.name).join('+');
       expect(s.members.map((m) => m.name), [
         'Tizita', 'Mekides', 'Samuel', 'Sintayehu', 'Almaz',
-        'Netsanet', '[Outsourced accountant]', '[Stakeholder]',
+        'Netsanet', '[Outsourced accountant]',
       ]);
       for (final uid in ['tizita', 'mekides', 'samuel', 'sintayehu', 'almaz']) {
         expect(roleOf(uid), 'owner', reason: uid);
       }
       expect(roleOf('netsanet'), 'finance');
       expect(roleOf('accountant'), 'finance', reason: 'the accounting is outsourced');
-      // One read-only member, so the role the app is arranged around can be
-      // looked at rather than only described. A placeholder, like the
-      // accountant: a real stakeholder is invited, not seeded.
-      expect(roleOf('stakeholder'), 'stakeholder');
       // Five owners, which is what lets the demo show two-owner approval and
       // the seal; and the demo acts as an owner unless told otherwise.
       expect(s.members.where((m) => m.roles.contains(MemberRole.owner)), hasLength(5));
@@ -1135,34 +1132,16 @@ void main() {
         () => s.updatePolicy(financeCapabilities: {'expenses-enter', 'made-up'}, summary: 'test'),
         throwsArgumentError,
       );
-      expect(
-        () => s.updatePolicy(stakeholderCapabilities: {'made-up'}, summary: 'test'),
-        throwsArgumentError,
-      );
     });
 
-    test('by default finance cannot configure an account, a stakeholder cannot record a payment', () async {
+    test('by default finance cannot configure an account', () async {
       final s = await load();
       final fin = s.members.firstWhere((m) => m.roles.contains(MemberRole.finance));
-      final stake = s.members.firstWhere((m) => m.roles.contains(MemberRole.stakeholder));
       final account = s.accounts.first;
 
       s.actAs(fin.uid);
       await expectLater(
         () => s.saveAccount(account.copyWith(purpose: 'Renamed'), isNew: false),
-        throwsA(isA<StateError>()),
-      );
-
-      s.actAs(stake.uid);
-      await expectLater(
-        () => s.recordPayment(
-          unitId: 'u',
-          amount: 1,
-          method: PaymentMethod.cash,
-          reference: '',
-          accountId: account.id,
-          receivedOn: today,
-        ),
         throwsA(isA<StateError>()),
       );
     });
@@ -1202,26 +1181,6 @@ void main() {
         ),
         throwsA(isA<StateError>()),
       );
-    });
-
-    test('granting a stakeholder the payments capability lets them record one', () async {
-      final s = await load();
-      final stake = s.members.firstWhere((m) => m.roles.contains(MemberRole.stakeholder));
-      await s.updatePolicy(stakeholderCapabilities: {'payments'}, summary: 'test');
-      await _settle();
-
-      final target = s.owing.first;
-      s.actAs(stake.uid);
-      await s.recordPayment(
-        unitId: target.invoice.unitId,
-        amount: s.owingFor(target.invoice.unitId).fold<int>(0, (t, v) => t + v.balance),
-        method: PaymentMethod.cash,
-        reference: '',
-        accountId: 'current',
-        receivedOn: today,
-      );
-      await _settle();
-      expect(s.invoiceViews.firstWhere((v) => v.invoice.id == target.invoice.id).balance, 0);
     });
   });
 }

@@ -25,10 +25,8 @@ const Map<String, String> amharic = {
   // ── Roles ──
   'Owner': 'ባለቤት',
   'Finance': 'ፋይናንስ',
-  'Stakeholder': 'ባለድርሻ',
   'Holds the seal': 'ማኅተሙን ይይዛል',
   'Keeps the ledger': 'መዝገቡን ይይዛል',
-  'Reads the ledger': 'መዝገቡን ያነባል',
   'YOUR SEAL': 'ማኅተምዎ',
   'Who holds a key · what they did': 'ቁልፍ የያዘው ማን ነው · ምን አደረጉ',
 
@@ -842,12 +840,11 @@ const Map<String, String> amharic = {
   'PAYROLL PAYDAY (DAY OF MONTH, BLANK = LAST DAY)':
       'የደመወዝ ክፍያ ቀን (የወሩ ቀን፣ ባዶ ከሆነ = የመጨረሻው ቀን)',
   'DEFAULT DUE DAY FOR A NEW LEASE': 'ለአዲስ ኪራይ ነባሪ የመክፈያ ቀን',
-  'WHAT FINANCE AND A STAKEHOLDER CAN DO': 'ፋይናንስና ባለድርሻ ምን ማድረግ ይችላሉ',
+  'WHAT FINANCE CAN DO': 'ፋይናንስ ምን ማድረግ ይችላል',
   'An owner always has everything. Approving a large expense or transfer stays owner-only no matter how this is set.':
       'ባለቤት ሁልጊዜ ሁሉንም ይይዛል። ይህ እንዴት ቢቀናበርም ትልቅ ወጪ ወይም ዝውውር ማጽደቅ የባለቤት ብቻ ሆኖ ይቀራል።',
   'OWNER': 'ባለቤት',
   'FINANCE': 'ፋይናንስ',
-  'STAKEHOLDER': 'ባለድርሻ',
   'Invoices — issue rent invoices, send reminders':
       'የክፍያ ጥያቄዎች — የኪራይ ክፍያ ጥያቄ ማውጣት፣ ማስታወሻ መላክ',
   'Payments — record, reverse, check against the bank':

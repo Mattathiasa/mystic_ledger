@@ -382,7 +382,6 @@ class _LoadProblem extends StatelessWidget {
 String _roleLine(MemberRole r) => switch (r) {
       MemberRole.owner => 'Sees all, approves, manages members',
       MemberRole.finance => 'May record and reverse entries',
-      MemberRole.stakeholder => 'May read every page',
     };
 
 class _RoleStamp extends StatelessWidget {
@@ -394,7 +393,6 @@ class _RoleStamp extends StatelessWidget {
     final (bg, fg) = switch (role) {
       MemberRole.owner => (Grimoire.goldWash, Grimoire.onGoldWash),
       MemberRole.finance => (Grimoire.forestWash, Grimoire.onForestWash),
-      MemberRole.stakeholder => (Grimoire.slipHighest, Grimoire.inkSoft),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

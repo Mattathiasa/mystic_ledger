@@ -27,7 +27,7 @@ import 'estates_repository.dart';
 /// Firestore layout (all under one building):
 ///
 ///   buildings/{buildingId}
-///     members/{uid}      role: owner | finance | stakeholder
+///     members/{uid}      roles: [owner] | [finance] (enum order, ≥1)
 ///     units/{unitId}
 ///     leases/{leaseId}
 ///     invoices/{leaseId_yyyymm}

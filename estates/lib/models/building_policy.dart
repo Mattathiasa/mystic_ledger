@@ -1,7 +1,7 @@
 import 'firestore_codec.dart';
 import 'member.dart';
 
-/// Every write a finance or stakeholder member could conceivably be given.
+/// Every write a finance member could conceivably be given.
 /// A closed list, not a free string: Admin can only ever check boxes next to
 /// one of these, never invent a new one.
 ///
@@ -20,10 +20,9 @@ const List<String> kCapabilities = [
 ];
 
 /// Today's behaviour, unrolled into the matrix: finance could write
-/// everything except settings and payroll; a stakeholder could write
-/// nothing. `BuildingPolicy()` reproduces this exactly, so a building with
-/// no policy document yet — or one from before the matrix existed — behaves
-/// precisely as it always did.
+/// everything except settings and payroll. `BuildingPolicy()` reproduces
+/// this exactly, so a building with no policy document yet — or one from
+/// before the matrix existed — behaves precisely as it always did.
 const Set<String> _defaultFinanceCapabilities = {
   'invoices',
   'payments',
@@ -31,7 +30,6 @@ const Set<String> _defaultFinanceCapabilities = {
   'transfers-enter',
   'leases',
 };
-const Set<String> _defaultStakeholderCapabilities = {};
 
 /// Configurable operational knobs, kept in their own document
 /// (`policy/approvals`) for the same reason the opening seal is its own
@@ -44,7 +42,6 @@ class BuildingPolicy {
     this.payday,
     this.defaultDueDay = 5,
     this.financeCapabilities = _defaultFinanceCapabilities,
-    this.stakeholderCapabilities = _defaultStakeholderCapabilities,
   });
 
   /// How many different owners a spend at or above the threshold needs.
@@ -62,16 +59,11 @@ class BuildingPolicy {
   /// Which of [kCapabilities] a finance member holds.
   final Set<String> financeCapabilities;
 
-  /// Which of [kCapabilities] a stakeholder holds. Empty by default — the
-  /// role exists to read, not to write.
-  final Set<String> stakeholderCapabilities;
-
   /// An owner always has every capability; it is never stored, never shown
   /// as an unlocked checkbox, and cannot be taken away by this matrix.
   bool grants(MemberRole role, String capability) => switch (role) {
         MemberRole.owner => true,
         MemberRole.finance => financeCapabilities.contains(capability),
-        MemberRole.stakeholder => stakeholderCapabilities.contains(capability),
       };
 
   BuildingPolicy copyWith({
@@ -80,14 +72,12 @@ class BuildingPolicy {
     bool clearPayday = false,
     int? defaultDueDay,
     Set<String>? financeCapabilities,
-    Set<String>? stakeholderCapabilities,
   }) =>
       BuildingPolicy(
         requiredApprovers: requiredApprovers ?? this.requiredApprovers,
         payday: clearPayday ? null : (payday ?? this.payday),
         defaultDueDay: defaultDueDay ?? this.defaultDueDay,
         financeCapabilities: financeCapabilities ?? this.financeCapabilities,
-        stakeholderCapabilities: stakeholderCapabilities ?? this.stakeholderCapabilities,
       );
 
   Map<String, Object?> toMap() => {
@@ -95,7 +85,6 @@ class BuildingPolicy {
         'payday': payday,
         'defaultDueDay': defaultDueDay,
         'financeCapabilities': financeCapabilities.toList(),
-        'stakeholderCapabilities': stakeholderCapabilities.toList(),
       };
 
   factory BuildingPolicy.fromMap(Map<String, Object?> m) => BuildingPolicy(
@@ -103,6 +92,5 @@ class BuildingPolicy {
         payday: m['payday'] == null ? null : readInt(m['payday']),
         defaultDueDay: readInt(m['defaultDueDay'], 5),
         financeCapabilities: readStringSet(m['financeCapabilities'], _defaultFinanceCapabilities),
-        stakeholderCapabilities: readStringSet(m['stakeholderCapabilities'], _defaultStakeholderCapabilities),
       );
 }
