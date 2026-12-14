@@ -135,7 +135,7 @@ class MembersScreen extends StatelessWidget {
   }
 
   Future<void> _invite(BuildContext context, EstatesState s) async {
-    var role = MemberRole.finance;
+    final roles = <MemberRole>{MemberRole.finance};
     final note = TextEditingController();
     final go = await showGrimoireDialog<bool>(
       context: context,
@@ -144,15 +144,21 @@ class MembersScreen extends StatelessWidget {
           backgroundColor: Grimoire.parchment,
           title: T('Invite a Member', style: Grimoire.display(24)),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            T('ROLE', style: Grimoire.label()),
+            T('ROLES', style: Grimoire.label()),
             const SizedBox(height: 6),
             Wrap(spacing: 6, children: [
               for (final r in MemberRole.values)
                 ChoiceChip(
                   label: Text(tr(r.label)),
-                  selected: role == r,
+                  selected: roles.contains(r),
                   showCheckmark: false,
-                  onSelected: (_) => setLocal(() => role = r),
+                  onSelected: (v) => setLocal(() {
+                    if (v) {
+                      roles.add(r);
+                    } else if (roles.length > 1) {
+                      roles.remove(r);
+                    }
+                  }),
                 ),
             ]),
             const SizedBox(height: 12),
@@ -172,7 +178,7 @@ class MembersScreen extends StatelessWidget {
     note.dispose();
     if (go != true || !context.mounted) return;
     try {
-      final invite = await s.createInvite({role}, note: noteText);
+      final invite = await s.createInvite(roles, note: noteText);
       if (!context.mounted) return;
       await showGrimoireDialog<void>(
         context: context,
@@ -220,7 +226,37 @@ class _MemberMenu extends StatelessWidget {
       icon: const Icon(Icons.more_vert, color: Grimoire.inkSoft),
       onSelected: (choice) async {
         try {
-          if (choice == 'remove') {
+          if (choice == 'roles') {
+            final chosen = {...member.roles};
+            final ok = await showGrimoireDialog<bool>(
+              context: context,
+              builder: (c) => StatefulBuilder(
+                builder: (c, setLocal) => AlertDialog(
+                  backgroundColor: Grimoire.parchment,
+                  title: Text('Change ${member.name}’s roles'),
+                  content: Column(mainAxisSize: MainAxisSize.min, children: [
+                    for (final r in MemberRole.values)
+                      CheckboxListTile(
+                        value: chosen.contains(r),
+                        title: Text(tr(r.label)),
+                        controlAffinity: ListTileControlAffinity.leading,
+                        onChanged: chosen.length == 1 && chosen.contains(r)
+                            ? null
+                            : (v) => setLocal(() => v == true ? chosen.add(r) : chosen.remove(r)),
+                      ),
+                  ]),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(c, false), child: const T('Cancel')),
+                    FilledButton(
+                      onPressed: chosen.isEmpty ? null : () => Navigator.pop(c, true),
+                      child: const T('SAVE'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+            if (ok == true) await s.changeRoles(member, chosen);
+          } else if (choice == 'remove') {
             final ok = await showGrimoireDialog<bool>(
               context: context,
               builder: (c) => AlertDialog(
@@ -233,16 +269,13 @@ class _MemberMenu extends StatelessWidget {
               ),
             );
             if (ok == true) await s.removeMember(member);
-          } else {
-            await s.changeRoles(member, {MemberRole.values.byName(choice)});
           }
         } catch (e) {
           if (context.mounted) showResult(context, '$e');
         }
       },
       itemBuilder: (_) => [
-        for (final r in MemberRole.values)
-          if (!member.roles.contains(r)) PopupMenuItem(value: r.name, child: Text('Make ${r.label}')),
+        const PopupMenuItem(value: 'roles', child: T('Change roles…')),
         const PopupMenuItem(value: 'remove', child: T('Remove from building')),
       ],
     );

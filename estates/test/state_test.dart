@@ -34,7 +34,8 @@ void main() {
     expect(s.unit('9-PH'), isNotNull);
     expect(s.unit('10-T'), isNotNull);
     expect(s.occupiedCount, lessThan(s.units.length));
-    expect(s.myRoles, {MemberRole.owner});
+    expect(s.myRoles, {MemberRole.owner, MemberRole.manager},
+        reason: 'the demo acts as Tizita, who wears two hats');
   });
 
   test('recording a payment clears the balance and writes an audit entry', () async {
@@ -540,15 +541,17 @@ void main() {
         'Tizita', 'Mekides', 'Samuel', 'Sintayehu', 'Almaz',
         'Netsanet', '[Outsourced accountant]',
       ]);
-      for (final uid in ['tizita', 'mekides', 'samuel', 'sintayehu', 'almaz']) {
+      expect(roleOf('tizita'), 'owner+manager', reason: 'two hats, owner first');
+      for (final uid in ['mekides', 'samuel', 'sintayehu', 'almaz']) {
         expect(roleOf(uid), 'owner', reason: uid);
       }
       expect(roleOf('netsanet'), 'finance');
       expect(roleOf('accountant'), 'finance', reason: 'the accounting is outsourced');
       // Five owners, which is what lets the demo show two-owner approval and
-      // the seal; and the demo acts as an owner unless told otherwise.
+      // the seal; and the demo acts as an owner (and manager) unless told
+      // otherwise.
       expect(s.members.where((m) => m.roles.contains(MemberRole.owner)), hasLength(5));
-      expect(s.myRoles, {MemberRole.owner});
+      expect(s.myRoles, {MemberRole.owner, MemberRole.manager});
       // Each owner holds a fifth, so the Overview can say "The Five Shares".
       expect(s.building!.shares, hasLength(5));
       expect(s.building!.name, 'TAMSS');

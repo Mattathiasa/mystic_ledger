@@ -422,7 +422,9 @@ class DemoEstatesRepository implements EstatesRepository {
 
     // Four owners, so the sample building can demonstrate two-owner approval
     // and the seal — one owner alone can do neither. Tizita is first because
-    // the demo acts as whoever is first unless told otherwise.
+    // the demo acts as whoever is first unless told otherwise, and wears
+    // owner and building manager together so the two-hat row in Members &
+    // Audit has one to show.
     //
     // All five the building is named after own it, Almaz included; she also
     // lives in the ninth-floor tent house, which makes her a tenant of her
@@ -432,7 +434,7 @@ class DemoEstatesRepository implements EstatesRepository {
     // and the accounting is outsourced. The second one is a placeholder: a
     // real firm is invited through Members & Audit like anybody else.
     _members.put(const [
-      Member(uid: 'tizita', name: 'Tizita', email: 'tizita@example.com', roles: {MemberRole.owner}, note: 'Opened the ledger'),
+      Member(uid: 'tizita', name: 'Tizita', email: 'tizita@example.com', roles: {MemberRole.owner, MemberRole.manager}, note: 'Opened the ledger · building manager'),
       Member(uid: 'mekides', name: 'Mekides', email: 'mekides@example.com', roles: {MemberRole.owner}),
       Member(uid: 'samuel', name: 'Samuel', email: 'samuel@example.com', roles: {MemberRole.owner}),
       Member(uid: 'sintayehu', name: 'Sintayehu', email: 'sintayehu@example.com', roles: {MemberRole.owner}),

@@ -58,6 +58,14 @@ void main() {
       expect(() => s.createInvite({MemberRole.finance}), throwsStateError);
     });
 
+    test('an invite can carry more than one hat', () async {
+      final s = await load();
+      final invite = await s.createInvite({MemberRole.finance, MemberRole.manager}, note: 'Both');
+      expect(invite.roles, {MemberRole.manager, MemberRole.finance});
+      expect(invite.roleLabel, 'Building Manager + Finance',
+          reason: 'enum order: manager before finance');
+    });
+
     test('owner changes roles but not their own', () async {
       final s = await load();
       final almaz = s.members.firstWhere((m) => m.uid == 'almaz');
