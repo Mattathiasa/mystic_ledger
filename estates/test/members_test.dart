@@ -28,7 +28,7 @@ void main() {
             code: 'ABCDEFGHJK',
             buildingId: 'b',
             buildingName: 'x',
-            role: MemberRole.finance,
+            roles: {MemberRole.finance},
             createdBy: 'o',
             createdByName: 'Owner',
             createdAt: now,
@@ -52,19 +52,19 @@ void main() {
 
     test('only owners create invites', () async {
       final s = await load();
-      final invite = await s.createInvite(MemberRole.finance, note: 'Accountant');
-      expect(invite.role, MemberRole.finance);
+      final invite = await s.createInvite({MemberRole.finance}, note: 'Accountant');
+      expect(invite.roles, {MemberRole.finance});
       s.actAs('netsanet');
-      expect(() => s.createInvite(MemberRole.stakeholder), throwsStateError);
+      expect(() => s.createInvite({MemberRole.stakeholder}), throwsStateError);
     });
 
     test('owner changes roles but not their own', () async {
       final s = await load();
       final almaz = s.members.firstWhere((m) => m.uid == 'almaz');
-      await s.changeRole(almaz, MemberRole.finance);
+      await s.changeRoles(almaz, {MemberRole.finance});
       await _settle();
-      expect(s.members.firstWhere((m) => m.uid == 'almaz').role, MemberRole.finance);
-      expect(() => s.changeRole(s.me!, MemberRole.stakeholder), throwsStateError);
+      expect(s.members.firstWhere((m) => m.uid == 'almaz').roles, {MemberRole.finance});
+      expect(() => s.changeRoles(s.me!, {MemberRole.stakeholder}), throwsStateError);
     });
 
     test('the last owner cannot remove themself', () async {
@@ -74,14 +74,14 @@ void main() {
       // with two owners can never reach it: whoever is being removed is not
       // the last one while the remover is also an owner.)
       final netsanet = s.members.firstWhere((m) => m.uid == 'netsanet');
-      await s.changeRole(netsanet, MemberRole.owner);
+      await s.changeRoles(netsanet, {MemberRole.owner});
       await _settle();
       s.actAs('netsanet');
       for (final uid in ['tizita', 'mekides', 'samuel', 'sintayehu', 'almaz']) {
         await s.removeMember(s.members.firstWhere((m) => m.uid == uid));
         await _settle();
       }
-      expect(s.members.where((m) => m.role == MemberRole.owner), hasLength(1));
+      expect(s.members.where((m) => m.roles.contains(MemberRole.owner)), hasLength(1));
       expect(s.members.any((m) => m.uid == 'tizita'), isFalse);
 
       // Refused on two counts: it is the last seal, and it is their own.

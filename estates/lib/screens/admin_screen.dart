@@ -72,7 +72,7 @@ class _AdminScreenState extends State<AdminScreen> {
     final s = context.watch<EstatesState>();
     final b = s.building;
     if (b == null) return const Center(child: CircularProgressIndicator());
-    final canEdit = s.role.canManage;
+    final canEdit = s.canManage;
     final steps = s.setupSteps;
     final done = stepsDone(steps);
     final wide = MediaQuery.sizeOf(context).width >= 700;
@@ -221,7 +221,7 @@ class _AdminScreenState extends State<AdminScreen> {
                 squircle: true,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('${s.members.length} members · '
-                      '${s.members.where((m) => m.role.name == 'owner').length} owners'),
+                      '${s.members.where((m) => m.roles.contains(MemberRole.owner)).length} owners'),
                   const SizedBox(height: 12),
                   OutlinedButton(
                     onPressed: () => EstatesShell.goTo(context, 'Members & Audit'),
@@ -1166,7 +1166,7 @@ class _SharesSectionState extends State<_SharesSection> {
   bool _busy = false;
 
   List<Member> get _eligible =>
-      widget.state.members.where((m) => m.role == MemberRole.owner).toList();
+      widget.state.members.where((m) => m.roles.contains(MemberRole.owner)).toList();
 
   String _initialFor(String uid) {
     final existing = widget.state.building?.shares.where((s) => s.uid == uid).firstOrNull;

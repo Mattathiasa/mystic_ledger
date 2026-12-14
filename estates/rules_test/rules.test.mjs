@@ -45,8 +45,8 @@ beforeEach(async () => {
       name: 'Test Tower', city: 'Addis Ababa', floorCount: 10, ownership: 'unset', coOwners: [],
       vatRegistered: true, approvalThreshold: 3000000, createdBy: 'owner', closedThrough: null,
     });
-    for (const [uid, role] of [['owner', 'owner'], ['owner2', 'owner'], ['fin', 'finance'], ['stake', 'stakeholder']]) {
-      await setDoc(doc(db, path('members', uid)), { uid, name: uid, email: `${uid}@x.et`, role, note: '' });
+    for (const [uid, roles] of [['owner', ['owner']], ['owner2', ['owner']], ['fin', ['finance']], ['stake', ['stakeholder']]]) {
+      await setDoc(doc(db, path('members', uid)), { uid, name: uid, email: `${uid}@x.et`, roles, note: '' });
     }
     await setDoc(doc(db, path('invoices', 'L1_202612')), {
       number: 'INV-202612-3-02', leaseId: 'L1', unitId: 'u', unitLabel: '3-02', tenantName: 'T',
@@ -103,10 +103,10 @@ describe('finding which buildings you are in', () => {
       });
       // 'owner' is a member of both; 'stranger' only of the other one.
       await setDoc(doc(db, 'buildings', OTHER, 'members', 'owner'), {
-        uid: 'owner', name: 'owner', email: 'owner@x.et', role: 'finance', note: '',
+        uid: 'owner', name: 'owner', email: 'owner@x.et', roles: ['finance'], note: '',
       });
       await setDoc(doc(db, 'buildings', OTHER, 'members', 'stranger'), {
-        uid: 'stranger', name: 'stranger', email: 's@x.et', role: 'owner', note: '',
+        uid: 'stranger', name: 'stranger', email: 's@x.et', roles: ['owner'], note: '',
       });
     });
   });
@@ -354,7 +354,7 @@ describe('expenses and approvals', () => {
         await setDoc(doc(db, path('policy', 'approvals')),
           { requiredApprovers: 3, payday: null, defaultDueDay: 5 });
         await setDoc(doc(db, path('members', 'owner3')),
-          { uid: 'owner3', name: 'owner3', email: 'owner3@x.et', role: 'owner', note: '' });
+          { uid: 'owner3', name: 'owner3', email: 'owner3@x.et', roles: ['owner'], note: '' });
       });
     });
 
@@ -1069,30 +1069,30 @@ describe('invites', () => {
   const later = Timestamp.fromDate(new Date(Date.now() + 3 * 864e5));
   beforeEach(async () => {
     await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'invites', 'ABCDEFGHJK'), {
-      buildingId: B, buildingName: 'Test Tower', role: 'finance', note: 'Accountant', createdBy: 'owner',
+      buildingId: B, buildingName: 'Test Tower', roles: ['finance'], note: 'Accountant', createdBy: 'owner',
       createdByName: 'owner', createdAt: Timestamp.now(), expiresAt: later, usedBy: null, usedAt: null,
     }));
   });
 
-  const join = (uid, role = 'finance') => {
+  const join = (uid, roles = ['finance']) => {
     const db = as(uid);
     const b = writeBatch(db);
     b.update(doc(db, 'invites', 'ABCDEFGHJK'), { usedBy: uid, usedAt: serverTimestamp() });
-    b.set(doc(db, path('members', uid)), { uid, name: uid, email: '', role, note: 'Accountant', inviteCode: 'ABCDEFGHJK' });
+    b.set(doc(db, path('members', uid)), { uid, name: uid, email: '', roles, note: 'Accountant', inviteCode: 'ABCDEFGHJK' });
     b.set(doc(db, path('audit', `join_${uid}`)), audit(uid, 'member'));
     b.set(doc(db, 'userBuildings', uid), { buildingId: B });
     return b.commit();
   };
 
   it('a new user joins once, with exactly the invite\'s role', async () => {
-    await assertFails(join('newbie', 'owner')); // can't upgrade the role
+    await assertFails(join('newbie', ['owner'])); // can't upgrade the roles
     await assertSucceeds(join('newbie'));
     await assertFails(join('second')); // already used
   });
 
   it('only owners create invites; codes cannot be listed', async () => {
     const inv = {
-      buildingId: B, buildingName: 'Test Tower', role: 'stakeholder', note: '', createdBy: 'fin',
+      buildingId: B, buildingName: 'Test Tower', roles: ['stakeholder'], note: '', createdBy: 'fin',
       createdByName: 'fin', createdAt: serverTimestamp(), expiresAt: later, usedBy: null, usedAt: null,
     };
     await assertFails(setDoc(doc(as('fin'), 'invites', 'ZZZZZZZZZZ'), inv));

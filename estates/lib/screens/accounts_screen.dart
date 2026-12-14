@@ -716,7 +716,7 @@ class _PendingTransferRow extends StatelessWidget {
           ]),
         ),
         Text(Money.format(t.amount), style: Grimoire.figure(15)),
-        if (state.role.canApprove) ...[
+        if (state.canApprove) ...[
           const SizedBox(width: 10),
           if (!mine)
             FilledButton(

@@ -22,7 +22,7 @@ void main() {
     await _settle();
     await _settle();
 
-    final owners = s.members.where((m) => m.role == MemberRole.owner).toList();
+    final owners = s.members.where((m) => m.roles.contains(MemberRole.owner)).toList();
     await s.updateBuildingDetails(
       name: 'The Tower',
       city: 'Addis Ababa',
@@ -98,7 +98,7 @@ void main() {
     test('finance cannot seal it', () async {
       final s = await ready();
       s.actAs('netsanet');
-      expect(s.role, MemberRole.finance);
+      expect(s.myRoles, {MemberRole.finance});
       expect(() => s.sealOpening(), throwsA(isA<StateError>()));
     });
 

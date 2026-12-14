@@ -331,36 +331,37 @@ class DemoEstatesRepository implements EstatesRepository {
   }
 
   @override
-  Future<Invite> createInvite(MemberRole role, {String note = ''}) async {
+  Future<Invite> createInvite(Set<MemberRole> roles, {String note = ''}) async {
     final now = DateTime.now();
     final invite = Invite(
       code: Invite.newCode(),
       buildingId: 'demo',
       buildingName: _building.items.first.name,
-      role: role,
+      roles: roles,
       note: note.trim(),
       createdBy: currentUid,
       createdByName: currentName,
       createdAt: now,
       expiresAt: now.add(Invite.validity),
     );
-    _log(AuditKind.member, 'created a ${role.label} invite (sample — cannot be used)', 'invites/${invite.code}');
+    _log(AuditKind.member, 'created a ${invite.roleLabel} invite (sample — cannot be used)', 'invites/${invite.code}');
     return invite;
   }
 
   @override
-  Future<void> changeRole(Member member, MemberRole role) async {
+  Future<void> changeRoles(Member member, Set<MemberRole> roles) async {
     _members.put([
       for (final m in _members.items)
-        m.uid == member.uid ? Member(uid: m.uid, name: m.name, email: m.email, role: role, note: m.note) : m,
+        m.uid == member.uid ? Member(uid: m.uid, name: m.name, email: m.email, roles: roles, note: m.note) : m,
     ]);
-    _log(AuditKind.member, 'changed ${member.name} from ${member.role.label} to ${role.label}', 'members/${member.uid}');
+    _log(AuditKind.member, 'changed ${member.name} from ${member.roleLabel} to ${rolesLabel(roles)}',
+        'members/${member.uid}');
   }
 
   @override
   Future<void> removeMember(Member member) async {
     _members.put([for (final m in _members.items) if (m.uid != member.uid) m]);
-    _log(AuditKind.member, 'removed ${member.name} (${member.role.label})', 'members/${member.uid}');
+    _log(AuditKind.member, 'removed ${member.name} (${member.roleLabel})', 'members/${member.uid}');
   }
 
   // ── Sample building ─────────────────────────────────────────────────────
@@ -431,20 +432,20 @@ class DemoEstatesRepository implements EstatesRepository {
     // and the accounting is outsourced. The second one is a placeholder: a
     // real firm is invited through Members & Audit like anybody else.
     _members.put(const [
-      Member(uid: 'tizita', name: 'Tizita', email: 'tizita@example.com', role: MemberRole.owner, note: 'Opened the ledger'),
-      Member(uid: 'mekides', name: 'Mekides', email: 'mekides@example.com', role: MemberRole.owner),
-      Member(uid: 'samuel', name: 'Samuel', email: 'samuel@example.com', role: MemberRole.owner),
-      Member(uid: 'sintayehu', name: 'Sintayehu', email: 'sintayehu@example.com', role: MemberRole.owner),
-      Member(uid: 'almaz', name: 'Almaz', email: 'almaz@example.com', role: MemberRole.owner, note: 'Resident · 9-PH'),
-      Member(uid: 'netsanet', name: 'Netsanet', email: 'netsanet@example.com', role: MemberRole.finance, note: 'Front office'),
-      Member(uid: 'accountant', name: '[Outsourced accountant]', email: 'accountant@example.com', role: MemberRole.finance, note: 'External · books and filings'),
+      Member(uid: 'tizita', name: 'Tizita', email: 'tizita@example.com', roles: {MemberRole.owner}, note: 'Opened the ledger'),
+      Member(uid: 'mekides', name: 'Mekides', email: 'mekides@example.com', roles: {MemberRole.owner}),
+      Member(uid: 'samuel', name: 'Samuel', email: 'samuel@example.com', roles: {MemberRole.owner}),
+      Member(uid: 'sintayehu', name: 'Sintayehu', email: 'sintayehu@example.com', roles: {MemberRole.owner}),
+      Member(uid: 'almaz', name: 'Almaz', email: 'almaz@example.com', roles: {MemberRole.owner}, note: 'Resident · 9-PH'),
+      Member(uid: 'netsanet', name: 'Netsanet', email: 'netsanet@example.com', roles: {MemberRole.finance}, note: 'Front office'),
+      Member(uid: 'accountant', name: '[Outsourced accountant]', email: 'accountant@example.com', roles: {MemberRole.finance}, note: 'External · books and filings'),
       // One read-only member, so the role the whole app is arranged around can
       // actually be looked at: tap this row in Members & Audit and every
       // button that writes anything disappears. A placeholder name, like the
       // accountant — a real stakeholder is invited, not seeded. Holds no
       // share, which is correct: sharesProblem() requires a shareholder to be
       // an owner, so the five twentieths are untouched.
-      Member(uid: 'stakeholder', name: '[Stakeholder]', email: 'stakeholder@example.com', role: MemberRole.stakeholder, note: 'Read-only · sees the numbers, changes nothing'),
+      Member(uid: 'stakeholder', name: '[Stakeholder]', email: 'stakeholder@example.com', roles: {MemberRole.stakeholder}, note: 'Read-only · sees the numbers, changes nothing'),
     ]);
 
     // The building the design was drawn for, expanded from the SAME preset the

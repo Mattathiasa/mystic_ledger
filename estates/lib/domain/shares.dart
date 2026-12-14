@@ -34,7 +34,7 @@ String? sharesProblem(List<Share> shares, {List<Member> members = const []}) {
       if (m == null) return 'A share points at somebody who is not a member of this building.';
       // Rules cannot check this — it would need one document read per
       // shareholder, past the limit rules allow — so it is checked here.
-      if (m.role != MemberRole.owner) return '${m.name} must be an owner to hold a share.';
+      if (!m.roles.contains(MemberRole.owner)) return '${m.name} must be an owner to hold a share.';
     }
   }
   final total = sharesTotalBps(shares);

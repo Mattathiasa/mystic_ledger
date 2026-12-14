@@ -47,7 +47,7 @@ class BuildingSetup {
       uid: user.uid,
       name: displayName(user),
       email: user.email ?? '',
-      role: MemberRole.owner,
+      roles: {MemberRole.owner},
       note: 'Created the building',
     );
 
@@ -75,12 +75,12 @@ class BuildingSetup {
     return ref.id;
   }
 
-  /// Joins the building behind [typedCode] with the invite's role.
+  /// Joins the building behind [typedCode] with the invite's roles.
   ///
   /// One batch: mark the invite used, create the membership, write the
   /// audit entry and the pointer. The rules check the invite inside the same
   /// write, so an invite can be used exactly once and only for its building
-  /// and role.
+  /// and roles.
   Future<String> acceptInvite({required User user, required String typedCode}) async {
     final code = Invite.normalize(typedCode);
     if (code.length < 8) throw const InviteProblem('That code is too short — check it and try again.');
@@ -97,7 +97,7 @@ class BuildingSetup {
       uid: user.uid,
       name: displayName(user),
       email: user.email ?? '',
-      role: invite.role,
+      roles: invite.roles,
       note: invite.note,
     );
     final batch = _db.batch()
@@ -108,7 +108,7 @@ class BuildingSetup {
         'actorUid': user.uid,
         'actorName': member.name,
         'kind': 'member',
-        'summary': 'joined as ${invite.role.label} with an invite from ${invite.createdByName}',
+        'summary': 'joined as ${invite.roleLabel} with an invite from ${invite.createdByName}',
         'ref': 'members/${user.uid}',
       })
       ..set(_db.collection('userBuildings').doc(user.uid), {'buildingId': invite.buildingId});
@@ -116,7 +116,7 @@ class BuildingSetup {
     return invite.buildingId;
   }
 
-  /// Every building this user is a member of, with their role in each.
+  /// Every building this user is a member of, with their roles in each.
   ///
   /// Asks the authoritative question — a collection-group query over the
   /// `members` collections filtered to this uid — rather than trusting a list
@@ -134,7 +134,7 @@ class BuildingSetup {
       if (buildingId == null) continue;
       out.add(Membership(
         buildingId: buildingId,
-        role: Member.fromMap(d.id, d.data()).role,
+        roles: Member.fromMap(d.id, d.data()).roles,
       ));
     }
     out.sort((a, b) => a.buildingId.compareTo(b.buildingId));
@@ -163,10 +163,13 @@ class InviteProblem implements Exception {
 /// One building a user belongs to, and what they are in it. The name is not
 /// here: it lives on the building document, which only a member may read.
 class Membership {
-  const Membership({required this.buildingId, required this.role});
+  const Membership({required this.buildingId, required this.roles});
 
   final String buildingId;
-  final MemberRole role;
+  final Set<MemberRole> roles;
+
+  /// Roles in enum order — Owner first — for the picker's label.
+  List<MemberRole> get orderedRoles => rolesInOrder(roles);
 }
 
 /// Which building to open without asking, or null to show the picker.

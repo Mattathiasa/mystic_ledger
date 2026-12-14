@@ -32,8 +32,17 @@ service cloud.firestore {
       function memberPath(uid) { return /databases/$(database)/documents/buildings/$(b)/members/$(uid); }
       function auditPath(id) { return /databases/$(database)/documents/buildings/$(b)/audit/$(id); }
       function isMember() { return signedIn() && exists(memberPath(request.auth.uid)); }
-      function role() { return get(memberPath(request.auth.uid)).data.role; }
-      function isOwner() { return isMember() && role() == 'owner'; }
+      // A member's roles, as the stored list — the app writes it in enum
+      // order (owner first) so the invite's list compares equal to the
+      // membership's with a plain == below.
+      function roles() { return get(memberPath(request.auth.uid)).data.roles; }
+      function isOwner() { return isMember() && 'owner' in roles(); }
+      // A document about to be written: a non-empty subset of the three,
+      // nothing invented. Used for creates and role changes alike.
+      function rolesOk() {
+        return data().roles is list && data().roles.size() > 0 && data().roles.size() <= 3
+          && data().roles.hasOnly(['owner', 'finance', 'stakeholder']);
+      }
       function invitePath(code) { return /databases/$(database)/documents/invites/$(code); }
       // Last closed day; entries dated on or before it are refused.
       function closedThrough() {
@@ -73,12 +82,12 @@ service cloud.firestore {
       function can(capability) {
         return isMember() && (
           isOwner()
-          || (role() == 'finance' && (
+          || ('finance' in roles() && (
                 (exists(policyPath()) && 'financeCapabilities' in get(policyPath()).data)
                   ? capability in get(policyPath()).data.financeCapabilities
                   : capability in defaultFinanceCapabilities()
               ))
-          || (role() == 'stakeholder'
+          || ('stakeholder' in roles()
                 && exists(policyPath()) && 'stakeholderCapabilities' in get(policyPath()).data
                 && capability in get(policyPath()).data.stakeholderCapabilities)
         );
@@ -87,17 +96,17 @@ service cloud.firestore {
       // the audit entry a widened write must carry alongside it; the write
       // itself is still checked capability-by-capability where it happens.
       // A plain "any of the seven" OR'd from seven can() calls each re-walks
-      // isMember()/isOwner()/role() — cheap alone, costly unrolled seven
+      // isMember()/isOwner()/roles() — cheap alone, costly unrolled seven
       // times in the one rule (audit's) every write passes through, and this
       // building is already near the expression ceiling elsewhere. Reading
       // the matrix once and asking if it is non-empty says the same thing.
       function hasAnyCapability() {
         return isOwner() || (
           isMember() && (
-            (role() == 'finance'
+            ('finance' in roles()
               && (!(exists(policyPath()) && 'financeCapabilities' in get(policyPath()).data)
                   || get(policyPath()).data.financeCapabilities.size() > 0))
-            || (role() == 'stakeholder' && exists(policyPath())
+            || ('stakeholder' in roles() && exists(policyPath())
                 && 'stakeholderCapabilities' in get(policyPath()).data
                 && get(policyPath()).data.stakeholderCapabilities.size() > 0)
           )
@@ -287,27 +296,28 @@ service cloud.firestore {
         allow read: if isMember();
         allow create: if (
             // Joining with an invite: the invite is for this building and
-            // role, unused before this write and marked used by it.
+            // these roles, unused before this write and marked used by it.
+            // Both lists are written in enum order by the app, so == holds.
             signedIn() && uid == request.auth.uid
             && data().inviteCode is string
             && get(invitePath(data().inviteCode)).data.buildingId == b
             && get(invitePath(data().inviteCode)).data.usedBy == null
-            && get(invitePath(data().inviteCode)).data.role == data().role
+            && get(invitePath(data().inviteCode)).data.roles == data().roles
             && getAfter(invitePath(data().inviteCode)).data.usedBy == request.auth.uid
           ) || (
             // An owner adds someone directly.
-            isOwner()
+            isOwner() && rolesOk()
           ) || (
             // Bootstrap: the building's creator adds themself as owner while
             // creating the building in the same batch.
             signedIn() && uid == request.auth.uid
-            && data().role == 'owner'
+            && data().roles == ['owner']
             && getAfter(/databases/$(database)/documents/buildings/$(b)).data.createdBy == request.auth.uid
             && !exists(/databases/$(database)/documents/buildings/$(b))
           );
         // Owners change roles, but never their own (no accidental lock-out).
         allow update: if isOwner() && uid != request.auth.uid
-          && data().role in ['owner', 'finance', 'stakeholder'];
+          && rolesOk();
         allow delete: if isOwner() && uid != request.auth.uid;
       }
 
@@ -756,7 +766,7 @@ service cloud.firestore {
     // 32-letter alphabet), never listable.
     match /invites/{code} {
       function ownerOf(b) {
-        return get(/databases/$(database)/documents/buildings/$(b)/members/$(request.auth.uid)).data.role == 'owner';
+        return 'owner' in get(/databases/$(database)/documents/buildings/$(b)/members/$(request.auth.uid)).data.roles;
       }
       allow get: if signedIn();
       allow list: if false;
@@ -764,7 +774,10 @@ service cloud.firestore {
         && code.size() >= 8
         && ownerOf(request.resource.data.buildingId)
         && request.resource.data.createdBy == request.auth.uid
-        && request.resource.data.role in ['owner', 'finance', 'stakeholder']
+        && request.resource.data.roles is list
+        && request.resource.data.roles.size() > 0
+        && request.resource.data.roles.size() <= 3
+        && request.resource.data.roles.hasOnly(['owner', 'finance', 'stakeholder'])
         && request.resource.data.usedBy == null
         && request.resource.data.expiresAt is timestamp
         && request.resource.data.expiresAt < request.time + duration.value(31, 'd');

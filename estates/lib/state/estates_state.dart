@@ -30,8 +30,8 @@ import '../models/invite.dart';
 import '../models/invoice.dart';
 import '../models/lease.dart';
 import '../models/member.dart';
-// Screens use role.canApprove / canManage and the can() capability matrix
-// below; re-export so they get the extension.
+// Screens use state.canApprove / canManage (derived from the member's role
+// SET) and role.label for stamps; re-export so they get the extension.
 export '../models/member.dart' show Member, MemberRole, MemberRolePermissions;
 export '../models/building_policy.dart' show kCapabilities;
 // Screens and the shell name push kinds; re-export so they need one import.
@@ -164,7 +164,22 @@ class EstatesState extends ChangeNotifier {
     return null;
   }
 
-  MemberRole get role => me?.role ?? MemberRole.stakeholder;
+  /// The roles the signed-in person holds in this building — empty until
+  /// the members load. Every gate below asks this set, never a single role,
+  /// because a person may hold several hats at once.
+  Set<MemberRole> get myRoles => me?.roles ?? const {};
+
+  /// The one role to label them by: the first in enum order, so a two-hat
+  /// member still has one stable line. Null only while nobody is loaded.
+  MemberRole? get primaryRole => me?.orderedRoles.firstOrNull;
+
+  /// Approving spends and managing members/settings — both owner-only
+  /// floors, whoever else holds what.
+  bool get canApprove => myRoles.contains(MemberRole.owner);
+  bool get canManage => canApprove;
+
+  /// "Owner + Finance" for messages; empty until the members load.
+  String get myRoleLabel => me?.roleLabel ?? '';
 
   /// Demo only: act as another member to see their permissions.
   void actAs(String uid) {
@@ -270,7 +285,7 @@ class EstatesState extends ChangeNotifier {
   /// Confirms the opening position on this owner's behalf, and seals it if
   /// theirs is the second confirmation.
   Future<void> sealOpening() {
-    _require(role.canManage);
+    _require(canManage);
     final current = seal ?? const OpeningSeal();
     if (current.sealed) {
       throw ArgumentError('The opening position is already sealed.');
@@ -281,7 +296,7 @@ class EstatesState extends ChangeNotifier {
     if (current.confirmedBy(repo.currentUid)) {
       throw ArgumentError('You have already confirmed it. A second owner has to as well.');
     }
-    if (members.where((m) => m.role == MemberRole.owner).length < OpeningSeal.required) {
+    if (members.where((m) => m.roles.contains(MemberRole.owner)).length < OpeningSeal.required) {
       throw ArgumentError('Sealing takes two owners. Invite the other owner first.');
     }
 
@@ -598,7 +613,7 @@ class EstatesState extends ChangeNotifier {
       createdByName: repo.currentName,
       createdAt: today,
     );
-    if (needsApproval && role == MemberRole.owner) {
+    if (needsApproval && canApprove) {
       e = e.approvedBy(
         uid: repo.currentUid,
         name: repo.currentName,
@@ -637,10 +652,10 @@ class EstatesState extends ChangeNotifier {
 
   /// How many owners this building has — what caps how many approvals are
   /// reachable.
-  int get ownerCount => members.where((m) => m.role == MemberRole.owner).length;
+  int get ownerCount => members.where((m) => m.roles.contains(MemberRole.owner)).length;
 
   Future<void> decideExpense(Expense e, {required bool approve}) {
-    _require(role.canApprove);
+    _require(canApprove);
     _requireOpen(e.spentOn, 'a decision on this expense');
     if (e.status != ExpenseStatus.pending) {
       throw StateError('This expense has already been decided.');
@@ -690,7 +705,7 @@ class EstatesState extends ChangeNotifier {
   }
 
   Future<void> setOwnership(OwnershipType type, List<CoOwner> owners) {
-    _require(role.canManage);
+    _require(canManage);
     if (type == OwnershipType.individuals && owners.fold<int>(0, (s, o) => s + o.shareBps) != 10000) {
       throw ArgumentError('Co-owner shares must add up to 100%');
     }
@@ -963,21 +978,23 @@ class EstatesState extends ChangeNotifier {
     return done;
   }
 
-  Future<Invite> createInvite(MemberRole role, {String note = ''}) {
-    _require(this.role.canManage);
-    return repo.createInvite(role, note: note);
+  Future<Invite> createInvite(Set<MemberRole> roles, {String note = ''}) {
+    _require(canManage);
+    if (roles.isEmpty) throw ArgumentError('A member needs at least one role.');
+    return repo.createInvite(roles, note: note);
   }
 
-  Future<void> changeRole(Member member, MemberRole role) {
-    _require(this.role.canManage);
+  Future<void> changeRoles(Member member, Set<MemberRole> roles) {
+    _require(canManage);
+    if (roles.isEmpty) throw ArgumentError('A member needs at least one role.');
     if (member.uid == repo.currentUid) throw StateError('You cannot change your own role');
-    return repo.changeRole(member, role);
+    return repo.changeRoles(member, roles);
   }
 
   Future<void> removeMember(Member member) {
-    _require(role.canManage);
+    _require(canManage);
     if (member.uid == repo.currentUid) throw StateError('You cannot remove yourself');
-    if (member.role == MemberRole.owner && members.where((m) => m.role == MemberRole.owner).length <= 1) {
+    if (member.roles.contains(MemberRole.owner) && ownerCount <= 1) {
       throw StateError('A building needs at least one owner');
     }
     return repo.removeMember(member);
@@ -994,7 +1011,7 @@ class EstatesState extends ChangeNotifier {
     String? vatNumber,
     DateTime? goLiveDate,
   }) {
-    _require(role.canManage);
+    _require(canManage);
     final b = building!;
     if (name.trim().isEmpty) throw ArgumentError('The building needs a name.');
     if (approvalThreshold < 0) throw ArgumentError('The approval limit cannot be negative.');
@@ -1052,7 +1069,7 @@ class EstatesState extends ChangeNotifier {
     Set<String>? stakeholderCapabilities,
     required String summary,
   }) {
-    _require(role.canManage);
+    _require(canManage);
     if (requiredApprovers != null && (requiredApprovers < 1 || requiredApprovers > 3)) {
       throw ArgumentError('Required approvers must be 1, 2 or 3.');
     }
@@ -1079,11 +1096,12 @@ class EstatesState extends ChangeNotifier {
     );
   }
 
-  /// Whether the current role holds [capability] — the matrix for finance
-  /// and stakeholder, always true for an owner. Every write path below
-  /// checks this instead of the old blanket `role.canWrite`, so Admin's
+  /// Whether any hat the current person wears holds [capability] — the
+  /// matrix for finance and stakeholder, always true for an owner. Every
+  /// write path below checks this instead of the old blanket `role.canWrite`,
+  /// so Admin's
   /// matrix is what actually decides, not a hard-coded role check.
-  bool can(String capability) => policy.grants(role, capability);
+  bool can(String capability) => myRoles.any((r) => policy.grants(r, capability));
 
   /// Ethiopian TINs and VAT registration numbers are both 10 digits.
   static bool _isTaxNumber(String v) => RegExp(r'^\d{10}$').hasMatch(v);
@@ -1245,7 +1263,7 @@ class EstatesState extends ChangeNotifier {
       status: needsApproval ? TransferStatus.pending : TransferStatus.approved,
       recordedAt: today,
     );
-    if (needsApproval && role == MemberRole.owner) {
+    if (needsApproval && canApprove) {
       t = t.approvedBy(
         uid: repo.currentUid,
         name: repo.currentName,
@@ -1422,7 +1440,7 @@ class EstatesState extends ChangeNotifier {
   /// One owner's decision on a pending transfer. Same shape as
   /// [decideExpense]: two owners to move it, one to stop it.
   Future<void> decideTransfer(Transfer t, {required bool approve}) {
-    _require(role.canApprove);
+    _require(canApprove);
     _requireOpen(t.movedOn, 'a decision on this transfer');
     if (t.status != TransferStatus.pending) {
       throw StateError('This transfer has already been decided.');
@@ -1456,7 +1474,7 @@ class EstatesState extends ChangeNotifier {
   /// Replaces the share list. Owners only, and refused unless the shares make
   /// exactly 100% — see [sharesProblem].
   Future<void> setShares(List<Share> next) {
-    _require(role.canManage);
+    _require(canManage);
     final problem = sharesProblem(next, members: members);
     if (problem != null) throw ArgumentError(problem);
     final summary = next.isEmpty
@@ -1479,7 +1497,7 @@ class EstatesState extends ChangeNotifier {
 
   /// Saves custom rates, or (null) returns to the built-in law.
   Future<void> setTaxRules(TaxRules? next) {
-    _require(role.canManage);
+    _require(canManage);
     if (next == null) {
       return repo.updateSettings(resetTaxRules: true, summary: 'reset tax rates to ${TaxRules.ethiopia2025.label}');
     }
@@ -1548,7 +1566,7 @@ class EstatesState extends ChangeNotifier {
   /// Closes every month up to and including [year]/[month]. Only months
   /// that have ended can be closed.
   Future<void> closeMonth(int year, int month) {
-    _require(role.canManage);
+    _require(canManage);
     final lastDay = DateTime(year, month + 1, 0);
     if (!lastDay.isBefore(DateTime(today.year, today.month, today.day))) {
       throw ArgumentError('${monthName3(month)} $year has not ended yet');
@@ -1562,7 +1580,7 @@ class EstatesState extends ChangeNotifier {
 
   /// Reopens the latest closed month (one at a time, so it is deliberate).
   Future<void> reopenLastMonth() {
-    _require(role.canManage);
+    _require(canManage);
     final c = closedThrough;
     if (c == null) return Future.value();
     // Earlier months stay closed; only the latest one opens.
@@ -1579,7 +1597,9 @@ class EstatesState extends ChangeNotifier {
   }
 
   void _require(bool allowed) {
-    if (!allowed) throw StateError('Your role (${role.label}) cannot do this');
+    if (!allowed) {
+      throw StateError('Your role (${me?.roleLabel ?? 'no role loaded'}) cannot do this');
+    }
   }
 
   @override

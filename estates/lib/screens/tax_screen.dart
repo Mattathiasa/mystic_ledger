@@ -706,7 +706,7 @@ class _RentalIncomeTax extends StatelessWidget {
           else if (est == null)
             const Observation('Co-owner shares must add up to 100% before an estimate can be shown.')
           else
-            _CoOwnerTable(estimate: est, rules: s.rules, canEdit: s.role.canManage, building: building),
+            _CoOwnerTable(estimate: est, rules: s.rules, canEdit: s.canManage, building: building),
           const SizedBox(height: 12),
           const Text(
             '* Which expenses count, and whether a flat allowance applies when no books are kept, is your accountant\'s call.',

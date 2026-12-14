@@ -28,7 +28,7 @@ void main() {
 
     // Everybody in the sample building owns it or keeps its books, so a
     // read-only member has to be made before one can be tested.
-    await s.changeRole(s.members.firstWhere((m) => m.uid == 'accountant'), MemberRole.stakeholder);
+    await s.changeRoles(s.members.firstWhere((m) => m.uid == 'accountant'), {MemberRole.stakeholder});
     await _settle();
     s.actAs('accountant'); // stakeholder
     expect(() => s.saveDeadline(title: 'x', dueDate: today), throwsStateError);

@@ -4,7 +4,7 @@ import 'firestore_codec.dart';
 import 'member.dart';
 
 /// A one-time code an owner shares (by phone, Telegram…) so someone can join
-/// the building with a given role.
+/// the building with a given set of roles.
 ///
 /// Stored at the top level (`invites/{code}`) because the person joining is
 /// not a member yet and can't read anything inside the building.
@@ -13,7 +13,7 @@ class Invite {
     required this.code,
     required this.buildingId,
     required this.buildingName,
-    required this.role,
+    required this.roles,
     this.note = '',
     required this.createdBy,
     required this.createdByName,
@@ -26,7 +26,10 @@ class Invite {
   final String code;
   final String buildingId;
   final String buildingName;
-  final MemberRole role;
+
+  /// What the joiner becomes — at least one role, stored in enum order so
+  /// the rules can compare it to the membership with a plain `==`.
+  final Set<MemberRole> roles;
 
   /// Becomes the member's note, e.g. "30% share" or "External accountant".
   final String note;
@@ -53,6 +56,9 @@ class Invite {
   /// "ABCDE-FGHJK" for display.
   String get pretty => code.length == 10 ? '${code.substring(0, 5)}-${code.substring(5)}' : code;
 
+  /// "Owner + Finance" — what the joiner becomes, for the confirmation text.
+  String get roleLabel => rolesLabel(roles);
+
   String? problemAt(DateTime now) {
     if (usedBy != null) return 'This invite has already been used.';
     if (!now.isBefore(expiresAt)) return 'This invite has expired. Ask the owner for a new one.';
@@ -62,7 +68,7 @@ class Invite {
   Map<String, Object?> toMap() => {
         'buildingId': buildingId,
         'buildingName': buildingName,
-        'role': role.name,
+        'roles': [for (final r in rolesInOrder(roles)) r.name],
         'note': note,
         'createdBy': createdBy,
         'createdByName': createdByName,
@@ -76,7 +82,7 @@ class Invite {
         code: code,
         buildingId: readString(m['buildingId']),
         buildingName: readString(m['buildingName']),
-        role: readEnum(MemberRole.values, m['role'], MemberRole.stakeholder),
+        roles: readRoles(m['roles'], m['role']),
         note: readString(m['note']),
         createdBy: readString(m['createdBy']),
         createdByName: readString(m['createdByName']),

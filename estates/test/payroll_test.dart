@@ -394,7 +394,7 @@ void main() {
       final s = EstatesState(repo, clock: () => today);
       await Future<void>.delayed(Duration.zero);
       await Future<void>.delayed(Duration.zero);
-      expect(s.role, MemberRole.finance);
+      expect(s.myRoles, {MemberRole.finance});
       expect(() => s.sealPayRun(2026, 10), throwsA(isA<StateError>()));
       expect(
         () => s.saveStaff(s.staff.first.copyWith(role: 'Supervisor'), isNew: false),

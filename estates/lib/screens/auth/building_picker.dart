@@ -102,7 +102,7 @@ class _BuildingRow extends StatelessWidget {
                   Text(
                     [
                       if (city != null && city.isNotEmpty) city,
-                      tr(membership.role.label),
+                      membership.orderedRoles.map((r) => tr(r.label)).join(' + '),
                     ].join(' · '),
                     style: Grimoire.label(size: 9),
                   ),

@@ -63,7 +63,7 @@ class ExpensesScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(22),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     for (final e in pending) ...[
-                      _PendingRow(expense: e, canDecide: s.role.canApprove),
+                      _PendingRow(expense: e, canDecide: s.canApprove),
                       const SizedBox(height: 8),
                     ],
                   ]),

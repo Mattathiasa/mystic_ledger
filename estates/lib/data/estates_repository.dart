@@ -176,10 +176,11 @@ abstract class EstatesRepository {
 
   // ── Members (owners only; the rules enforce it) ─────────────────────────
 
-  /// Creates a one-time invite code for [role].
-  Future<Invite> createInvite(MemberRole role, {String note = ''});
+  /// Creates a one-time invite code granting [roles] (at least one).
+  Future<Invite> createInvite(Set<MemberRole> roles, {String note = ''});
 
-  Future<void> changeRole(Member member, MemberRole role);
+  /// Replaces [member]'s roles with [roles] — the whole set, not one hat.
+  Future<void> changeRoles(Member member, Set<MemberRole> roles);
 
   Future<void> removeMember(Member member);
 }

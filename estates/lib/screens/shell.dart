@@ -180,7 +180,14 @@ class _EstatesShellState extends State<EstatesShell> with WidgetsBindingObserver
           const LanguageButton(color: Grimoire.gold),
           Padding(
             padding: const EdgeInsets.only(right: 16),
-            child: Center(child: _RoleStamp(role: state.role)),
+            child: Center(
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                for (final (i, r) in (state.me?.orderedRoles ?? const <MemberRole>[]).indexed) ...[
+                  if (i > 0) const SizedBox(width: 4),
+                  _RoleStamp(role: r),
+                ],
+              ]),
+            ),
           ),
         ],
       ),
@@ -281,9 +288,14 @@ class _Sidebar extends StatelessWidget {
                 children: [
                   T('YOUR SEAL', style: Grimoire.label(color: Grimoire.gold)),
                   const SizedBox(height: 4),
-                  Text('${state.me?.name ?? '—'} · ${tr(state.role.label)}',
-                      style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Text(_roleLine(state.role), style: const TextStyle(fontSize: 12, color: Grimoire.inkSoft)),
+                  Text(
+                    '${state.me?.name ?? '—'} · '
+                    '${state.me == null ? '—' : state.me!.orderedRoles.map((r) => tr(r.label)).join(' + ')}',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  if (state.me != null)
+                    Text(state.me!.orderedRoles.map(_roleLine).join(' · '),
+                        style: const TextStyle(fontSize: 12, color: Grimoire.inkSoft)),
                 ],
               ),
             ),

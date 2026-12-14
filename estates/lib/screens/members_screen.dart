@@ -14,7 +14,7 @@ class MembersScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<EstatesState>();
-    final members = [...s.members]..sort((a, b) => a.role.index.compareTo(b.role.index));
+    final members = [...s.members]..sort((a, b) => a.primary.index.compareTo(b.primary.index));
 
     return CustomScrollView(
       slivers: [
@@ -89,8 +89,13 @@ class MembersScreen extends StatelessWidget {
                               Text(m.note.isEmpty ? m.email : m.note, style: const TextStyle(fontSize: 12, color: Grimoire.inkSoft)),
                             ]),
                           ),
-                          _roleStamp(m.role),
-                          if (s.role.canManage && m.uid != s.repo.currentUid) _MemberMenu(member: m),
+                          Row(mainAxisSize: MainAxisSize.min, children: [
+                            for (final (i, r) in m.orderedRoles.indexed) ...[
+                              if (i > 0) const SizedBox(width: 4),
+                              _roleStamp(r),
+                            ],
+                          ]),
+                          if (s.canManage && m.uid != s.repo.currentUid) _MemberMenu(member: m),
                           if (s.repo.isDemo) ...[
                             const SizedBox(width: 4),
                             const Icon(Icons.chevron_right, size: 16, color: Grimoire.outline),
@@ -99,7 +104,7 @@ class MembersScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                     ],
-                    if (s.role.canManage)
+                    if (s.canManage)
                       TextButton(
                         onPressed: () => _invite(context, s),
                         child: const T('+ INVITE MEMBER'),
@@ -167,7 +172,7 @@ class MembersScreen extends StatelessWidget {
     note.dispose();
     if (go != true || !context.mounted) return;
     try {
-      final invite = await s.createInvite(role, note: noteText);
+      final invite = await s.createInvite({role}, note: noteText);
       if (!context.mounted) return;
       await showGrimoireDialog<void>(
         context: context,
@@ -178,7 +183,7 @@ class MembersScreen extends StatelessWidget {
             SelectableText(invite.pretty, style: Grimoire.figure(30)),
             const SizedBox(height: 8),
             Text(
-              'Joins as ${invite.role.label}. Works once, until ${shortDate(invite.expiresAt)}. '
+              'Joins as ${invite.roleLabel}. Works once, until ${shortDate(invite.expiresAt)}. '
               'They sign in to Estates, choose "Join with an invite code" and type it.',
             ),
           ]),
@@ -229,7 +234,7 @@ class _MemberMenu extends StatelessWidget {
             );
             if (ok == true) await s.removeMember(member);
           } else {
-            await s.changeRole(member, MemberRole.values.byName(choice));
+            await s.changeRoles(member, {MemberRole.values.byName(choice)});
           }
         } catch (e) {
           if (context.mounted) showResult(context, '$e');
@@ -237,7 +242,7 @@ class _MemberMenu extends StatelessWidget {
       },
       itemBuilder: (_) => [
         for (final r in MemberRole.values)
-          if (r != member.role) PopupMenuItem(value: r.name, child: Text('Make ${r.label}')),
+          if (!member.roles.contains(r)) PopupMenuItem(value: r.name, child: Text('Make ${r.label}')),
         const PopupMenuItem(value: 'remove', child: T('Remove from building')),
       ],
     );

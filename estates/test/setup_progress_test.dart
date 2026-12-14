@@ -14,8 +14,8 @@ import 'package:mystic_ledger_estates/state/estates_state.dart';
 
 void main() {
   const members = [
-    Member(uid: 'a', name: 'An owner', email: 'a@x.et', role: MemberRole.owner),
-    Member(uid: 'b', name: 'Another owner', email: 'b@x.et', role: MemberRole.owner),
+    Member(uid: 'a', name: 'An owner', email: 'a@x.et', roles: {MemberRole.owner}),
+    Member(uid: 'b', name: 'Another owner', email: 'b@x.et', roles: {MemberRole.owner}),
   ];
 
   const fresh = Building(

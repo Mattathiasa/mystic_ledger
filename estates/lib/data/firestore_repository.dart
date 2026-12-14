@@ -449,14 +449,14 @@ class FirestoreEstatesRepository implements EstatesRepository {
   }
 
   @override
-  Future<Invite> createInvite(MemberRole role, {String note = ''}) async {
+  Future<Invite> createInvite(Set<MemberRole> roles, {String note = ''}) async {
     final building = await _building.get();
     final now = DateTime.now();
     final invite = Invite(
       code: Invite.newCode(),
       buildingId: buildingId,
       buildingName: (building.data()?['name'] as String?) ?? '',
-      role: role,
+      roles: roles,
       note: note.trim(),
       createdBy: currentUid,
       createdByName: currentName,
@@ -470,7 +470,8 @@ class FirestoreEstatesRepository implements EstatesRepository {
       })
       ..set(
         _col('audit').doc('invite_${invite.code}'),
-        _audit(AuditKind.member, 'created a ${role.label} invite${note.trim().isEmpty ? '' : ' for ${note.trim()}'}',
+        _audit(AuditKind.member,
+            'created a ${invite.roleLabel} invite${note.trim().isEmpty ? '' : ' for ${note.trim()}'}',
             'invites/${invite.code}'),
       );
     await _commit(batch);
@@ -478,12 +479,15 @@ class FirestoreEstatesRepository implements EstatesRepository {
   }
 
   @override
-  Future<void> changeRole(Member member, MemberRole role) async {
+  Future<void> changeRoles(Member member, Set<MemberRole> roles) async {
     final batch = _db.batch()
-      ..update(_col('members').doc(member.uid), {'role': role.name})
+      ..update(_col('members').doc(member.uid), {
+        'roles': [for (final r in rolesInOrder(roles)) r.name],
+      })
       ..set(
         _col('audit').doc('role_${member.uid}_${DateTime.now().millisecondsSinceEpoch}'),
-        _audit(AuditKind.member, 'changed ${member.name} from ${member.role.label} to ${role.label}', 'members/${member.uid}'),
+        _audit(AuditKind.member, 'changed ${member.name} from ${member.roleLabel} to ${rolesLabel(roles)}',
+            'members/${member.uid}'),
       );
     await _commit(batch);
   }
@@ -494,7 +498,7 @@ class FirestoreEstatesRepository implements EstatesRepository {
       ..delete(_col('members').doc(member.uid))
       ..set(
         _col('audit').doc('remove_${member.uid}_${DateTime.now().millisecondsSinceEpoch}'),
-        _audit(AuditKind.member, 'removed ${member.name} (${member.role.label})', 'members/${member.uid}'),
+        _audit(AuditKind.member, 'removed ${member.name} (${member.roleLabel})', 'members/${member.uid}'),
       );
     await _commit(batch);
   }

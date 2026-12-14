@@ -4,7 +4,7 @@ import 'package:mystic_ledger_estates/models/member.dart';
 
 void main() {
   Membership m(String id, [MemberRole role = MemberRole.owner]) =>
-      Membership(buildingId: id, role: role);
+      Membership(buildingId: id, roles: {role});
 
   group('which building the gate opens', () {
     test('no memberships goes to onboarding, not a picker', () {
@@ -39,10 +39,10 @@ void main() {
     test('carries the role, which differs per building', () {
       final mine = m('a');
       final theirs = m('b', MemberRole.finance);
-      expect(mine.role, MemberRole.owner);
-      expect(theirs.role, MemberRole.finance);
-      expect(theirs.role.canManage, isFalse);
-      expect(mine.role.canManage, isTrue);
+      expect(mine.roles, {MemberRole.owner});
+      expect(theirs.roles, {MemberRole.finance});
+      expect(theirs.roles.contains(MemberRole.owner), isFalse);
+      expect(mine.roles.contains(MemberRole.owner), isTrue);
     });
   });
 }

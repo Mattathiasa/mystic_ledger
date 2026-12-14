@@ -15,7 +15,7 @@ void main() {
 
   List<Member> owners({int count = 5, MemberRole role = MemberRole.owner}) => [
         for (var i = 0; i < count; i++)
-          Member(uid: 'u$i', name: names[i], email: 'u$i@x.et', role: role),
+          Member(uid: 'u$i', name: names[i], email: 'u$i@x.et', roles: {role}),
       ];
 
   group('validation', () {

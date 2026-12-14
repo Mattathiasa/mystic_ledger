@@ -502,8 +502,8 @@ class _Shares extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       GroupHeading(
         count == 0 ? 'Shares' : title,
-        action: state.role.canManage ? 'Edit shares' : null,
-        onAction: state.role.canManage ? () => EstatesShell.goTo(context, 'Admin') : null,
+        action: state.canManage ? 'Edit shares' : null,
+        onAction: state.canManage ? () => EstatesShell.goTo(context, 'Admin') : null,
       ),
       const SizedBox(height: 8),
       Slip(

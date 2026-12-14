@@ -34,7 +34,7 @@ void main() {
     expect(s.unit('9-PH'), isNotNull);
     expect(s.unit('10-T'), isNotNull);
     expect(s.occupiedCount, lessThan(s.units.length));
-    expect(s.role, MemberRole.owner);
+    expect(s.myRoles, {MemberRole.owner});
   });
 
   test('recording a payment clears the balance and writes an audit entry', () async {
@@ -74,10 +74,10 @@ void main() {
     final s = await load();
     // Everybody in the sample building owns it or keeps its books, so a
     // read-only member has to be made before one can be tested.
-    await s.changeRole(s.members.firstWhere((m) => m.uid == 'netsanet'), MemberRole.stakeholder);
+    await s.changeRoles(s.members.firstWhere((m) => m.uid == 'netsanet'), {MemberRole.stakeholder});
     await _settle();
     s.actAs('netsanet');
-    expect(s.role, MemberRole.stakeholder);
+    expect(s.myRoles, {MemberRole.stakeholder});
     expect(
       () => s.addExpense(
         title: 'x',
@@ -291,7 +291,7 @@ void main() {
 
   test('shares must total 100% and belong to owners', () async {
     final s = await load();
-    final owners = s.members.where((m) => m.role == MemberRole.owner).toList();
+    final owners = s.members.where((m) => m.roles.contains(MemberRole.owner)).toList();
     expect(owners, isNotEmpty);
 
     // A single owner holding everything is valid.
@@ -306,7 +306,7 @@ void main() {
       throwsArgumentError,
     );
     // So is a share held by somebody who is not an owner.
-    final notOwner = s.members.firstWhere((m) => m.role != MemberRole.owner);
+    final notOwner = s.members.firstWhere((m) => !m.roles.contains(MemberRole.owner));
     await expectLater(
       () => s.setShares([Share(uid: notOwner.uid, bps: 10000)]),
       throwsArgumentError,
@@ -316,7 +316,7 @@ void main() {
 
   test('sharesOf splits this month\'s net and always reconciles', () async {
     final s = await load();
-    final owners = s.members.where((m) => m.role == MemberRole.owner).toList();
+    final owners = s.members.where((m) => m.roles.contains(MemberRole.owner)).toList();
     await s.setShares([Share(uid: owners.first.uid, bps: 10000)]);
     await _settle();
     final net = s.netThisMonthBeforeProfitTax;
@@ -341,7 +341,7 @@ void main() {
 
   test('finance cannot set the shares', () async {
     final s = await load();
-    final fin = s.members.firstWhere((m) => m.role == MemberRole.finance);
+    final fin = s.members.firstWhere((m) => m.roles.contains(MemberRole.finance));
     s.actAs(fin.uid);
     await _settle();
     await expectLater(
@@ -469,7 +469,7 @@ void main() {
     const ok = Account(id: 'extra', type: AccountType.current, bankName: '[Bank]', last4: '4321');
     await expectLater(() => s.saveAccount(ok.copyWith(last4: '12345'), isNew: true), throwsArgumentError);
 
-    final fin = s.members.firstWhere((m) => m.role == MemberRole.finance);
+    final fin = s.members.firstWhere((m) => m.roles.contains(MemberRole.finance));
     s.actAs(fin.uid);
     await _settle();
     await expectLater(() => s.saveAccount(ok, isNew: true), throwsA(isA<StateError>()));
@@ -534,7 +534,7 @@ void main() {
     test('all five own it, with the books kept by two', () async {
       final s = await load();
       String? roleOf(String uid) =>
-          s.members.where((m) => m.uid == uid).firstOrNull?.role.name;
+          s.members.where((m) => m.uid == uid).firstOrNull?.orderedRoles.map((r) => r.name).join('+');
       expect(s.members.map((m) => m.name), [
         'Tizita', 'Mekides', 'Samuel', 'Sintayehu', 'Almaz',
         'Netsanet', '[Outsourced accountant]', '[Stakeholder]',
@@ -550,8 +550,8 @@ void main() {
       expect(roleOf('stakeholder'), 'stakeholder');
       // Five owners, which is what lets the demo show two-owner approval and
       // the seal; and the demo acts as an owner unless told otherwise.
-      expect(s.members.where((m) => m.role == MemberRole.owner), hasLength(5));
-      expect(s.role, MemberRole.owner);
+      expect(s.members.where((m) => m.roles.contains(MemberRole.owner)), hasLength(5));
+      expect(s.myRoles, {MemberRole.owner});
       // Each owner holds a fifth, so the Overview can say "The Five Shares".
       expect(s.building!.shares, hasLength(5));
       expect(s.building!.name, 'TAMSS');
@@ -1143,8 +1143,8 @@ void main() {
 
     test('by default finance cannot configure an account, a stakeholder cannot record a payment', () async {
       final s = await load();
-      final fin = s.members.firstWhere((m) => m.role == MemberRole.finance);
-      final stake = s.members.firstWhere((m) => m.role == MemberRole.stakeholder);
+      final fin = s.members.firstWhere((m) => m.roles.contains(MemberRole.finance));
+      final stake = s.members.firstWhere((m) => m.roles.contains(MemberRole.stakeholder));
       final account = s.accounts.first;
 
       s.actAs(fin.uid);
@@ -1169,7 +1169,7 @@ void main() {
 
     test('granting finance the settings capability lets them configure an account', () async {
       final s = await load();
-      final fin = s.members.firstWhere((m) => m.role == MemberRole.finance);
+      final fin = s.members.firstWhere((m) => m.roles.contains(MemberRole.finance));
       await s.updatePolicy(
         financeCapabilities: {...s.policy.financeCapabilities, 'settings'},
         summary: 'test',
@@ -1185,7 +1185,7 @@ void main() {
 
     test('revoking payments from finance blocks recording one, even though they could before', () async {
       final s = await load();
-      final fin = s.members.firstWhere((m) => m.role == MemberRole.finance);
+      final fin = s.members.firstWhere((m) => m.roles.contains(MemberRole.finance));
       final narrowed = {...s.policy.financeCapabilities}..remove('payments');
       await s.updatePolicy(financeCapabilities: narrowed, summary: 'test');
       await _settle();
@@ -1206,7 +1206,7 @@ void main() {
 
     test('granting a stakeholder the payments capability lets them record one', () async {
       final s = await load();
-      final stake = s.members.firstWhere((m) => m.role == MemberRole.stakeholder);
+      final stake = s.members.firstWhere((m) => m.roles.contains(MemberRole.stakeholder));
       await s.updatePolicy(stakeholderCapabilities: {'payments'}, summary: 'test');
       await _settle();
 
