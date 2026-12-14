@@ -156,18 +156,23 @@ class _UnitTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final lease = state.activeLeaseFor(unit.id);
     final status = state.worstStatusForUnit(unit.id);
+    final overdue = status == InvoiceStatus.overdue;
     final accent = switch (status) {
       null => Grimoire.outline,
       InvoiceStatus.paid || InvoiceStatus.voided => Grimoire.forest,
       InvoiceStatus.due || InvoiceStatus.partial => Grimoire.gold,
-      InvoiceStatus.overdue => Grimoire.oxblood,
+      InvoiceStatus.overdue => Grimoire.parchment,
     };
     final wash = switch (status) {
       null => Grimoire.slipHigh,
       InvoiceStatus.paid || InvoiceStatus.voided => Grimoire.forestWash,
       InvoiceStatus.due || InvoiceStatus.partial => Grimoire.goldWash,
-      InvoiceStatus.overdue => Grimoire.oxbloodWash,
+      // Overdue reads as an actual red flag, not the pale pink the other
+      // statuses use — it's the one that needs to stop a scroll.
+      InvoiceStatus.overdue => Grimoire.oxblood,
     };
+    final onWash = overdue ? Grimoire.parchment : Grimoire.ink;
+    final onWashSoft = overdue ? Grimoire.parchment : Grimoire.inkSoft;
     const shape = ContinuousRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(14)));
     return HoverLift(
       radius: 14,
@@ -188,7 +193,7 @@ class _UnitTile extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(6),
                         decoration: const BoxDecoration(color: Grimoire.parchment, shape: BoxShape.circle),
-                        child: Icon(unitTypeIcon(unit.type), size: 15, color: accent),
+                        child: Icon(unitTypeIcon(unit.type), size: 15, color: overdue ? Grimoire.oxblood : accent),
                       ),
                       const SizedBox(width: 8),
                       // Rules 7/20: the same tag as the detail sheet's own title
@@ -199,7 +204,7 @@ class _UnitTile extends StatelessWidget {
                           tag: 'unit-${unit.id}',
                           child: Material(
                             type: MaterialType.transparency,
-                            child: Text(unit.label, style: Grimoire.figure(15, weight: FontWeight.w800)),
+                            child: Text(unit.label, style: Grimoire.figure(15, weight: FontWeight.w800, color: onWash)),
                           ),
                         ),
                       ),
@@ -208,7 +213,7 @@ class _UnitTile extends StatelessWidget {
                     Text(lease?.tenantName ?? 'Vacant',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Grimoire.inkSoft)),
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: onWashSoft)),
                   ]),
                 ),
               ),
