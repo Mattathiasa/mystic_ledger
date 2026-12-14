@@ -1,8 +1,7 @@
 // Three.js tower scene, the custom cursor, and the generic section-reveal
 // pattern — the reusable third of app.js, extracted so demo.html can carry
-// the same visual language without dragging in the hero HUD, the pricing
-// estimator, the onboarding timeline or anything else that only exists on
-// the landing page.
+// the same visual language without dragging in the hero HUD, the onboarding
+// timeline or anything else that only exists on the landing page.
 //
 // index.html's behaviour must not change by this extraction: every function
 // here is byte-for-byte what app.js used to define inline.
@@ -327,7 +326,7 @@ export function initCursorAndMagnets() {
         ? 'LOGIN'
         : el.matches('[data-android-launch]')
         ? 'ANDROID'
-        : el.matches('[data-open-walkthrough], #est-quote-btn')
+        : el.matches('[data-open-walkthrough]')
         ? 'DEMO'
         : '';
       el.addEventListener('pointerenter', () => setCursorState(true, label));

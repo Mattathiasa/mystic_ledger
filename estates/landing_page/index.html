@@ -62,7 +62,6 @@
           <li><a href="#clarity" data-i18n="navClarity">Clarity</a></li>
           <li><a href="#architecture" data-i18n="navEngine">10-Floor Engine</a></li>
           <li><a href="#roles" data-i18n="navRoles">Stakeholders</a></li>
-          <li><a href="#pricing" data-i18n="navPricing">Pricing</a></li>
           <li>
             <button type="button" id="lang-toggle" class="lang-toggle" aria-label="Switch language to Amharic">EN · አማ</button>
           </li>
@@ -487,155 +486,11 @@
       </div>
     </section>
 
-    <!-- PRICING -->
-    <section id="pricing" class="section-pad">
-      <div class="container">
-        <div class="section-head">
-          <p class="eyebrow" data-i18n="pricingEye">05 · DYNAMIC BUILDING PRICING</p>
-          <h2 class="reveal-title" data-i18n="pricingTitle">Tailored to your floors, space &amp; building use.</h2>
-          <p class="section-desc" data-i18n="pricingDesc">
-            Every building is different. Estimate your plan based on floor count, space per floor,
-            mixed-use tax complexity, co-owner approvals, and staff payroll.
-          </p>
-        </div>
-
-        <!-- Interactive Building Pricing Configurator -->
-        <div class="estimator-shell tilt-card" id="pricing-estimator">
-          <div class="estimator-controls">
-            <div class="est-group">
-              <div class="est-label-row">
-                <label for="est-floors" data-i18n="estFloorsLabel">Building Floors</label>
-                <strong class="tabular est-val" id="est-floors-val">10 Floors</strong>
-              </div>
-              <input id="est-floors" type="range" min="2" max="24" value="10" class="est-slider">
-            </div>
-
-            <div class="est-group">
-              <span class="est-label" data-i18n="estSpaceLabel">Space / Units per Floor</span>
-              <div class="est-pills" role="group" aria-label="Space per floor">
-                <button type="button" class="est-pill" data-space="compact" data-i18n="estCompact">Compact (1–3 units)</button>
-                <button type="button" class="est-pill is-active" data-space="standard" data-i18n="estStandard">Standard (4–6 units)</button>
-                <button type="button" class="est-pill" data-space="large" data-i18n="estLarge">Large Floorplate (7+)</button>
-              </div>
-            </div>
-
-            <div class="est-group">
-              <span class="est-label" data-i18n="estUseLabel">Building Use Type</span>
-              <div class="est-pills" role="group" aria-label="Building use type">
-                <button type="button" class="est-pill" data-use="apartment" data-i18n="estAptOnly">Apartments Only</button>
-                <button type="button" class="est-pill" data-use="office" data-i18n="estOfficeOnly">Offices Only</button>
-                <button type="button" class="est-pill is-active" data-use="mixed" data-i18n="estMixed">Mixed-Use (Office + Apt)</button>
-              </div>
-            </div>
-
-            <div class="est-toggles">
-              <label class="est-check">
-                <input type="checkbox" id="est-multiowner" checked>
-                <span data-i18n="estChkMulti">Multiple Co-Owners (Dual-Signature Approvals)</span>
-              </label>
-              <label class="est-check">
-                <input type="checkbox" id="est-payroll" checked>
-                <span data-i18n="estChkPayroll">Building Staff Payroll &amp; Pension (7% / 11%)</span>
-              </label>
-              <label class="est-check">
-                <input type="checkbox" id="est-sms" checked>
-                <span data-i18n="estChkSms">Bank SMS Payment Matching &amp; CSV Import</span>
-              </label>
-            </div>
-          </div>
-
-          <div class="estimator-output">
-            <span class="price-tag" data-i18n="estOutTag">ESTIMATED BUILDING PROFILE</span>
-            <p class="est-summary" id="est-summary">10-Floor Mixed-Use · ~42 Units</p>
-
-            <div class="est-figures">
-              <div class="est-box">
-                <span class="readout-label" data-i18n="estSaasLabel">Monthly SaaS</span>
-                <strong class="tabular est-big" id="est-saas">15,500 ETB<small>/mo</small></strong>
-              </div>
-              <div class="est-box">
-                <span class="readout-label" data-i18n="estCustomLabel">Custom License (One-Time)</span>
-                <strong class="tabular est-big" id="est-custom">340,000 ETB</strong>
-              </div>
-              <div class="est-box est-box-pilot">
-                <span class="readout-label" data-i18n="estPilotLabel">Founding / Friends &amp; Family</span>
-                <strong class="tabular est-big" id="est-pilot">50,000 ETB <small>setup + 4,500/mo</small></strong>
-              </div>
-            </div>
-
-            <p class="est-note" data-i18n="estNote">
-              Founding Building option also available at <strong>0 ETB software fee</strong> for 6–12 months as a live reference building.
-            </p>
-            <button type="button" class="btn-primary full-width magnetic" id="est-quote-btn" data-i18n="estQuoteBtn">
-              Request Walkthrough with These Specs
-            </button>
-          </div>
-        </div>
-
-        <div class="pricing-grid">
-          <article class="price-card tilt-card">
-            <span class="price-tag" data-i18n="p1Tag">FRIENDS &amp; FAMILY / PILOT</span>
-            <h3 data-i18n="p1Title">Founding Building</h3>
-            <p class="price-figure">
-              <span class="tabular">50,000 ETB</span>
-              <span class="price-unit" data-i18n="p1Unit">setup + 3,500–5,000 ETB/mo</span>
-            </p>
-            <p class="price-note" data-i18n="p1Note">Or 0 ETB software fee for 6–12 mo as a live case-study building.</p>
-            <ul class="check-list">
-              <li data-i18n="p1B1">Full 10-floor tenant &amp; unit CSV import</li>
-              <li data-i18n="p1B2">Commercial VAT + residential tax setup</li>
-              <li data-i18n="p1B3">Direct training for your finance person</li>
-            </ul>
-            <button type="button" class="btn-secondary full-width" data-open-walkthrough data-plan="Founding Building" data-i18n="p1Btn">
-              Select Founding Plan
-            </button>
-          </article>
-
-          <article class="price-card price-featured tilt-card">
-            <span class="price-tag" data-i18n="p2Tag">MOST POPULAR · COMMERCIAL</span>
-            <h3 data-i18n="p2Title">10-Floor Mixed-Use SaaS</h3>
-            <p class="price-figure">
-              <span class="tabular">12,000 – 20,000 ETB</span>
-              <span class="price-unit" data-i18n="p2Unit">/ month</span>
-            </p>
-            <p class="price-note" data-i18n="p2Note">Built for active commercial + apartment buildings (15–60+ units).</p>
-            <ul class="check-list">
-              <li data-i18n="p2B1">Unlimited owner &amp; stakeholder seats</li>
-              <li data-i18n="p2B2">Dual-owner expense &amp; opening-seal workflows</li>
-              <li data-i18n="p2B3">Payroll, Ethiopian calendar &amp; tax center</li>
-              <li data-i18n="p2B4">Cloud backups &amp; ongoing tax-rule updates</li>
-            </ul>
-            <button type="button" class="btn-primary full-width" data-open-walkthrough data-plan="10-Floor Mixed-Use SaaS" data-i18n="p2Btn">
-              Start Commercial Plan
-            </button>
-          </article>
-
-          <article class="price-card tilt-card">
-            <span class="price-tag" data-i18n="p3Tag">ENTERPRISE / DEDICATED</span>
-            <h3 data-i18n="p3Title">Custom Deployment</h3>
-            <p class="price-figure">
-              <span class="tabular">250,000 – 450,000 ETB</span>
-              <span class="price-unit" data-i18n="p3Unit">one-time + support</span>
-            </p>
-            <p class="price-note" data-i18n="p3Note">Dedicated Firebase project owned by your building or real estate group.</p>
-            <ul class="check-list">
-              <li data-i18n="p3B1">Custom domain &amp; private cloud ownership</li>
-              <li data-i18n="p3B2">On-site onboarding in Addis Ababa</li>
-              <li data-i18n="p3B3">15,000 – 25,000 ETB/mo SLA &amp; updates</li>
-            </ul>
-            <button type="button" class="btn-secondary full-width" data-open-walkthrough data-plan="Custom Deployment" data-i18n="p3Btn">
-              Request Custom Quote
-            </button>
-          </article>
-        </div>
-      </div>
-    </section>
-
     <!-- OWNER FAQ -->
     <section id="faq" class="section-pad">
       <div class="container">
         <div class="section-head">
-          <p class="eyebrow" data-i18n="faqEye">06 · COMMON QUESTIONS</p>
+          <p class="eyebrow" data-i18n="faqEye">05 · COMMON QUESTIONS</p>
           <h2 class="reveal-title" data-i18n="faqTitle">Questions building owners ask first.</h2>
         </div>
 
@@ -783,19 +638,9 @@
         <label for="building-name" data-i18n="dlgBuilding">Building or Group Name</label>
         <input id="building-name" name="buildingName" type="text" required autocomplete="organization" placeholder="e.g. Bole 10-Floor Mixed Use">
       </div>
-      <div class="field-row">
-        <div class="field">
-          <label for="floors-count" data-i18n="dlgFloors">Number of Floors</label>
-          <input id="floors-count" name="floors" type="number" min="1" max="100" value="10" required>
-        </div>
-        <div class="field">
-          <label for="plan-select" data-i18n="dlgPlan">Interested Plan</label>
-          <select id="plan-select" name="plan">
-            <option value="Founding Building" data-i18n="dlgOptPilot">Founding Building (Pilot)</option>
-            <option value="10-Floor Mixed-Use SaaS" selected data-i18n="dlgOptSaas">10-Floor Mixed-Use SaaS</option>
-            <option value="Custom Deployment" data-i18n="dlgOptCustom">Custom Deployment</option>
-          </select>
-        </div>
+      <div class="field">
+        <label for="floors-count" data-i18n="dlgFloors">Number of Floors</label>
+        <input id="floors-count" name="floors" type="number" min="1" max="100" value="10" required>
       </div>
       <div class="field">
         <label for="contact-info" data-i18n="dlgContact">Phone or Email</label>

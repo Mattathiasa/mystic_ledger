@@ -273,32 +273,6 @@ function initAnimations(sceneCtrl) {
     },
   });
 
-  // Pricing cards + featured elevation
-  gsap.from('#pricing .price-card', {
-    y: 44,
-    opacity: 0,
-    duration: 0.75,
-    stagger: 0.12,
-    ease: 'power3.out',
-    clearProps: 'transform,opacity',
-    scrollTrigger: {
-      trigger: '#pricing .pricing-grid',
-      start: 'top 84%',
-      toggleActions: 'play none none reverse',
-    },
-  });
-
-  gsap.to('#pricing .price-featured', {
-    y: -16,
-    ease: 'none',
-    scrollTrigger: {
-      trigger: '#pricing',
-      start: 'top bottom',
-      end: 'bottom top',
-      scrub: 0.6,
-    },
-  });
-
   // CTA banner
   gsap.from('.cta-banner', {
     scale: 0.95,
@@ -337,7 +311,7 @@ function initAnimations(sceneCtrl) {
       .to(sceneCtrl.state, { scrollSpin: 4.6, spread: 0.22, crownScale: 1.28, activeFloor: 9, duration: 1, ease: 'none' }, 2.2)
       .to(sceneCtrl.camera.position, { x: -6.2, y: 8.6, z: 10.6, duration: 1, ease: 'none' }, 2.2)
 
-      // Stage 4: Pricing -> CTA (lock floors cleanly back together)
+      // Stage 4: Final (lock floors cleanly back together)
       .to(sceneCtrl.state, { scrollSpin: 6.28, spread: 0, crownScale: 1.0, activeFloor: -1, duration: 1.2, ease: 'none' }, 3.2)
       .to(sceneCtrl.camera.position, { x: 8.2, y: 6.2, z: 11.4, duration: 1.2, ease: 'none' }, 3.2);
   }
@@ -352,13 +326,11 @@ function initAnimations(sceneCtrl) {
         { sel: '#clarity', title: 'Audit-Locked Ledger', sub: 'Dual-owner approvals replace Peachtree guesswork' },
         { sel: '#architecture', title: '10-Floor Tax Split', sub: 'Offices (1–4) 15% VAT · Apartments (5–10) Exempt' },
         { sel: '#roles', title: '3 Roles Synchronized', sub: 'Owners · Finance Staff · Silent Stakeholders' },
-        { sel: '#pricing', title: 'Dynamic Building Quote', sub: 'Adjust floors, space & use to see live ETB pricing' },
       ],
       am: [
         { sel: '#clarity', title: 'በኦዲት የተጠበቀ መዝገብ', sub: 'የሁለት ባለቤቶች ማጽደቂያ ፒችትሪን ይተካል' },
         { sel: '#architecture', title: 'የ10 ፎቅ የታክስ ክፍፍል', sub: 'ቢሮዎች (1–4) 15% ቫት · መኖሪያ (5–10) ከቫት ነፃ' },
         { sel: '#roles', title: '3 ሚናዎች ተቀናጅተዋል', sub: 'ባለቤቶች · ፋይናንስ · ባለድርሻዎች' },
-        { sel: '#pricing', title: 'ተለዋዋጭ የሕንፃ ዋጋ', sub: 'ፎቅና አገልግሎት በመምረጥ ዋጋውን በቀጥታ ይዩ' },
       ],
     };
 
@@ -454,111 +426,6 @@ function initInteractions(sceneCtrl) {
       if (sceneCtrl) sceneCtrl.applyFilter(activeZone);
     });
   });
-
-  // Dynamic Building Pricing Estimator (bilingual)
-  const floorsSlider = document.getElementById('est-floors');
-  const floorsVal = document.getElementById('est-floors-val');
-  const estSummary = document.getElementById('est-summary');
-  const estSaas = document.getElementById('est-saas');
-  const estCustom = document.getElementById('est-custom');
-  const estPilot = document.getElementById('est-pilot');
-  const estMulti = document.getElementById('est-multiowner');
-  const estPayroll = document.getElementById('est-payroll');
-  const estSms = document.getElementById('est-sms');
-  const estQuoteBtn = document.getElementById('est-quote-btn');
-
-  let recalcEstimator = () => {};
-  if (floorsSlider && estSaas && estCustom && estPilot) {
-    let space = 'standard';
-    let useType = 'mixed';
-
-    const spaceUnits = { compact: 2.5, standard: 4.2, large: 8.0 };
-    const spaceMult = { compact: 0.8, standard: 1.0, large: 1.35 };
-    const useMult = { apartment: 0.85, office: 1.05, mixed: 1.2 };
-    const useLabels = {
-      en: {
-        apartment: 'Apartments Only',
-        office: 'Offices Only',
-        mixed: 'Mixed-Use (Office + Apt)',
-      },
-      am: {
-        apartment: 'መኖሪያ ቤቶች ብቻ',
-        office: 'ቢሮዎች ብቻ',
-        mixed: 'ድብልቅ (ቢሮ እና መኖሪያ)',
-      },
-    };
-
-    const fmt = (n) => Math.round(n / 500) * 500;
-
-    recalcEstimator = () => {
-      const lang = document.documentElement.lang === 'am' ? 'am' : 'en';
-      const floors = parseInt(floorsSlider.value, 10);
-      const units = Math.round(floors * spaceUnits[space]);
-      const addons =
-        (estMulti?.checked ? 1800 : 0) +
-        (estPayroll?.checked ? 1500 : 0) +
-        (estSms?.checked ? 1200 : 0);
-
-      const baseSaas = (3500 + floors * 750) * spaceMult[space] * useMult[useType] + addons;
-      const saas = Math.max(4000, fmt(baseSaas));
-      const custom = Math.max(150000, fmt((120000 + floors * 14500) * spaceMult[space] * useMult[useType] + addons * 12) / 1000 * 1000);
-      const pilotSetup = Math.max(25000, fmt(25000 + floors * 2500) / 1000 * 1000);
-      const pilotMo = Math.max(2500, fmt(saas * 0.28));
-
-      const cur = lang === 'am' ? 'ብር' : 'ETB';
-      const mo = lang === 'am' ? '/ወር' : '/mo';
-      const setupWord = lang === 'am' ? 'መጫኛ' : 'setup';
-
-      if (floorsVal) floorsVal.textContent = lang === 'am' ? `${floors} ፎቅ` : `${floors} Floors`;
-      if (estSummary) {
-        estSummary.textContent =
-          lang === 'am'
-            ? `${floors} ፎቅ ${useLabels.am[useType]} · ~${units} ክፍሎች`
-            : `${floors}-Floor ${useLabels.en[useType]} · ~${units} Units`;
-      }
-      estSaas.innerHTML = `${saas.toLocaleString()} ${cur}<small>${mo}</small>`;
-      estCustom.textContent = `${custom.toLocaleString()} ${cur}`;
-      estPilot.innerHTML = `${pilotSetup.toLocaleString()} ${cur} <small>${setupWord} + ${pilotMo.toLocaleString()}${mo}</small>`;
-    };
-
-    floorsSlider.addEventListener('input', recalcEstimator);
-    [estMulti, estPayroll, estSms].forEach((el) => el?.addEventListener('change', recalcEstimator));
-
-    document.querySelectorAll('[data-space]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('[data-space]').forEach((b) => b.classList.remove('is-active'));
-        btn.classList.add('is-active');
-        space = btn.getAttribute('data-space') || 'standard';
-        recalcEstimator();
-      });
-    });
-
-    document.querySelectorAll('[data-use]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('[data-use]').forEach((b) => b.classList.remove('is-active'));
-        btn.classList.add('is-active');
-        useType = btn.getAttribute('data-use') || 'mixed';
-        recalcEstimator();
-        if (sceneCtrl) {
-          const map = { apartment: 'residential', office: 'commercial', mixed: 'all' };
-          sceneCtrl.applyFilter(map[useType] || 'all');
-        }
-      });
-    });
-
-    estQuoteBtn?.addEventListener('click', () => {
-      const dialog = document.getElementById('walkthrough-dialog');
-      const floorsInput = document.getElementById('floors-count');
-      const buildingInput = document.getElementById('building-name');
-      if (floorsInput) floorsInput.value = floorsSlider.value;
-      if (buildingInput && !buildingInput.value) {
-        buildingInput.placeholder = `${floorsSlider.value}-Floor ${useLabels.en[useType]}`;
-      }
-      dialog?.showModal();
-    });
-
-    recalcEstimator();
-  }
 
   // Interactive App Screen Preview tabs (bilingual) — the demo's five screens,
   // with the demo building's own facts (limit, bills, staff, returns, steps).
@@ -747,7 +614,6 @@ function initInteractions(sceneCtrl) {
       }
       renderZone();
       renderPreview();
-      recalcEstimator();
     };
 
     // Every render function applyLang calls is defined above this point, so
@@ -790,7 +656,6 @@ function initInteractions(sceneCtrl) {
 
   // Native <dialog> walkthrough modal with WhatsApp / Telegram handoff
   const dialog = document.getElementById('walkthrough-dialog');
-  const planSelect = document.getElementById('plan-select');
   const cancelBtn = document.getElementById('dialog-cancel');
   const form = document.getElementById('walkthrough-form');
   const statusEl = document.getElementById('form-status');
@@ -804,8 +669,6 @@ function initInteractions(sceneCtrl) {
 
     document.querySelectorAll('[data-open-walkthrough]').forEach((trigger) => {
       trigger.addEventListener('click', () => {
-        const plan = trigger.getAttribute('data-plan');
-        if (plan && planSelect) planSelect.value = plan;
         if (statusEl) statusEl.textContent = '';
         if (handoffBox) handoffBox.hidden = true;
         dialog.showModal();
@@ -819,17 +682,12 @@ function initInteractions(sceneCtrl) {
       const data = new FormData(form);
       const building = data.get('buildingName');
       const floors = data.get('floors');
-      const plan = data.get('plan');
       const contact = data.get('contact');
-      const est = document.getElementById('est-summary')?.textContent || '';
-      const saas = document.getElementById('est-saas')?.textContent || '';
 
       lastSummaryText =
         `Clarion Walkthrough Request\n` +
         `Building: ${building}\n` +
         `Floors: ${floors}\n` +
-        `Plan: ${plan}\n` +
-        (est ? `Profile: ${est} (${saas})\n` : '') +
         `Contact: ${contact}`;
 
       const encoded = encodeURIComponent(lastSummaryText);
