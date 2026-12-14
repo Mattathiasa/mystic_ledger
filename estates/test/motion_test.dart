@@ -24,9 +24,18 @@ void main() {
       expect(Motion.popoverStartScale, lessThan(1.0));
     });
 
-    test('a knob stretch and a success pulse are both defined, even though nothing uses them yet', () {
-      expect(Motion.knobStretch, greaterThan(1.0));
+    test('a pulse grows and settles back (rule 8)', () {
       expect(Motion.pulseScale, greaterThan(1.0));
+      expect(Motion.pulseDuration, greaterThan(Duration.zero));
+    });
+
+    test('a knob stretch is defined, even though nothing uses it yet', () {
+      expect(Motion.knobStretch, greaterThan(1.0));
+    });
+
+    test('a long list staggers only its first few rows, so the rest never queue seconds behind', () {
+      expect(Motion.maxStaggerIndex, greaterThan(0));
+      expect(Motion.rowStagger * Motion.maxStaggerIndex, lessThan(const Duration(seconds: 1)));
     });
   });
 }

@@ -474,6 +474,90 @@ void showResult(BuildContext context, String message) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 }
 
+/// Rule 8: confirms a successful action with a snackbar whose check mark
+/// gives one brief pulse. Deliberately separate from [showResult], which
+/// also carries validation messages and thrown-exception text — neither of
+/// those is a success to confirm, so this is a per-call-site choice at a
+/// handful of the clearest confirmations, not a sweep of all of them.
+void showSuccess(BuildContext context, String message) {
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    content: Row(mainAxisSize: MainAxisSize.min, children: [
+      const _Pulse(child: Icon(Icons.check_circle, size: 18, color: Grimoire.forestWash)),
+      const SizedBox(width: 10),
+      Flexible(child: Text(message)),
+    ]),
+  ));
+}
+
+class _Pulse extends StatefulWidget {
+  const _Pulse({required this.child});
+  final Widget child;
+
+  @override
+  State<_Pulse> createState() => _PulseState();
+}
+
+class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(vsync: this, duration: Motion.pulseDuration)
+    ..forward();
+  late final Animation<double> _scale = TweenSequence<double>([
+    TweenSequenceItem(tween: Tween(begin: 1.0, end: Motion.pulseScale), weight: 1),
+    TweenSequenceItem(tween: Tween(begin: Motion.pulseScale, end: 1.0), weight: 1),
+  ]).animate(CurvedAnimation(parent: _controller, curve: Motion.moveCurve));
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ScaleTransition(scale: _scale, child: widget.child);
+}
+
+/// Rules 3/6: a list's rows fade and settle in [Motion.rowStagger] apart as
+/// the screen first appears, rather than all at once. [index] is the row's
+/// position in its own list — pass it straight from a `for`-loop's index,
+/// uncapped; this clamps internally so a list of hundreds doesn't queue its
+/// last rows seconds behind its first.
+class StaggeredEntrance extends StatefulWidget {
+  const StaggeredEntrance({super.key, required this.index, required this.child});
+  final int index;
+  final Widget child;
+
+  @override
+  State<StaggeredEntrance> createState() => _StaggeredEntranceState();
+}
+
+class _StaggeredEntranceState extends State<StaggeredEntrance> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller =
+      AnimationController(vsync: this, duration: Motion.overlayEnterDuration);
+  late final Animation<double> _fade = CurvedAnimation(parent: _controller, curve: Motion.enterCurve);
+  late final Animation<Offset> _slide =
+      Tween(begin: const Offset(0, 0.06), end: Offset.zero).animate(_fade);
+
+  @override
+  void initState() {
+    super.initState();
+    final delay = Motion.rowStagger * widget.index.clamp(0, Motion.maxStaggerIndex);
+    Future.delayed(delay, () {
+      if (mounted) _controller.forward();
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+        opacity: _fade,
+        child: SlideTransition(position: _slide, child: widget.child),
+      );
+}
+
 /// Every sheet in the app goes through here instead of calling
 /// `showModalBottomSheet` directly, so the house entrance/exit timing
 /// (rules 1, 2, 15) lives in one place rather than repeated at each of the

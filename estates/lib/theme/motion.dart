@@ -34,10 +34,13 @@ class Motion {
   static const overlayExitDuration = Duration(milliseconds: 176); // 220 * 0.8
 
   /// Rules 3/6: stagger list rows, and settle their details, 30ms apart.
-  /// Not wired anywhere yet — there is no entrance-animation wrapper for a
-  /// list of rows to stagger into today; that is its own round, applied
-  /// screen by screen rather than from one choke point.
+  /// Wired through [StaggeredEntrance].
   static const rowStagger = Duration(milliseconds: 30);
+
+  /// A list of hundreds of rows staggered at 30ms each would take seconds to
+  /// finish settling — rows beyond this index all start together instead of
+  /// queuing further back.
+  static const maxStaggerIndex = 10;
 
   /// Rule 4: a pressed row or button reads at 97% scale.
   static const pressScale = 0.97;
@@ -54,9 +57,10 @@ class Motion {
   /// this constant.
   static const knobStretch = 1.12;
 
-  /// Rule 8: a brief pulse confirms success. Not wired anywhere yet —
-  /// which specific confirmations earn one is its own decision, not a
-  /// blanket rule to wire everywhere.
+  /// Rule 8: a brief pulse confirms success. Wired through [showSuccess] —
+  /// which specific confirmations earn one is a deliberate, per-call-site
+  /// choice, not a blanket sweep of every `showResult` (many of those are
+  /// validation errors or thrown-exception text, not a success at all).
   static const pulseScale = 1.08;
   static const pulseDuration = Duration(milliseconds: 260);
 
@@ -69,9 +73,8 @@ class Motion {
   // Rule 7 (arcs for object movement) and rule 20 (reuse the same layout
   // id across shared objects) have no constant of their own: both map
   // directly onto Flutter's `Hero`, which already defaults to
-  // `MaterialRectArcTween` for its flight path. Adopting Hero anywhere
-  // satisfies both rules for free — nothing to define until a specific
-  // flow adopts one.
+  // `MaterialRectArcTween` for its flight path — adopting Hero (now done at
+  // a handful of row-to-sheet flows) satisfies both rules for free.
   //
   // Rule 11/12 (transition in/out from the trigger) has no constant
   // either: true position-anchoring needs a Rect captured per call site,
@@ -102,9 +105,8 @@ class GrimoireScrollBehavior extends MaterialScrollBehavior {
 /// for routes like this, but duration lives on the route itself and
 /// Flutter's own `MaterialPageRoute` hardcodes it with no override.
 class GrimoireRoute<T> extends PageRouteBuilder<T> {
-  GrimoireRoute({required WidgetBuilder builder, bool fullscreenDialog = false})
+  GrimoireRoute({required WidgetBuilder builder, super.fullscreenDialog = false})
       : super(
-          fullscreenDialog: fullscreenDialog,
           transitionDuration: Motion.overlayEnterDuration,
           reverseTransitionDuration: Motion.overlayExitDuration,
           pageBuilder: (context, _, __) => builder(context),
