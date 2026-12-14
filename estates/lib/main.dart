@@ -8,6 +8,7 @@ import 'screens/auth/auth_gate.dart';
 import 'services/local_alerts.dart';
 import 'session/session.dart';
 import 'theme/estates_theme.dart';
+import 'theme/motion.dart';
 
 /// `flutter run`                               → real mode once Firebase is
 ///                                               configured, sample otherwise
@@ -60,6 +61,7 @@ class EstatesApp extends StatelessWidget {
         title: 'Clarion',
         debugShowCheckedModeBanner: false,
         theme: Grimoire.theme(),
+        scrollBehavior: const GrimoireScrollBehavior(), // rule 19: rubber-band past bounds, everywhere
         home: firebaseReady
             ? const AuthGate()
             : BuildingSession.demo(because: firebaseProblem),
