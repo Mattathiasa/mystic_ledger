@@ -24,9 +24,13 @@ const Map<String, String> amharic = {
 
   // ── Roles ──
   'Owner': 'ባለቤት',
+  'Building Manager': 'የሕንፃ አስኪያጅ',
   'Finance': 'ፋይናንስ',
   'Holds the seal': 'ማኅተሙን ይይዛል',
+  'Runs the day-to-day': 'የዕለት ተዕለት ነገሮችን ያስተዳድራል',
   'Keeps the ledger': 'መዝገቡን ይይዛል',
+  'Records rent, invoices and expenses. Cannot approve a large spend, seal the ledger or change settings.':
+      'ኪራይ፣ ክፍያ ጥያቄ እና ወጪዎችን ይመዝገባል። ትልቅ ወጪ ማጽደቅ፣ መዝገቡን ማፍጠን ወይም ቅንብሮችን መቀየር አይችልም።',
   'YOUR SEAL': 'ማኅተምዎ',
   'Who holds a key · what they did': 'ቁልፍ የያዘው ማን ነው · ምን አደረጉ',
 
