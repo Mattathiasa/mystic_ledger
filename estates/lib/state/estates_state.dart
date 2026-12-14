@@ -1056,16 +1056,17 @@ class EstatesState extends ChangeNotifier {
   }
 
   /// Required-approvers count (1–3), payroll payday and the default lease
-  /// due-day, and which of [kCapabilities] finance members hold. Owner-only,
-  /// same gate as every other setting. Composes a whole new [BuildingPolicy]
-  /// from the current one plus whatever is given here, so a caller changing
-  /// one field never has to restate the rest.
+  /// due-day, and which of [kCapabilities] finance and building-manager
+  /// members hold. Owner-only, same gate as every other setting. Composes a
+  /// whole new [BuildingPolicy] from the current one plus whatever is given
+  /// here, so a caller changing one field never has to restate the rest.
   Future<void> updatePolicy({
     int? requiredApprovers,
     int? payday,
     bool clearPayday = false,
     int? defaultDueDay,
     Set<String>? financeCapabilities,
+    Set<String>? managerCapabilities,
     required String summary,
   }) {
     _require(canManage);
@@ -1078,7 +1079,8 @@ class EstatesState extends ChangeNotifier {
     if (defaultDueDay != null && (defaultDueDay < 1 || defaultDueDay > 31)) {
       throw ArgumentError('The default due day must be a day of the month, 1 to 31.');
     }
-    if ((financeCapabilities ?? const {}).any((c) => !kCapabilities.contains(c))) {
+    if ((financeCapabilities ?? const {}).any((c) => !kCapabilities.contains(c))
+        || (managerCapabilities ?? const {}).any((c) => !kCapabilities.contains(c))) {
       throw ArgumentError('Unknown capability.');
     }
     return repo.updatePolicy(
@@ -1088,6 +1090,7 @@ class EstatesState extends ChangeNotifier {
         clearPayday: clearPayday,
         defaultDueDay: defaultDueDay,
         financeCapabilities: financeCapabilities,
+        managerCapabilities: managerCapabilities,
       ),
       summary: summary,
     );

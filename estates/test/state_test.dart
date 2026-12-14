@@ -1132,6 +1132,10 @@ void main() {
         () => s.updatePolicy(financeCapabilities: {'expenses-enter', 'made-up'}, summary: 'test'),
         throwsArgumentError,
       );
+      expect(
+        () => s.updatePolicy(managerCapabilities: {'made-up'}, summary: 'test'),
+        throwsArgumentError,
+      );
     });
 
     test('by default finance cannot configure an account', () async {

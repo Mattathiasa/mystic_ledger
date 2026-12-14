@@ -844,10 +844,11 @@ const Map<String, String> amharic = {
   'PAYROLL PAYDAY (DAY OF MONTH, BLANK = LAST DAY)':
       'የደመወዝ ክፍያ ቀን (የወሩ ቀን፣ ባዶ ከሆነ = የመጨረሻው ቀን)',
   'DEFAULT DUE DAY FOR A NEW LEASE': 'ለአዲስ ኪራይ ነባሪ የመክፈያ ቀን',
-  'WHAT FINANCE CAN DO': 'ፋይናንስ ምን ማድረግ ይችላል',
+  'WHAT MANAGER AND FINANCE CAN DO': 'የአስኪያጅና የፋይናንስ ምን ማድረግ ይችላሉ',
   'An owner always has everything. Approving a large expense or transfer stays owner-only no matter how this is set.':
       'ባለቤት ሁልጊዜ ሁሉንም ይይዛል። ይህ እንዴት ቢቀናበርም ትልቅ ወጪ ወይም ዝውውር ማጽደቅ የባለቤት ብቻ ሆኖ ይቀራል።',
   'OWNER': 'ባለቤት',
+  'MANAGER': 'አስኪያጅ',
   'FINANCE': 'ፋይናንስ',
   'Invoices — issue rent invoices, send reminders':
       'የክፍያ ጥያቄዎች — የኪራይ ክፍያ ጥያቄ ማውጣት፣ ማስታወሻ መላክ',

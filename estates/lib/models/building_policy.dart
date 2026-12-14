@@ -1,9 +1,9 @@
 import 'firestore_codec.dart';
 import 'member.dart';
 
-/// Every write a finance member could conceivably be given.
-/// A closed list, not a free string: Admin can only ever check boxes next to
-/// one of these, never invent a new one.
+/// Every write a finance or building-manager member could conceivably be
+/// given. A closed list, not a free string: Admin can only ever check boxes
+/// next to one of these, never invent a new one.
 ///
 /// Approving an expense or transfer above the threshold, and every
 /// `canManage` action (the building's own settings, shares, invites, member
@@ -31,6 +31,17 @@ const Set<String> _defaultFinanceCapabilities = {
   'leases',
 };
 
+/// What a building manager runs out of the box: the leases, the rent
+/// invoices, the payments against them and the bills behind them — the
+/// day-to-day — but never money moving between the building's own accounts,
+/// never the books' settings and never payroll.
+const Set<String> _defaultManagerCapabilities = {
+  'invoices',
+  'payments',
+  'expenses-enter',
+  'leases',
+};
+
 /// Configurable operational knobs, kept in their own document
 /// (`policy/approvals`) for the same reason the opening seal is its own
 /// document — the building's own update rule is already within a handful of
@@ -42,6 +53,7 @@ class BuildingPolicy {
     this.payday,
     this.defaultDueDay = 5,
     this.financeCapabilities = _defaultFinanceCapabilities,
+    this.managerCapabilities = _defaultManagerCapabilities,
   });
 
   /// How many different owners a spend at or above the threshold needs.
@@ -59,13 +71,14 @@ class BuildingPolicy {
   /// Which of [kCapabilities] a finance member holds.
   final Set<String> financeCapabilities;
 
+  /// Which of [kCapabilities] a building manager holds.
+  final Set<String> managerCapabilities;
+
   /// An owner always has every capability; it is never stored, never shown
-  /// as an unlocked checkbox, and cannot be taken away by this matrix.
-  /// A building manager's own matrix arrives with the policy section that
-  /// edits it — until then a manager holds none of these.
+  /// as an unlocked checkbox, and cannot be taken away by these matrices.
   bool grants(MemberRole role, String capability) => switch (role) {
         MemberRole.owner => true,
-        MemberRole.manager => false,
+        MemberRole.manager => managerCapabilities.contains(capability),
         MemberRole.finance => financeCapabilities.contains(capability),
       };
 
@@ -75,12 +88,14 @@ class BuildingPolicy {
     bool clearPayday = false,
     int? defaultDueDay,
     Set<String>? financeCapabilities,
+    Set<String>? managerCapabilities,
   }) =>
       BuildingPolicy(
         requiredApprovers: requiredApprovers ?? this.requiredApprovers,
         payday: clearPayday ? null : (payday ?? this.payday),
         defaultDueDay: defaultDueDay ?? this.defaultDueDay,
         financeCapabilities: financeCapabilities ?? this.financeCapabilities,
+        managerCapabilities: managerCapabilities ?? this.managerCapabilities,
       );
 
   Map<String, Object?> toMap() => {
@@ -88,6 +103,7 @@ class BuildingPolicy {
         'payday': payday,
         'defaultDueDay': defaultDueDay,
         'financeCapabilities': financeCapabilities.toList(),
+        'managerCapabilities': managerCapabilities.toList(),
       };
 
   factory BuildingPolicy.fromMap(Map<String, Object?> m) => BuildingPolicy(
@@ -95,5 +111,6 @@ class BuildingPolicy {
         payday: m['payday'] == null ? null : readInt(m['payday']),
         defaultDueDay: readInt(m['defaultDueDay'], 5),
         financeCapabilities: readStringSet(m['financeCapabilities'], _defaultFinanceCapabilities),
+        managerCapabilities: readStringSet(m['managerCapabilities'], _defaultManagerCapabilities),
       );
 }

@@ -2106,6 +2106,7 @@ class _PolicySectionState extends State<_PolicySection> {
   late final _payday = TextEditingController(text: widget.state.policy.payday?.toString() ?? '');
   late final _defaultDueDay = TextEditingController(text: '${widget.state.policy.defaultDueDay}');
   late final Set<String> _finance = {...widget.state.policy.financeCapabilities};
+  late final Set<String> _manager = {...widget.state.policy.managerCapabilities};
   bool _busy = false;
 
   @override
@@ -2135,6 +2136,7 @@ class _PolicySectionState extends State<_PolicySection> {
         clearPayday: payday == null,
         defaultDueDay: defaultDueDay,
         financeCapabilities: _finance,
+        managerCapabilities: _manager,
         summary: 'changed approvals, payroll and the permissions matrix',
       );
       if (mounted) showSuccess(context, 'Policy saved');
@@ -2184,7 +2186,7 @@ class _PolicySectionState extends State<_PolicySection> {
             decoration: InputDecoration(labelText: tr('DEFAULT DUE DAY FOR A NEW LEASE')),
           ),
           const SizedBox(height: 20),
-          Text(tr('WHAT FINANCE CAN DO'), style: Grimoire.label()),
+          Text(tr('WHAT MANAGER AND FINANCE CAN DO'), style: Grimoire.label()),
           const SizedBox(height: 4),
           const Observation('An owner always has everything. Approving a large expense or transfer '
               'stays owner-only no matter how this is set.'),
@@ -2192,6 +2194,7 @@ class _PolicySectionState extends State<_PolicySection> {
           Row(children: [
             const Expanded(flex: 3, child: SizedBox()),
             Expanded(child: Text(tr('OWNER'), style: Grimoire.label(size: 10), textAlign: TextAlign.center)),
+            Expanded(child: Text(tr('MANAGER'), style: Grimoire.label(size: 10), textAlign: TextAlign.center)),
             Expanded(child: Text(tr('FINANCE'), style: Grimoire.label(size: 10), textAlign: TextAlign.center)),
           ]),
           for (final capability in kCapabilities)
@@ -2199,6 +2202,14 @@ class _PolicySectionState extends State<_PolicySection> {
               Expanded(flex: 3, child: Text(tr(_capabilityLabels[capability] ?? capability))),
               const Expanded(
                 child: Checkbox(value: true, onChanged: null),
+              ),
+              Expanded(
+                child: Checkbox(
+                  value: _manager.contains(capability),
+                  onChanged: on
+                      ? (v) => setState(() => v == true ? _manager.add(capability) : _manager.remove(capability))
+                      : null,
+                ),
               ),
               Expanded(
                 child: Checkbox(
