@@ -99,22 +99,45 @@ class _FloorRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<EstatesState>();
     final commercial = units.isNotEmpty && units.first.use == UnitUse.commercial;
+    final occupied = units.where((u) => s.activeLeaseFor(u.id) != null).length;
+    final full = units.isNotEmpty && occupied == units.length;
+    final empty = occupied == 0;
+    final barColor = empty ? Grimoire.outline : (full ? Grimoire.forest : Grimoire.gold);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         SizedBox(
-          width: 92,
+          width: 100,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Floor $floor', style: Grimoire.display(16)),
+            Text('Floor $floor', style: Grimoire.display(18)),
             Text(tr(commercial ? 'COMMERCIAL' : 'RESIDENTIAL'), style: Grimoire.label(size: 9)),
+            const SizedBox(height: 7),
+            Row(children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(3),
+                child: SizedBox(
+                  width: 34,
+                  height: 5,
+                  child: Stack(children: [
+                    Container(color: Grimoire.slipHighest),
+                    FractionallySizedBox(
+                      widthFactor: units.isEmpty ? 0 : occupied / units.length,
+                      child: Container(color: barColor),
+                    ),
+                  ]),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text('$occupied/${units.length}', style: Grimoire.label(size: 9, color: barColor)),
+            ]),
           ]),
         ),
         Expanded(
           child: LayoutBuilder(builder: (context, c) {
-            // Six tiles a row on wide screens, three on phones.
-            final perRow = c.maxWidth >= 560 ? 6 : 3;
-            final w = (c.maxWidth - 8 * (perRow - 1)) / perRow;
-            return Wrap(spacing: 8, runSpacing: 8, children: [
+            // Five tiles a row on wide screens, three on phones.
+            final perRow = c.maxWidth >= 560 ? 5 : 3;
+            final w = (c.maxWidth - 10 * (perRow - 1)) / perRow;
+            return Wrap(spacing: 10, runSpacing: 10, children: [
               for (final u in units) SizedBox(width: w, child: _UnitTile(unit: u, state: s)),
             ]);
           }),
@@ -133,46 +156,62 @@ class _UnitTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final lease = state.activeLeaseFor(unit.id);
     final status = state.worstStatusForUnit(unit.id);
-    final color = switch (status) {
-      null => Grimoire.parchment,
+    final accent = switch (status) {
+      null => Grimoire.outline,
+      InvoiceStatus.paid || InvoiceStatus.voided => Grimoire.forest,
+      InvoiceStatus.due || InvoiceStatus.partial => Grimoire.gold,
+      InvoiceStatus.overdue => Grimoire.oxblood,
+    };
+    final wash = switch (status) {
+      null => Grimoire.slipHigh,
       InvoiceStatus.paid || InvoiceStatus.voided => Grimoire.forestWash,
       InvoiceStatus.due || InvoiceStatus.partial => Grimoire.goldWash,
       InvoiceStatus.overdue => Grimoire.oxbloodWash,
     };
-    final shape = ContinuousRectangleBorder(
-      borderRadius: const BorderRadius.all(Radius.circular(8)),
-      side: lease == null ? const BorderSide(color: Grimoire.outline) : BorderSide.none,
-    );
+    const shape = ContinuousRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(14)));
     return HoverLift(
+      radius: 14,
       child: Material(
-        color: color,
+        color: Grimoire.slip,
         shape: shape,
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
-          customBorder: shape,
           onTap: () => showUnitSheet(context, unit),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Icon(unitTypeIcon(unit.type), size: 12, color: Grimoire.inkSoft),
-                const SizedBox(width: 4),
-                // Rules 7/20: the same tag as the detail sheet's own title
-                // below, so opening a unit reads as that label growing into
-                // place rather than two unrelated screens cross-fading.
-                Expanded(
-                  child: Hero(
-                    tag: 'unit-${unit.id}',
-                    child: Material(
-                      type: MaterialType.transparency,
-                      child: Text(unit.label, style: Grimoire.label(size: 11, color: Grimoire.ink)),
-                    ),
-                  ),
+          child: IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Container(width: 6, color: accent),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(color: wash, shape: BoxShape.circle),
+                        child: Icon(unitTypeIcon(unit.type), size: 15, color: accent),
+                      ),
+                      const SizedBox(width: 8),
+                      // Rules 7/20: the same tag as the detail sheet's own title
+                      // below, so opening a unit reads as that label growing into
+                      // place rather than two unrelated screens cross-fading.
+                      Expanded(
+                        child: Hero(
+                          tag: 'unit-${unit.id}',
+                          child: Material(
+                            type: MaterialType.transparency,
+                            child: Text(unit.label, style: Grimoire.figure(15, weight: FontWeight.w800)),
+                          ),
+                        ),
+                      ),
+                    ]),
+                    const SizedBox(height: 7),
+                    Text(lease?.tenantName ?? 'Vacant',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Grimoire.inkSoft)),
+                  ]),
                 ),
-              ]),
-              Text(lease?.tenantName ?? 'Vacant',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Grimoire.inkSoft)),
+              ),
             ]),
           ),
         ),
