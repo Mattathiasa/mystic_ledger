@@ -101,7 +101,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
   Future<void> _issue(BuildContext context, EstatesState s, int n) async {
     final today = s.today;
     final label = '${monthName(today.month)} ${today.year}';
-    final ok = await showDialog<bool>(
+    final ok = await showGrimoireDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text('Issue $n invoices for $label?'),
@@ -186,11 +186,8 @@ class _InvoiceRow extends StatelessWidget {
 /// [preselect] picks the unit; the amount is spread over that unit's unpaid
 /// invoices, oldest first.
 Future<void> showRecordPaymentSheet(BuildContext context, {InvoiceView? preselect}) {
-  return showModalBottomSheet<void>(
+  return showGrimoireSheet<void>(
     context: context,
-    isScrollControlled: true,
-    backgroundColor: Grimoire.parchment,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     builder: (_) => ChangeNotifierProvider.value(
       value: context.read<EstatesState>(),
       child: RecordPaymentSheet(unitId: preselect?.invoice.unitId),
@@ -451,7 +448,7 @@ class RecordPaymentSheetState extends State<RecordPaymentSheet> {
   /// and — when the payer's name clearly matches — the tenant.
   Future<void> _fromSms(EstatesState s, Map<String, List<InvoiceView>> owingUnits) async {
     final text = TextEditingController();
-    final ok = await showDialog<bool>(
+    final ok = await showGrimoireDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: Grimoire.parchment,

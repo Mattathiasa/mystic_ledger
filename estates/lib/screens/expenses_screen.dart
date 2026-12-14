@@ -243,11 +243,8 @@ class _ExpenseRow extends StatelessWidget {
 
 // ── Add an expense ────────────────────────────────────────────────────────
 
-Future<void> showAddExpenseSheet(BuildContext context) => showModalBottomSheet<void>(
+Future<void> showAddExpenseSheet(BuildContext context) => showGrimoireSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Grimoire.parchment,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (_) => ChangeNotifierProvider.value(
         value: context.read<EstatesState>(),
         child: const _AddExpenseSheet(),

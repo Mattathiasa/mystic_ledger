@@ -7,11 +7,12 @@ import '../domain/tenant_import.dart';
 import '../models/money.dart';
 import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
+import '../theme/motion.dart';
 import '../widgets/grimoire_widgets.dart';
 
 /// Paste the tenant list from a spreadsheet, check it, import it.
 Future<void> showTenantImport(BuildContext context) => Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      GrimoireRoute<void>(
         fullscreenDialog: true,
         builder: (_) => ChangeNotifierProvider.value(
           value: context.read<EstatesState>(),
@@ -51,7 +52,7 @@ class _TenantImportScreenState extends State<_TenantImportScreen> {
 
   Future<void> _import(EstatesState s) async {
     final ready = _checks.where((c) => c.ok).length;
-    final ok = await showDialog<bool>(
+    final ok = await showGrimoireDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text('Import $ready leases?'),

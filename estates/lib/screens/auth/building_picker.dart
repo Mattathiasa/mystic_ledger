@@ -6,6 +6,7 @@ import '../../data/building_setup.dart';
 import '../../l10n/l10n.dart';
 import '../../models/member.dart';
 import '../../theme/estates_theme.dart';
+import '../../theme/motion.dart';
 import '../../widgets/grimoire_widgets.dart';
 import 'onboarding_screen.dart';
 
@@ -57,7 +58,7 @@ class BuildingPicker extends StatelessWidget {
                   const SizedBox(height: 10),
                   TextButton(
                     onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
+                      GrimoireRoute<void>(
                         builder: (_) => OnboardingScreen(user: user, onReady: onReady),
                       ),
                     ),

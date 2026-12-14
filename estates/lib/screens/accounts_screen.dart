@@ -116,10 +116,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
     );
   }
 
-  Future<void> _showMoveMoney(BuildContext context, EstatesState s) => showModalBottomSheet<void>(
+  Future<void> _showMoveMoney(BuildContext context, EstatesState s) => showGrimoireSheet<void>(
         context: context,
-        isScrollControlled: true,
-        backgroundColor: Grimoire.parchment,
         builder: (_) => ChangeNotifierProvider<EstatesState>.value(
           value: s,
           child: const _MoveMoneySheet(),

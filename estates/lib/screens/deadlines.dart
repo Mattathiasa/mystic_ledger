@@ -17,7 +17,7 @@ Future<void> showDeadlineForm(BuildContext context, {Deadline? existing}) async 
   final amount = TextEditingController(text: existing?.amount == null ? '' : Money.format(existing!.amount!));
   final note = TextEditingController(text: existing?.note ?? '');
   var due = existing?.dueDate ?? DateTime(s.today.year, s.today.month + 1, 1);
-  final ok = await showDialog<bool>(
+  final ok = await showGrimoireDialog<bool>(
     context: context,
     builder: (c) => StatefulBuilder(
       builder: (c, setLocal) => AlertDialog(

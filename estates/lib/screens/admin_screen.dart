@@ -428,7 +428,7 @@ class _SealSection extends StatelessWidget {
     final held = s.accounts.fold<int>(0, (t, a) => t + a.openingBalance);
     final last = (s.seal?.approvals.length ?? 0) >= OpeningSeal.required - 1;
 
-    final yes = await showDialog<bool>(
+    final yes = await showGrimoireDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: Grimoire.parchment,
@@ -874,7 +874,7 @@ Future<void> showAccountForm(BuildContext context, EstatesState state, {Account?
   var type = existing?.type ?? AccountType.current;
   final earmarks = [...?existing?.earmarks];
 
-  final saved = await showDialog<bool>(
+  final saved = await showGrimoireDialog<bool>(
     context: context,
     builder: (c) => StatefulBuilder(
       builder: (c, setLocal) => AlertDialog(
@@ -1000,7 +1000,7 @@ Future<void> showAccountForm(BuildContext context, EstatesState state, {Account?
 Future<Earmark?> _askEarmark(BuildContext context) async {
   final label = TextEditingController();
   final amount = TextEditingController();
-  final ok = await showDialog<bool>(
+  final ok = await showGrimoireDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
       backgroundColor: Grimoire.parchment,
@@ -1293,7 +1293,7 @@ class _FloorsSection extends StatelessWidget {
   final EstatesState state;
 
   Future<void> _applyPreset(BuildContext context) async {
-    final ok = await showDialog<bool>(
+    final ok = await showGrimoireDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: Grimoire.parchment,
@@ -1377,7 +1377,7 @@ class _FloorRow extends StatelessWidget {
           : Money.format(group.sharedDefaultRent!),
     );
     var vat = group.sharedChargesVat ?? group.type.chargesVatByDefault;
-    final ok = await showDialog<bool>(
+    final ok = await showGrimoireDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, setLocal) => AlertDialog(
@@ -1596,7 +1596,7 @@ class _BooksSection extends StatelessWidget {
 }
 
 Future<bool> _confirm(BuildContext context, String title, String body) async =>
-    await showDialog<bool>(
+    await showGrimoireDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(title),

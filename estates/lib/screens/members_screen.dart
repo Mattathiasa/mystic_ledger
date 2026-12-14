@@ -132,7 +132,7 @@ class MembersScreen extends StatelessWidget {
   Future<void> _invite(BuildContext context, EstatesState s) async {
     var role = MemberRole.stakeholder;
     final note = TextEditingController();
-    final go = await showDialog<bool>(
+    final go = await showGrimoireDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, setLocal) => AlertDialog(
@@ -169,7 +169,7 @@ class MembersScreen extends StatelessWidget {
     try {
       final invite = await s.createInvite(role, note: noteText);
       if (!context.mounted) return;
-      await showDialog<void>(
+      await showGrimoireDialog<void>(
         context: context,
         builder: (c) => AlertDialog(
           backgroundColor: Grimoire.parchment,
@@ -216,7 +216,7 @@ class _MemberMenu extends StatelessWidget {
       onSelected: (choice) async {
         try {
           if (choice == 'remove') {
-            final ok = await showDialog<bool>(
+            final ok = await showGrimoireDialog<bool>(
               context: context,
               builder: (c) => AlertDialog(
                 title: Text('Remove ${member.name}?'),

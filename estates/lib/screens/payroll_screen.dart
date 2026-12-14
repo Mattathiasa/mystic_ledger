@@ -191,7 +191,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
   Future<void> _seal(BuildContext context, EstatesState s, DateTime month) async {
     final lines = s.draftPayRun(month.year, month.month);
     final gross = lines.fold<int>(0, (t, l) => t + l.gross);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showGrimoireDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: Grimoire.parchment,
@@ -630,7 +630,7 @@ class _PaidOverRow extends StatelessWidget {
 
   Future<void> _ask(BuildContext context) async {
     final receipt = TextEditingController();
-    final ok = await showDialog<bool>(
+    final ok = await showGrimoireDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: Grimoire.parchment,
@@ -697,7 +697,7 @@ Future<void> showStaffForm(BuildContext context, EstatesState state, {Staff? exi
   var startedOn = existing?.startedOn ?? dateOnly(state.today);
   var endedOn = existing?.endedOn;
 
-  final saved = await showDialog<bool>(
+  final saved = await showGrimoireDialog<bool>(
     context: context,
     builder: (c) => StatefulBuilder(
       builder: (c, setLocal) => AlertDialog(

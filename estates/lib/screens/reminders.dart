@@ -62,11 +62,8 @@ Future<void> showReceiptFor(BuildContext context, Payment p) async {
 }
 
 /// Everyone who owes, overdue first, one tap to remind each.
-Future<void> showRemindersList(BuildContext context) => showModalBottomSheet<void>(
+Future<void> showRemindersList(BuildContext context) => showGrimoireSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Grimoire.parchment,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (_) => ChangeNotifierProvider.value(
         value: context.read<EstatesState>(),
         child: DraggableScrollableSheet(

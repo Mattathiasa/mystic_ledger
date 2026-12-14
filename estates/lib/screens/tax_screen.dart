@@ -874,7 +874,7 @@ class _CoOwnerTable extends StatelessWidget {
 
 /// Edits co-owner names and shares; returns null when cancelled.
 Future<List<CoOwner>?> showCoOwnerEditor(BuildContext context, List<CoOwner> current) {
-  return showDialog<List<CoOwner>>(
+  return showGrimoireDialog<List<CoOwner>>(
     context: context,
     builder: (_) => _CoOwnerEditor(initial: current),
   );

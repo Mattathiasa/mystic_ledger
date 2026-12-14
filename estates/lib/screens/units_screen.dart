@@ -172,11 +172,8 @@ class _UnitTile extends StatelessWidget {
 
 // ── Unit detail (the mobile "Unit detail" design, also used on web) ───────
 
-Future<void> showUnitSheet(BuildContext context, Unit unit) => showModalBottomSheet<void>(
+Future<void> showUnitSheet(BuildContext context, Unit unit) => showGrimoireSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Grimoire.parchment,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (_) => ChangeNotifierProvider.value(
         value: context.read<EstatesState>(),
         child: DraggableScrollableSheet(
@@ -371,7 +368,7 @@ class _UnitDetail extends StatelessWidget {
     final desc = TextEditingController(text: unit.description);
     var type = unit.type;
     var vat = unit.chargesVat;
-    final ok = await showDialog<bool>(
+    final ok = await showGrimoireDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, setLocal) => AlertDialog(
@@ -435,7 +432,7 @@ class _UnitDetail extends StatelessWidget {
 
   Future<void> _reverse(BuildContext context, EstatesState s, Payment p) async {
     final reason = TextEditingController();
-    final ok = await showDialog<bool>(
+    final ok = await showGrimoireDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text('Reverse ${Money.format(p.amount)}?'),

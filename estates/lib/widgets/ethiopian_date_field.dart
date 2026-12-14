@@ -5,6 +5,7 @@ import '../domain/ethiopian_calendar.dart';
 import '../l10n/l10n.dart';
 import '../models/firestore_codec.dart';
 import '../theme/estates_theme.dart';
+import 'grimoire_widgets.dart';
 
 /// A date, picked in whichever calendar the person thinks in.
 ///
@@ -62,7 +63,7 @@ class EthiopianDateField extends StatelessWidget {
 
 /// Opens the two-calendar picker and returns the chosen day, or null.
 Future<DateTime?> pickDate(BuildContext context, {DateTime? initial, int firstYear = 2015}) =>
-    showDialog<DateTime>(
+    showGrimoireDialog<DateTime>(
       context: context,
       builder: (_) => _TwoCalendars(initial: initial ?? DateTime.now(), firstYear: firstYear),
     );

@@ -14,11 +14,8 @@ import '../widgets/grimoire_widgets.dart';
 import '../widgets/unit_type_picker.dart';
 
 /// New lease for a vacant unit, or edits to an existing one.
-Future<void> showLeaseForm(BuildContext context, {required Unit unit, Lease? lease}) => showModalBottomSheet<void>(
+Future<void> showLeaseForm(BuildContext context, {required Unit unit, Lease? lease}) => showGrimoireSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Grimoire.parchment,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (_) => ChangeNotifierProvider.value(
         value: context.read<EstatesState>(),
         child: _LeaseForm(unit: unit, lease: lease),
@@ -246,7 +243,7 @@ class _LeaseFormState extends State<_LeaseForm> {
 Future<bool> confirmEndLease(BuildContext context, Lease lease) async {
   final s = context.read<EstatesState>();
   var day = DateTime.now();
-  final ok = await showDialog<bool>(
+  final ok = await showGrimoireDialog<bool>(
     context: context,
     builder: (c) => StatefulBuilder(
       builder: (c, setLocal) => AlertDialog(
@@ -291,7 +288,7 @@ Future<void> showAddUnitDialog(BuildContext context) async {
   final s = context.read<EstatesState>();
   var floor = 1;
   var type = UnitType.apartment;
-  final ok = await showDialog<bool>(
+  final ok = await showGrimoireDialog<bool>(
     context: context,
     builder: (c) => StatefulBuilder(
       builder: (c, setLocal) => AlertDialog(
@@ -330,7 +327,7 @@ Future<void> showAddUnitDialog(BuildContext context) async {
 Future<void> showOpeningBalanceDialog(BuildContext context, Lease lease) async {
   final s = context.read<EstatesState>();
   final amount = TextEditingController();
-  final ok = await showDialog<bool>(
+  final ok = await showGrimoireDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
       backgroundColor: Grimoire.parchment,

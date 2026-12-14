@@ -17,11 +17,8 @@ Future<void> showMessageSheet(
   required String Function(MessageLanguage language) compose,
   bool bilingual = true,
 }) =>
-    showModalBottomSheet<void>(
+    showGrimoireSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Grimoire.parchment,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (_) => _MessageSheet(title: title, phone: phone, compose: compose, bilingual: bilingual),
     );
 
