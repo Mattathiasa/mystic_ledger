@@ -115,8 +115,9 @@ class _AuthGateState extends State<AuthGate> {
                       onReady: _reload,
                     ));
             }
-            return page(BuildingSession(
+            return BuildingSession(
               key: ValueKey('$buildingId/${user.uid}'),
+              platform: opening.platform,
               repository: FirestoreEstatesRepository(
                 buildingId: buildingId,
                 currentUid: user.uid,
@@ -136,7 +137,7 @@ class _AuthGateState extends State<AuthGate> {
                         _reload();
                       },
               ),
-            ));
+            );
           },
         );
       },
