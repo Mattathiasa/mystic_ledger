@@ -78,7 +78,7 @@ function initTowerStory(sceneCtrl) {
 }
 
 /// Three role cards, three colours on the one tower everyone is looking at:
-/// gold for "Owner", emerald for "Finance", dimmed for "Stakeholder" —
+/// gold for "Owner", amber for "Building Manager", emerald for "Finance" —
 /// reinforcing on the model what the card beside it says in words.
 ///
 /// .roles-grid is a fixed 3-column row above 960px and one column below it
@@ -92,8 +92,8 @@ function initTowerStory(sceneCtrl) {
 function initRoleGlow(sceneCtrl) {
   if (!sceneCtrl) return;
   const cards = Array.from(document.querySelectorAll('#who .role-card'));
-  if (cards.length !== 3) return; // owner, finance, stakeholder — in that order
-  const roles = ['owner', 'finance', 'stakeholder'];
+  if (cards.length !== 3) return; // owner, finance, manager — in that order
+  const roles = ['owner', 'finance', 'manager'];
 
   let current = null;
   const setRole = (role) => {

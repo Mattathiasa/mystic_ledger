@@ -175,11 +175,11 @@ export function initBuildingScene() {
   };
 
   // One uniform colour wash across every floor, for demo.html's "who you
-  // are" section: gold for the owner, emerald for finance, a dimmed grey
-  // read as "same building, read-only" for the stakeholder. null restores
-  // each floor to its own ordinary colour (gold for the commercial floors,
-  // emerald for the residential ones) — the resting state applyFilter also
-  // assumes, so the two never fight over what "normal" looks like.
+  // are" section: gold for the owner, amber for the building manager,
+  // emerald for finance. null restores each floor to its own ordinary
+  // colour (gold for the commercial floors, emerald for the residential
+  // ones) — the resting state applyFilter also assumes, so the two never
+  // fight over what "normal" looks like.
   //
   // glassMat.emissive is what this actually has to tween: it is the floor's
   // whole visible face, built once per floor from a dim, type-specific
@@ -194,31 +194,24 @@ export function initBuildingScene() {
   // overwrites it every frame for the active-floor pulse (state.filter is
   // always 'all' on this page), so tweening it here would only ever lose.
   const goldGlow = new THREE.Color(0xffe088);
+  const amberGlow = new THREE.Color(0xd98a2b);
   const emeraldGlow = new THREE.Color(0x4a9d7c);
-  const dimGrey = new THREE.Color(0x3a3a3a);
   floors.forEach((f) => {
     f.restGlass = f.glassMat.emissive.clone();
   });
 
   const setGlow = (role) => {
-    const dimmed = role === 'stakeholder';
     floors.forEach((f) => {
       const target =
         role === 'owner' ? goldGlow
+        : role === 'manager' ? amberGlow
         : role === 'finance' ? emeraldGlow
-        : dimmed ? dimGrey
         : f.isCommercial ? commercialColor : residentialColor;
-      const glassTarget = role && !dimmed ? target : dimmed ? dimGrey : f.restGlass;
-      const glassIntensity = dimmed ? 0.18 : role ? 0.9 : 0.35;
-      const lineOpacity = dimmed ? 0.14 : 0.42;
-      // Colour alone does not read as "dimmed": the scene's fixed gold and
-      // emerald point lights go on bathing every surface regardless of what
-      // its own material says, so a merely-grey floor still picks up a gold
-      // or green cast from them. Fading the floor out — lower opacity on
-      // every material, not just a colour shift — is what actually reads as
-      // muted on screen, and it is the one thing those lights cannot undo.
-      const glassOpacity = dimmed ? 0.4 : 0.9;
-      const trimOpacity = dimmed ? 0.35 : 0.95;
+      const glassTarget = role ? target : f.restGlass;
+      const glassIntensity = role ? 0.9 : 0.35;
+      const lineOpacity = 0.42;
+      const glassOpacity = 0.9;
+      const trimOpacity = 0.95;
       if (typeof window.gsap === 'undefined') {
         f.trimMat.color.copy(target);
         f.lineMat.color.copy(target);

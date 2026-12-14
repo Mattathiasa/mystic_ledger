@@ -3,7 +3,7 @@ export const TRANSLATIONS = {
     menuBtn: 'Menu',
     navClarity: 'Clarity',
     navEngine: '10-Floor Engine',
-    navRoles: 'Stakeholders',
+    navRoles: 'Roles',
     navLogin: 'Log In',
     navDemo: 'Book a Walkthrough',
     navLiveDemo: 'Live Demo',
@@ -48,7 +48,7 @@ export const TRANSLATIONS = {
     cGoodTag: 'WITH CLARION',
     cGoodPill: 'AUDIT-LOCKED',
     cGoodTitle: 'One Live, Shared Profile',
-    cGood1: 'Every stakeholder sees real-time occupancy, rent, and bank balances.',
+    cGood1: 'Every member you invite sees real-time occupancy, rent, and bank balances.',
     cGood2: 'Automatic split between 15% commercial VAT and exempt apartments.',
     cGood3: "Expenses above your threshold pause for a second owner's signature.",
     cGood4: 'Append-only ledger: entries are never silently deleted—only reversed.',
@@ -88,20 +88,20 @@ export const TRANSLATIONS = {
     f6Desc:
       'Switch language anywhere, see dates the way Ethiopia counts them, and get reminders on the phone — rent days, filing dates, leases about to end.',
 
-    rolesEye: '03 · STAKEHOLDER ALIGNMENT',
+    rolesEye: '03 · WHO SEES WHAT',
     rolesTitle: 'Three roles. One shared truth.',
     r1Stamp: 'OWNER',
     r1Title: 'Co-Owners & Partners',
     r1Desc:
       'Sees every figure, approves spending, and edits the building. A bill at or above the limit needs <strong>two different owners</strong> — one owner alone can refuse it, but cannot pass it.',
     r2Stamp: 'FINANCE',
-    r2Title: 'Building Accountant & Manager',
+    r2Title: 'Building Accountant',
     r2Desc:
       'Raises invoices, records payments and bills, and runs payroll. May enter a spend but cannot approve one, and cannot change who the owners are.',
-    r3Stamp: 'STAKEHOLDER',
-    r3Title: 'Family & Silent Investors',
+    r3Stamp: 'BUILDING MANAGER',
+    r3Title: 'The Day-to-Day Operator',
     r3Desc:
-      'Reads the same numbers as the owners and writes nothing. In the demo, tap <strong>[Stakeholder]</strong> and every save button disappears.',
+      'Raises the rent invoices, records payments and bills, and keeps the leases moving. Cannot approve a large spend, move money between the accounts, or change settings — those stay with the owners.',
 
     onbEye: '04 · ZERO-FRICTION ONBOARDING',
     onbTitle: 'From Peachtree & Excel to live in 48 hours.',
@@ -118,16 +118,16 @@ export const TRANSLATIONS = {
     s3Badge: 'STEP 03 · DAY 2',
     s3Title: 'Go Live Without Peachtree',
     s3Desc:
-      'Issue monthly invoices in one tap, match incoming bank SMS payments, and give every stakeholder instant access on web or Android.',
+      'Issue monthly invoices in one tap, match incoming bank SMS payments, and give every member instant access on web or Android.',
 
     faqEye: '05 · COMMON QUESTIONS',
     faqTitle: 'Questions building owners ask first.',
     faq1Q: 'Do we have to fire our accountant or stop using Peachtree?',
     faq1A:
-      'No. Your accountant can keep using Peachtree for formal tax filings if they prefer, while Clarion gives owners and stakeholders a daily, plain-language view of cash, overdue rent, expenses, and tax estimates—plus clean accountant exports.',
+      'No. Your accountant can keep using Peachtree for formal tax filings if they prefer, while Clarion gives everyone in the building a daily, plain-language view of cash, overdue rent, expenses, and tax estimates—plus clean accountant exports.',
     faq2Q: 'Can silent partners or family members view without editing anything?',
     faq2A:
-      'Yes. Clarion separates <strong>Owner</strong>, <strong>Finance</strong>, and <strong>Stakeholder</strong> roles. Stakeholders get read-only transparency into occupancy, cash balances, and audit logs without permission to record or alter entries.',
+      'Yes. Clarion separates <strong>Owner</strong>, <strong>Building Manager</strong>, and <strong>Finance</strong> roles, each with its own set of permissions in Admin. Invite a silent partner as Finance and clear every box: they see occupancy, cash and the audit log, and every save button stays dark.',
     faq3Q: 'How do you prevent someone from silently deleting or changing past numbers?',
     faq3A:
       'Payments, invoices, and expenses are append-only—enforced at the database security-rules level. Corrections are recorded as visible reversal entries, and every money write creates an immutable audit log entry.',
@@ -183,13 +183,13 @@ export const TRANSLATIONS = {
     dmR2ChipA: 'Invoices &amp; payments',
     dmR2ChipB: 'Payroll',
     dmR2ChipC: 'No approvals',
-    dmR3Stamp: 'STAKEHOLDER',
-    dmR3Title: 'Family, silent partners, a bank',
+    dmR3Stamp: 'BUILDING MANAGER',
+    dmR3Title: 'Tizita — owner and manager together',
     dmR3Desc:
-      'Reads the same numbers as the owners and writes nothing at all. Tap <strong>[Stakeholder]</strong> in the demo and watch every button that saves something disappear — the transparency is real and so is the limit.',
-    dmR3ChipA: 'Read-only',
-    dmR3ChipB: 'Same figures',
-    dmR3ChipC: 'Full audit log',
+      'Keeps the leases, the rent invoices and the day-to-day moving, while still holding an owner&rsquo;s hat for approvals. Tap Tizita in Members &amp; Audit: one row, two stamps, two sets of permissions.',
+    dmR3ChipA: 'Leases &amp; rent',
+    dmR3ChipB: 'No approvals',
+    dmR3ChipC: 'Two stamps, one person',
 
     dmStartEye: 'WHERE TO LOOK',
     dmStartTitle: 'Five screens, in this order.',
@@ -231,7 +231,7 @@ export const TRANSLATIONS = {
     ctaWeb: 'Log In to Web App',
     ctaAndroid: 'Open on Android',
     ctaDemo: 'Book a Walkthrough',
-    footerCopy: 'A clear building ledger for owners, finance teams, and stakeholders.',
+    footerCopy: 'A clear building ledger for owners, building managers, and finance teams.',
     footerMeta: 'Addis Ababa · Built for Mixed-Use Real Estate',
 
     dlgTitle: 'Request a Building Walkthrough',
@@ -250,9 +250,8 @@ export const TRANSLATIONS = {
     chipInv: 'Invoices & payments',
     chipSms: 'No approvals',
     chipPay: 'Payroll',
-    chipCash: 'Read-only',
-    chipOcc: 'Same figures',
-    chipAudit: 'Full audit log',
+    chipLease: 'Leases & rent',
+    chipNoMove: 'Cannot move money',
 
     fl10Name: '10F · Roof Terrace',
     fl9Name: '09F · Penthouse',
@@ -271,7 +270,7 @@ export const TRANSLATIONS = {
     menuBtn: 'ምናሌ',
     navClarity: 'ግልጽነት',
     navEngine: '10 ፎቅ ሲስተም',
-    navRoles: 'ባለድርሻዎች',
+    navRoles: 'ሚናዎች',
     navLogin: 'ግባ',
     navDemo: 'ማሳያ ይጠይቁ',
     navLiveDemo: 'ቀጥታ ማሳያ',
@@ -316,7 +315,7 @@ export const TRANSLATIONS = {
     cGoodTag: 'በClarion',
     cGoodPill: 'በኦዲት የተጠበቀ',
     cGoodTitle: 'አንድ ግልጽ የጋራ መዝገብ',
-    cGood1: 'ሁሉም ባለድርሻ አካላት የተከራየውን፣ ገቢውን እና የባንክ ሂሳቡን በቀጥታ ያያሉ።',
+    cGood1: 'አባል ሁሉ የተከራየውን፣ ገቢውን እና የባንክ ሂሳቡን በቀጥታ ያያል።',
     cGood2: '15% የንግድ ቫት እና ከቫት ነፃ የሆነ የመኖሪያ ኪራይ በራስ-ሰር ይለያሉ።',
     cGood3: 'ከተወሰነው ገደብ በላይ የሆኑ ወጪዎች የሁለተኛ ባለቤት ፊርማ ይጠብቃሉ።',
     cGood4: 'መዝገብ አይሰረዝም—ማስተካከያዎች በግልጽ በተገላቢጦሽ መዝገብ ይመዘገባሉ።',
@@ -356,20 +355,20 @@ export const TRANSLATIONS = {
     f6Desc:
       'ቋንቋን በየትኛውም ቦታ ይቀይሩ፣ ቀናትን እንደ ኢትዮጵያ የምትሰራበት መልኩ ይመልከቱ፣ በስልክም ማስታወቂያ ይጠብቁ — የኪራይ ቀናት፣ የማስታወቂያ ቀናት፣ ማብቂያው የሚደረግ ውሎች።',
 
-    rolesEye: '03 · የባለድርሻ አካላት ቅንጅት',
+    rolesEye: '03 · ማን ምን ያያል',
     rolesTitle: 'ሦስት ሚናዎች። አንድ የጋራ እውነት።',
     r1Stamp: 'ባለቤት',
     r1Title: 'ተባባሪ ባለቤቶችና አጋሮች',
     r1Desc:
       'ሁሉም ቁጥር ይመልከታል፣ ወጪ ያጽድቃል፣ ሕንፃውንም ያስተካክላል። ከወሰኑ በላይ የሆነ ወጪ <strong>ሁለት የተለያዩ ባለቤቶች</strong> ይፈልጋል — አንድ ባለቤት ብቻውን መቀነት ይችላል፤ ማሳለፍ ግን አይችልም።',
     r2Stamp: 'ፋይናንስ',
-    r2Title: 'የሕንፃው ሂሳብ ሹምና ሥራ አስኪያጅ',
+    r2Title: 'የሕንፃው ሂሳብ ሹም',
     r2Desc:
       'ደረሰኝ ያወጣል፣ ክፍያና ወጪ ይመዘግባል፣ ደመወዝም ያሰራል። ወጪ ማስገባት ይችላል፤ ማጽደቅ ግን አይችልም፤ ባለቤቶቹንም መቀየር አይችልም።',
-    r3Stamp: 'ባለድርሻ',
-    r3Title: 'ቤተሰብና ዝምተኛ ባለሀብቶች',
+    r3Stamp: 'የሕንፃ አስኪያጅ',
+    r3Title: 'የዕለት ተዕለት ሥራ አስኪያጅ',
     r3Desc:
-      'ባለቤቶች እንደሚያዩት ተመሳሳይ ቁጥር ያያል፤ ምንም አይጽፍም። በማሳያው <strong>[Stakeholder]</strong> ይጫኑና የሚያስቀምጥ ቁልፍ ሁሉ እንደሚጠፋ ይመልከቱ።',
+      'የኪራይ ክፍያ ጥያቄዎችን ያወጣል፣ ክፍያና ወጪ ይመዘግባል፣ ኪራዮችንም ያንቀሳቅሳል። ትልቅ ወጪ ማጽደቅ፣ በመለያዎች መካከል ገንዘብ ማዛቀብ ወይም ቅንብሮችን መቀየር አይችልም — እነሱ ባለቤቶች ይቀራሉ።',
 
     onbEye: '04 · ፈጣን ጅምር',
     onbTitle: 'ከፒችትሪ እና ኤክሴል በ48 ሰዓት ውስጥ ወደ ቀጥታ ሥራ።',
@@ -386,16 +385,16 @@ export const TRANSLATIONS = {
     s3Badge: 'ደረጃ 03 · ቀን 2',
     s3Title: 'ያለ ፒችትሪ በቀጥታ ይሥሩ',
     s3Desc:
-      'ወርሃዊ ደረሰኞችን በአንድ ንክኪ ያውጡ፣ የባንክ SMS ያገናኙ እና ለሁሉም ባለድርሻ አካላት በዌብ ወይም በአንድሮይድ መዳረሻ ይስጡ።',
+      'ወርሃዊ ደረሰኞችን በአንድ ንክኪ ያውጡ፣ የባንክ SMS ያገናኙ እና ለእያንዳንዱ አባል በዌብ ወይም በአንድሮይድ በቀጥታ መዳረሻ ይስጡ።',
 
     faqEye: '05 · የተለመዱ ጥያቄዎች',
     faqTitle: 'የሕንፃ ባለቤቶች በብዛት የሚጠይቋቸው ጥያቄዎች።',
     faq1Q: 'የሂሳብ ሠራተኛችንን ማባረር ወይም ፒችትሪን ማቆም አለብን?',
     faq1A:
-      'አይደለም። የሂሳብ ሠራተኛዎ ለመደበኛ የታክስ ማቅረቢያ ፒችትሪን መጠቀም ይችላል፤ Clarion ግን ለባለቤቶችና ለባለድርሻዎች የየዕለቱን ጥሬ ገንዘብ፣ ውዝፍ ኪራይ፣ ወጪና የታክስ ግምት በግልጽ ያሳያል።',
+      'አይደለም። የሂሳብ ሠራተኛዎ ለመደበኛ የታክስ ማቅረቢያ ፒችትሪን መጠቀም ይችላል፤ Clarion ግን በሕንፃው ውስጥ ለማንም በቀላል ቋንቋ የገንዘብ ሥራ፣ ውዝፍ ኪራይ፣ ወጪና የታክስ ግምት — እንዲሁም ንጹህ የሂሳብ ሠራተኛ ማውጫዎችን ያሳያል።',
     faq2Q: 'ዝምተኛ አጋሮች ወይም ቤተሰቦች ሳያርሙ በንባብ ብቻ ማየት ይችሉ?',
     faq2A:
-      'አዎ። Clarion የ<strong>ባለቤት</strong>፣ የ<strong>ፋይናንስ</strong> እና የ<strong>ባለድርሻ</strong> ሚናዎችን ይለያል። ባለድርሻዎች ቁጥሮችን ሳይቀይሩ ሙሉ መረጃውን በንባብ ብቻ ያያሉ።',
+      'አዎ። Clarion የ<strong>ባለቤት</strong>፣ የ<strong>የሕንፃ አስኪያጅ</strong> እና የ<strong>ፋይናንስ</strong> ሚናዎችን ይለያል፤ እያንዳንዱ በአዳምሽው ውልዩ ፍቃዶች ይኖረዋል። ዝምተኛ አጋርን እንደ ፋይናንስ ጋብዘው እያንዳንዱን አዶች አጥፋ — የተከራየውን፣ ገንዘቡንና የኦዲት መዝገቡን ያያል፤ የሚያስቀምጥ ቁልፍ ግን ሁሉ ጠላል ይቀራል።',
     faq3Q: 'የድሮ ቁጥሮችን በድብቅ እንዳይሰርዙ ወይም እንዳይቀይሩ እንዴት ይከላከላል?',
     faq3A:
       'ክፍያዎች፣ ደረሰኞችና ወጪዎች በዳታቤዝ ደህንነት ሕግ መሠረት አይሰረዙም። ማስተካከያዎች በግልጽ በተገላቢጦሽ መዝገብ ይጻፋሉ፤ እያንዳንዱ እንቅስቃሴም የኦዲት መዝገብ ይፈጥራል።',
@@ -451,13 +450,13 @@ export const TRANSLATIONS = {
     dmR2ChipA: 'ደረሰኝና ክፍያ',
     dmR2ChipB: 'ደመወዝ',
     dmR2ChipC: 'ማጽደቅ አይችልም',
-    dmR3Stamp: 'ባለድርሻ',
-    dmR3Title: 'ቤተሰብ፣ ዝምተኛ አጋሮች፣ ባንክ',
+    dmR3Stamp: 'የሕንፃ አስኪያጅ',
+    dmR3Title: 'ቲዒታ — ባለቤትና አስኪያጅ በአንድ ላይ',
     dmR3Desc:
-      'ከባለቤቶቹ ጋር አንድ አኃዝ ያነባል፤ ምንም አይጽፍም። በማሳያው ውስጥ <strong>[ባለድርሻ]</strong> የሚለውን ይጫኑና የሚያስቀምጥ ቁልፍ ሁሉ እንደሚጠፋ ይመልከቱ — ግልጽነቱም እውነት ነው፣ ወሰኑም እንዲሁ።',
-    dmR3ChipA: 'በንባብ ብቻ',
-    dmR3ChipB: 'አንድ አኃዝ',
-    dmR3ChipC: 'ሙሉ የኦዲት መዝገብ',
+      'ኪራዮችን፣ የኪራይ ክፍያ ጥያቄዎችንና ዕለት ተዕለት ሥራውን ያንቀሳቅሳል፤ ባለቤት መንፈሱንም ለማጽደቅ ይዘዋል። በአባላትና ኦዲት ገጽ ላይ ቶዒታን ይጫኑ — አንድ ረድፍ፣ ሁለት ማኅተሞች፣ ሁለት የፍቃድ ስብስቦች።',
+    dmR3ChipA: 'ኪራይና ክፍያ',
+    dmR3ChipB: 'ማጽደቅ አይችልም',
+    dmR3ChipC: 'ሁለት ማኅተሞች፣ አንድ ሰው',
 
     dmStartEye: 'የሚመለከቱበት',
     dmStartTitle: 'አምስት ገጾች፣ በዚህ ቅደም ተከተል።',
@@ -499,7 +498,7 @@ export const TRANSLATIONS = {
     ctaWeb: 'ወደ ዌብ መተግበሪያ ግባ',
     ctaAndroid: 'በአንድሮይድ ክፈት',
     ctaDemo: 'ማሳያ ይጠይቁ',
-    footerCopy: 'ለባለቤቶች፣ ለፋይናንስ ቡድኖች እና ለባለድርሻዎች የተሠራ ግልጽ የሕንፃ መዝገብ።',
+    footerCopy: 'ለባለቤቶች፣ ለየሕንፃ አስኪያጆች እና ለፋይናንስ ቡድኖች የተሠራ ግልጽ የሕንፃ መዝገብ።',
     footerMeta: 'አዲስ አበባ · ለድብልቅ ሕንፃዎች የተሠራ',
 
     dlgTitle: 'የሕንፃ ማሳያ ቀጠሮ ይጠይቁ',
@@ -518,9 +517,8 @@ export const TRANSLATIONS = {
     chipInv: 'ደረሰኝና ክፍያ',
     chipSms: 'ማጽደቅ አይችልም',
     chipPay: 'ደመወዝ',
-    chipCash: 'በንባብ ብቻ',
-    chipOcc: 'አንድ አኃዝ',
-    chipAudit: 'ሙሉ የኦዲት መዝገብ',
+    chipLease: 'ኪራይና ክፍያ',
+    chipNoMove: 'ገንዘብ አይዛቅም',
 
     fl10Name: '10ኛ ፎቅ · ጣሪያ',
     fl9Name: '9ኛ ፎቅ · ፔንትሃውስ',

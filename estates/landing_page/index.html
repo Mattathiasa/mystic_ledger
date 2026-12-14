@@ -61,7 +61,7 @@
         <ul id="site-menu" class="site-menu" popover="auto">
           <li><a href="#clarity" data-i18n="navClarity">Clarity</a></li>
           <li><a href="#architecture" data-i18n="navEngine">10-Floor Engine</a></li>
-          <li><a href="#roles" data-i18n="navRoles">Stakeholders</a></li>
+          <li><a href="#roles" data-i18n="navRoles">Roles</a></li>
           <li>
             <button type="button" id="lang-toggle" class="lang-toggle" aria-label="Switch language to Amharic">EN · አማ</button>
           </li>
@@ -232,7 +232,7 @@
             </div>
             <h3 data-i18n="cGoodTitle">One Live, Shared Profile</h3>
             <ul class="check-list icon-list icon-good">
-              <li data-i18n="cGood1">Every stakeholder sees real-time occupancy, rent, and bank balances.</li>
+              <li data-i18n="cGood1">Every member you invite sees real-time occupancy, rent, and bank balances.</li>
               <li data-i18n="cGood2">Automatic split between 15% commercial VAT and exempt apartments.</li>
               <li data-i18n="cGood3">Expenses above your threshold pause for a second owner's signature.</li>
               <li data-i18n="cGood4">Append-only ledger: entries are never silently deleted—only reversed.</li>
@@ -394,7 +394,7 @@
     <section id="roles" class="section-pad">
       <div class="container">
         <div class="section-head">
-          <p class="eyebrow" data-i18n="rolesEye">03 · STAKEHOLDER ALIGNMENT</p>
+          <p class="eyebrow" data-i18n="rolesEye">03 · WHO SEES WHAT</p>
           <h2 class="reveal-title" data-i18n="rolesTitle">Three roles. One shared truth.</h2>
         </div>
 
@@ -416,7 +416,7 @@
 
           <article class="role-card tilt-card">
             <span class="role-stamp" data-i18n="r2Stamp">FINANCE</span>
-            <h3 data-i18n="r2Title">Building Accountant &amp; Manager</h3>
+            <h3 data-i18n="r2Title">Building Accountant</h3>
             <p data-i18n="r2Desc">
               Raises invoices, records payments and bills, and runs payroll. May enter a
               spend but cannot approve one, and cannot change who the owners are.
@@ -429,16 +429,17 @@
           </article>
 
           <article class="role-card tilt-card">
-            <span class="role-stamp" data-i18n="r3Stamp">STAKEHOLDER</span>
-            <h3 data-i18n="r3Title">Family &amp; Silent Investors</h3>
+            <span class="role-stamp" data-i18n="r3Stamp">BUILDING MANAGER</span>
+            <h3 data-i18n="r3Title">The Day-to-Day Operator</h3>
             <p data-i18n="r3Desc">
-              Reads the same numbers as the owners and writes nothing. In the demo, tap
-              <strong>[Stakeholder]</strong> and every save button disappears.
+              Raises the rent invoices, records payments and bills, and keeps the leases
+              moving. Cannot approve a large spend, move money between the accounts, or
+              change settings — those stay with the owners.
             </p>
             <div class="role-chips">
-              <span data-i18n="chipCash">Read-only</span>
-              <span data-i18n="chipOcc">Same figures</span>
-              <span data-i18n="chipAudit">Full audit log</span>
+              <span data-i18n="chipLease">Leases &amp; rent</span>
+              <span data-i18n="chipSms">No approvals</span>
+              <span data-i18n="chipNoMove">Cannot move money</span>
             </div>
           </article>
         </div>
@@ -479,7 +480,7 @@
             <h3 data-i18n="s3Title">Go Live Without Peachtree</h3>
             <p data-i18n="s3Desc">
               Issue monthly invoices in one tap, match incoming bank SMS payments, and give every
-              stakeholder instant access on web or Android.
+              member instant access on web or Android.
             </p>
           </li>
         </ol>
@@ -499,7 +500,7 @@
             <summary data-i18n="faq1Q">Do we have to fire our accountant or stop using Peachtree?</summary>
             <p data-i18n="faq1A">
               No. Your accountant can keep using Peachtree for formal tax filings if they prefer,
-              while Clarion gives owners and stakeholders a daily, plain-language view of
+              while Clarion gives everyone in the building a daily, plain-language view of
               cash, overdue rent, expenses, and tax estimates—plus clean accountant exports.
             </p>
           </details>
@@ -507,9 +508,10 @@
           <details name="owner-faq" class="faq-item">
             <summary data-i18n="faq2Q">Can silent partners or family members view without editing anything?</summary>
             <p data-i18n="faq2A">
-              Yes. Clarion separates <strong>Owner</strong>, <strong>Finance</strong>,
-              and <strong>Stakeholder</strong> roles. Stakeholders get read-only transparency into
-              occupancy, cash balances, and audit logs without permission to record or alter entries.
+              Yes. Clarion separates <strong>Owner</strong>, <strong>Building Manager</strong>,
+              and <strong>Finance</strong> roles, each with its own set of permissions in Admin.
+              Invite a silent partner as Finance and clear every box: they see occupancy, cash
+              and the audit log, and every save button stays dark.
             </p>
           </details>
 
@@ -614,7 +616,7 @@
         <img src="logo.svg" alt="" width="34" height="34" class="logo-svg">
         <div>
           <strong class="footer-brand">Clarion</strong>
-          <p class="footer-copy" data-i18n="footerCopy">A clear building ledger for owners, finance teams, and stakeholders.</p>
+          <p class="footer-copy" data-i18n="footerCopy">A clear building ledger for owners, building managers, and finance teams.</p>
         </div>
       </div>
       <p class="footer-meta" data-i18n="footerMeta">Addis Ababa · Built for Mixed-Use Real Estate</p>
