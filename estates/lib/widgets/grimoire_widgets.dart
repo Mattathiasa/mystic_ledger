@@ -5,6 +5,7 @@ import '../models/money.dart';
 import '../models/unit.dart';
 import '../l10n/l10n.dart';
 import '../theme/estates_theme.dart';
+import '../theme/motion.dart';
 
 /// A small icon for what a unit is — a tile, a floor bar and its legend all
 /// use the same one, so the three read as one system rather than three.
@@ -396,21 +397,42 @@ class Amount extends StatelessWidget {
 }
 
 /// A row inside a slip, on the parchment tone.
-class LedgerRow extends StatelessWidget {
+class LedgerRow extends StatefulWidget {
   const LedgerRow({super.key, required this.child, this.onTap, this.color = Grimoire.parchment});
   final Widget child;
   final VoidCallback? onTap;
   final Color color;
 
   @override
+  State<LedgerRow> createState() => _LedgerRowState();
+}
+
+class _LedgerRowState extends State<LedgerRow> {
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
     return Material(
-      color: color,
+      color: widget.color,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12), child: child),
+        onTap: widget.onTap,
+        // The scale below carries "pressed" now, not a grey overlay.
+        highlightColor: Colors.transparent,
+        // Routes through InkWell's own gesture arena — the same one that
+        // already cancels correctly on an incipient scroll drag — rather
+        // than a second GestureDetector that could compete with it.
+        onHighlightChanged: widget.onTap == null ? null : (held) => setState(() => _pressed = held),
+        child: AnimatedScale(
+          scale: _pressed ? Motion.pressScale : 1.0,
+          // Rule 14, read literally: entering the pressed state is an
+          // instant snap (no tween at all going down); only the release
+          // eases back up. The held state itself never animates.
+          duration: _pressed ? Motion.pressDownDuration : Motion.pressReleaseDuration,
+          curve: Motion.exitCurve,
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12), child: widget.child),
+        ),
       ),
     );
   }
@@ -450,4 +472,75 @@ String shortDate(DateTime d) => '${monthName(d.month).substring(0, 3)} ${d.day}'
 
 void showResult(BuildContext context, String message) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+}
+
+/// Every sheet in the app goes through here instead of calling
+/// `showModalBottomSheet` directly, so the house entrance/exit timing
+/// (rules 1, 2, 15) lives in one place rather than repeated at each of the
+/// seven call sites that used to build it by hand.
+Future<R?> showGrimoireSheet<R>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool isDismissible = true,
+  bool enableDrag = true,
+}) =>
+    showModalBottomSheet<R>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Grimoire.parchment,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      isDismissible: isDismissible,
+      enableDrag: enableDrag,
+      sheetAnimationStyle: const AnimationStyle(
+        duration: Motion.overlayEnterDuration,
+        reverseDuration: Motion.overlayExitDuration,
+        curve: Motion.enterCurve,
+        reverseCurve: Motion.exitCurve,
+      ),
+      builder: builder,
+    );
+
+/// Every dialog in the app goes through here instead of calling
+/// `showDialog` directly, same reason as [showGrimoireSheet]. `DialogRoute`
+/// only fades by default — no scale — so rule 10 (a popover starts at 95%
+/// scale and grows in) is added by wrapping the content in
+/// [_GrimoireScaleIn], which rides the same `AnimationController` the
+/// route's own fade already uses.
+///
+/// Rules 11/12 ("transition in/out from the trigger") are not implemented
+/// here: a true position-anchored transition needs a `Rect` captured from
+/// the specific tapped widget at each call site, not a shared default. A
+/// future `Rect Function()? originRect` parameter could add that without
+/// breaking any existing call site; today every dialog scales from centre.
+Future<R?> showGrimoireDialog<R>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool barrierDismissible = true,
+}) =>
+    showDialog<R>(
+      context: context,
+      barrierDismissible: barrierDismissible,
+      animationStyle: const AnimationStyle(
+        duration: Motion.overlayEnterDuration,
+        reverseDuration: Motion.overlayExitDuration,
+        curve: Motion.enterCurve,
+        reverseCurve: Motion.exitCurve,
+      ),
+      builder: (c) => _GrimoireScaleIn(builder: builder),
+    );
+
+class _GrimoireScaleIn extends StatelessWidget {
+  const _GrimoireScaleIn({required this.builder});
+  final WidgetBuilder builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final animation = ModalRoute.of(context)!.animation!;
+    return ScaleTransition(
+      scale: Tween(begin: Motion.popoverStartScale, end: 1.0).animate(
+        CurvedAnimation(parent: animation, curve: Motion.enterCurve, reverseCurve: Motion.exitCurve),
+      ),
+      child: Builder(builder: builder),
+    );
+  }
 }
