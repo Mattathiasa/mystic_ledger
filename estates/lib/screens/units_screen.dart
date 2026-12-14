@@ -172,7 +172,7 @@ class _UnitTile extends StatelessWidget {
     return HoverLift(
       radius: 14,
       child: Material(
-        color: Grimoire.slip,
+        color: wash,
         shape: shape,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -187,7 +187,7 @@ class _UnitTile extends StatelessWidget {
                     Row(children: [
                       Container(
                         padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(color: wash, shape: BoxShape.circle),
+                        decoration: const BoxDecoration(color: Grimoire.parchment, shape: BoxShape.circle),
                         child: Icon(unitTypeIcon(unit.type), size: 15, color: accent),
                       ),
                       const SizedBox(width: 8),
