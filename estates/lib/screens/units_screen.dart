@@ -156,7 +156,18 @@ class _UnitTile extends StatelessWidget {
               Row(children: [
                 Icon(unitTypeIcon(unit.type), size: 12, color: Grimoire.inkSoft),
                 const SizedBox(width: 4),
-                Expanded(child: Text(unit.label, style: Grimoire.label(size: 11, color: Grimoire.ink))),
+                // Rules 7/20: the same tag as the detail sheet's own title
+                // below, so opening a unit reads as that label growing into
+                // place rather than two unrelated screens cross-fading.
+                Expanded(
+                  child: Hero(
+                    tag: 'unit-${unit.id}',
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: Text(unit.label, style: Grimoire.label(size: 11, color: Grimoire.ink)),
+                    ),
+                  ),
+                ),
               ]),
               Text(lease?.tenantName ?? 'Vacant',
                   maxLines: 1,
@@ -219,7 +230,15 @@ class _UnitDetail extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Row(children: [
-          Expanded(child: Text('Unit ${unit.label}', style: Grimoire.display(32))),
+          Expanded(
+            child: Hero(
+              tag: 'unit-${unit.id}',
+              child: Material(
+                type: MaterialType.transparency,
+                child: Text('Unit ${unit.label}', style: Grimoire.display(32)),
+              ),
+            ),
+          ),
           if (status != null) Stamp.forStatus(status),
         ]),
         const SizedBox(height: 16),
@@ -452,7 +471,7 @@ class _UnitDetail extends StatelessWidget {
     if (ok != true || text.isEmpty || !context.mounted) return;
     try {
       await s.reversePayment(p, text);
-      if (context.mounted) showResult(context, 'Payment reversed');
+      if (context.mounted) showSuccess(context, 'Payment reversed');
     } catch (e) {
       if (context.mounted) showResult(context, 'Could not reverse: $e');
     }

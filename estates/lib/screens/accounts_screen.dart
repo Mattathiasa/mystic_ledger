@@ -306,7 +306,7 @@ class _Movements extends StatelessWidget {
               SizedBox(width: 104, child: Text(tr('BALANCE'), textAlign: TextAlign.right, style: Grimoire.label(size: 9))),
             ]),
             const SizedBox(height: 8),
-            for (final m in rows.take(40)) _MovementRow(movement: m),
+            for (final (i, m) in rows.take(40).indexed) StaggeredEntrance(index: i, child: _MovementRow(movement: m)),
             if (rows.length > 40)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -421,7 +421,7 @@ class _BankCheckState extends State<_BankCheck> {
       if (mounted) {
         _bank.clear();
         _note.clear();
-        showResult(context, 'Check saved to the audit scroll');
+        showSuccess(context, 'Check saved to the audit scroll');
       }
     } catch (e) {
       if (mounted) showResult(context, e is ArgumentError ? '${e.message}' : '$e');

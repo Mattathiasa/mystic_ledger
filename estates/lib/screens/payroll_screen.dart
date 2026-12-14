@@ -214,7 +214,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
     if (confirmed != true) return;
     try {
       await s.sealPayRun(month.year, month.month);
-      if (context.mounted) showResult(context, 'Pay run sealed');
+      if (context.mounted) showSuccess(context, 'Pay run sealed');
     } catch (e) {
       if (context.mounted) showResult(context, e is ArgumentError ? '${e.message}' : '$e');
     }
@@ -314,8 +314,8 @@ class _WhoGetsWhat extends StatelessWidget {
         squircle: true,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (wide) _Headings(state: state),
-          for (final l in lines) ...[
-            _PayLineRow(line: l, wide: wide, state: state),
+          for (final (i, l) in lines.indexed) ...[
+            StaggeredEntrance(index: i, child: _PayLineRow(line: l, wide: wide, state: state)),
             const SizedBox(height: 6),
           ],
           _TotalRow(lines: lines, wide: wide),

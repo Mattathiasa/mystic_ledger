@@ -79,8 +79,8 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
               child: shown.isEmpty
                   ? const Padding(padding: EdgeInsets.all(24), child: T('No invoices here.'))
                   : Column(children: [
-                      for (final v in shown) ...[
-                        _InvoiceRow(view: v, canPay: s.can('payments')),
+                      for (final (i, v) in shown.indexed) ...[
+                        StaggeredEntrance(index: i, child: _InvoiceRow(view: v, canPay: s.can('payments'))),
                         const SizedBox(height: 6),
                       ],
                     ]),
@@ -115,7 +115,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
     if (ok != true || !context.mounted) return;
     try {
       final issued = await s.issueInvoices(today.year, today.month, label);
-      if (context.mounted) showResult(context, 'Issued $issued invoices for $label');
+      if (context.mounted) showSuccess(context, 'Issued $issued invoices for $label');
     } catch (e) {
       if (context.mounted) showResult(context, 'Could not issue invoices: $e');
     }

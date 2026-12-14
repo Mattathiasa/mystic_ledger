@@ -325,8 +325,8 @@ class _DeadlinesSection extends StatelessWidget {
           if (s.deadlines.isEmpty)
             const T('None yet. Ask the accountant for the VAT and rental-tax filing dates and add them here — '
                 'the app does not guess them.'),
-          for (final d in [...s.openDeadlines, ...s.deadlines.where((d) => d.done)]) ...[
-            DeadlineRow(deadline: d),
+          for (final (i, d) in [...s.openDeadlines, ...s.deadlines.where((d) => d.done)].indexed) ...[
+            StaggeredEntrance(index: i, child: DeadlineRow(deadline: d)),
             const SizedBox(height: 6),
           ],
           if (s.can('settings'))
@@ -546,7 +546,7 @@ class _BuildingSectionState extends State<_BuildingSection> {
         vatRegistered: _vat,
         approvalThreshold: threshold,
       );
-      if (mounted) showResult(context, 'Building settings saved');
+      if (mounted) showSuccess(context, 'Building settings saved');
     } catch (e) {
       if (mounted) showResult(context, e is ArgumentError ? '${e.message}' : '$e');
     } finally {
@@ -660,8 +660,8 @@ class _LeasesSection extends StatelessWidget {
             const SizedBox(width: 56),
           ]),
           const SizedBox(height: 6),
-          for (final l in leases) ...[
-            _LeaseAdminRow(lease: l, state: state, canEdit: canEdit),
+          for (final (i, l) in leases.indexed) ...[
+            StaggeredEntrance(index: i, child: _LeaseAdminRow(lease: l, state: state, canEdit: canEdit)),
             const SizedBox(height: 6),
           ],
         ],
@@ -794,8 +794,8 @@ class _AccountsSection extends StatelessWidget {
         else if (accounts.isEmpty)
           const T('Add the current account, the savings account and any cash box, '
               'with what each held on the start date.'),
-        for (final a in accounts) ...[
-          _AccountAdminRow(account: a, state: state, canEdit: canEdit),
+        for (final (i, a) in accounts.indexed) ...[
+          StaggeredEntrance(index: i, child: _AccountAdminRow(account: a, state: state, canEdit: canEdit)),
           const SizedBox(height: 6),
         ],
         const SizedBox(height: 4),
@@ -1060,8 +1060,8 @@ class _StaffSection extends StatelessWidget {
           const T('Add the guards, the cleaners and the manager with their monthly '
               'salary. Payroll then works out each person\'s income tax and both '
               'pension shares every month.'),
-        for (final p in staff) ...[
-          _StaffAdminRow(person: p, state: state, canEdit: canEdit),
+        for (final (i, p) in staff.indexed) ...[
+          StaggeredEntrance(index: i, child: _StaffAdminRow(person: p, state: state, canEdit: canEdit)),
           const SizedBox(height: 6),
         ],
         const SizedBox(height: 4),
@@ -1198,7 +1198,7 @@ class _SharesSectionState extends State<_SharesSection> {
     setState(() => _busy = true);
     try {
       await widget.state.setShares(_typed);
-      if (mounted) showResult(context, 'Shares saved');
+      if (mounted) showSuccess(context, 'Shares saved');
     } catch (e) {
       if (mounted) showResult(context, e is ArgumentError ? '${e.message}' : '$e');
     } finally {
@@ -1774,7 +1774,7 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
     });
     try {
       await widget.state.setTaxRules(next);
-      if (mounted) showResult(context, 'Tax rates saved');
+      if (mounted) showSuccess(context, 'Tax rates saved');
     } catch (e) {
       if (mounted) setState(() => _error = e is ArgumentError ? '${e.message}' : '$e');
     } finally {
@@ -2139,7 +2139,7 @@ class _PolicySectionState extends State<_PolicySection> {
         stakeholderCapabilities: _stakeholder,
         summary: 'changed approvals, payroll and the permissions matrix',
       );
-      if (mounted) showResult(context, 'Policy saved');
+      if (mounted) showSuccess(context, 'Policy saved');
     } catch (e) {
       if (mounted) showResult(context, e is ArgumentError ? '${e.message}' : '$e');
     } finally {

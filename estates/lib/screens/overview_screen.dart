@@ -467,8 +467,8 @@ class _WhoOwes extends StatelessWidget {
       if (owing.isEmpty)
         const T('Nothing owed. A rare and pleasant page.')
       else
-        for (final v in owing.take(3)) ...[
-          DueRow(view: v, today: state.today),
+        for (final (i, v) in owing.take(3).indexed) ...[
+          StaggeredEntrance(index: i, child: DueRow(view: v, today: state.today)),
           const SizedBox(height: 8),
         ],
     ]);
@@ -681,8 +681,11 @@ class _DuesApproaching extends StatelessWidget {
               const Padding(padding: EdgeInsets.all(12), child: T('Nothing owed. A rare and pleasant page.')),
             // One merged surface, not stacked pills — the rows' own
             // background is transparent so they read as one grouped card.
-            for (final v in rows) ...[
-              DueRow(view: v, today: state.today, rowColor: Colors.transparent),
+            for (final (i, v) in rows.indexed) ...[
+              StaggeredEntrance(
+                index: i,
+                child: DueRow(view: v, today: state.today, rowColor: Colors.transparent),
+              ),
               const SizedBox(height: 8),
             ],
           ],
@@ -859,14 +862,17 @@ class _RecentEntries extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (final e in entries)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text.rich(TextSpan(children: [
-                  TextSpan(text: e.actorName, style: const TextStyle(fontWeight: FontWeight.w700, color: Grimoire.ink)),
-                  TextSpan(text: ' ${e.summary} '),
-                  TextSpan(text: '· ${shortDate(e.at).toUpperCase()}', style: Grimoire.label(size: 10)),
-                ]), style: const TextStyle(fontSize: 13, color: Grimoire.inkSoft)),
+            for (final (i, e) in entries.indexed)
+              StaggeredEntrance(
+                index: i,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text.rich(TextSpan(children: [
+                    TextSpan(text: e.actorName, style: const TextStyle(fontWeight: FontWeight.w700, color: Grimoire.ink)),
+                    TextSpan(text: ' ${e.summary} '),
+                    TextSpan(text: '· ${shortDate(e.at).toUpperCase()}', style: Grimoire.label(size: 10)),
+                  ]), style: const TextStyle(fontSize: 13, color: Grimoire.inkSoft)),
+                ),
               ),
           ],
         ),
@@ -928,7 +934,7 @@ class _IssueBannerState extends State<_IssueBanner> {
                       setState(() => _busy = true);
                       try {
                         final n = await s.issueInvoices(today.year, today.month, label);
-                        if (context.mounted) showResult(context, 'Issued $n invoices for $label');
+                        if (context.mounted) showSuccess(context, 'Issued $n invoices for $label');
                       } catch (e) {
                         if (context.mounted) {
                           showResult(context, '$e'.contains('permission-denied')

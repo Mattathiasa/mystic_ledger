@@ -116,8 +116,8 @@ class ExpensesScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(24),
                   squircle: true,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    for (final e in s.expenses.where((e) => e.status != ExpenseStatus.pending)) ...[
-                      _ExpenseRow(expense: e),
+                    for (final (i, e) in s.expenses.where((e) => e.status != ExpenseStatus.pending).toList().indexed) ...[
+                      StaggeredEntrance(index: i, child: _ExpenseRow(expense: e)),
                       const SizedBox(height: 8),
                     ],
                   ]),

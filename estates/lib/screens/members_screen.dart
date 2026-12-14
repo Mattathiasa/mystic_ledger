@@ -115,8 +115,8 @@ class MembersScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(24),
                   squircle: true,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    for (final e in s.audit.take(60)) ...[
-                      _AuditRow(entry: e),
+                    for (final (i, e) in s.audit.take(60).indexed) ...[
+                      StaggeredEntrance(index: i, child: _AuditRow(entry: e)),
                       const SizedBox(height: 8),
                     ],
                   ]),
