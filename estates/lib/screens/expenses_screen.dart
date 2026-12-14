@@ -293,9 +293,13 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
     // owner enters themselves.
     final needsApproval = amount != null && amount >= threshold;
     final suggested = amount == null ? 0 : s.suggestedSupplierWithholding(amount, _category);
+    // A phone gives the fields the whole width: two side by side leave about
+    // 150px each, which the floor dropdown and the account picker cannot draw.
+    final compact = isCompact(context);
+    final side = compact ? 16.0 : 24.0;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(24, 20, 24, 24 + MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(side, 20, side, 24 + MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -326,29 +330,16 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                 ),
             ]),
             const SizedBox(height: 14),
-            Row(children: [
-              Expanded(
-                child: DropdownButtonFormField<int?>(
-                  initialValue: _floor,
-                  decoration: InputDecoration(labelText: tr('WHERE')),
-                  items: [
-                    const DropdownMenuItem<int?>(value: null, child: T('Whole building')),
-                    for (var f = 1; f <= (s.building?.floorCount ?? 10); f++)
-                      DropdownMenuItem<int?>(value: f, child: Text('Floor $f')),
-                  ],
-                  onChanged: (v) => setState(() => _floor = v),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: AccountPicker(
-                  accounts: s.accounts,
-                  value: _accountId ?? s.accounts.firstOrNull?.id,
-                  label: 'PAID FROM',
-                  onChanged: (v) => setState(() => _accountId = v),
-                ),
-              ),
-            ]),
+            if (compact) ...[
+              floorField(s),
+              const SizedBox(height: 10),
+              accountField(s),
+            ] else
+              Row(children: [
+                Expanded(child: floorField(s)),
+                const SizedBox(width: 10),
+                Expanded(child: accountField(s)),
+              ]),
             // Supplier withholding. Only offered once the bill passes the
             // threshold for what it is — goods and services differ.
             if (suggested > 0) ...[
@@ -368,25 +359,18 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                   '${Money.format((Money.parse(_amount.text) ?? 0) - (Money.parse(_withheld.text) ?? 0))}',
                 ),
               ),
-              if (_withholds)
-                Row(children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _withheld,
-                      keyboardType: TextInputType.number,
-                      onChanged: (_) => setState(() {}),
-                      decoration: InputDecoration(labelText: tr('WITHHELD (ETB)')),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    flex: 2,
-                    child: TextField(
-                      controller: _receipt,
-                      decoration: InputDecoration(labelText: tr('WITHHOLDING RECEIPT NO.')),
-                    ),
-                  ),
-                ]),
+              if (_withholds) ...[
+                if (compact) ...[
+                  withheldField(),
+                  const SizedBox(height: 10),
+                  receiptField(),
+                ] else
+                  Row(children: [
+                    Expanded(child: withheldField()),
+                    const SizedBox(width: 10),
+                    Expanded(flex: 2, child: receiptField()),
+                  ]),
+              ],
             ],
             const SizedBox(height: 6),
             CheckboxListTile(
@@ -427,6 +411,37 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
       ),
     );
   }
+
+  Widget floorField(EstatesState s) => DropdownButtonFormField<int?>(
+        initialValue: _floor,
+        isExpanded: true,
+        decoration: InputDecoration(labelText: tr('WHERE')),
+        items: [
+          const DropdownMenuItem<int?>(value: null, child: T('Whole building')),
+          for (var f = 1; f <= (s.building?.floorCount ?? 10); f++)
+            DropdownMenuItem<int?>(value: f, child: Text('Floor $f')),
+        ],
+        onChanged: (v) => setState(() => _floor = v),
+      );
+
+  Widget accountField(EstatesState s) => AccountPicker(
+        accounts: s.accounts,
+        value: _accountId ?? s.accounts.firstOrNull?.id,
+        label: 'PAID FROM',
+        onChanged: (v) => setState(() => _accountId = v),
+      );
+
+  Widget withheldField() => TextField(
+        controller: _withheld,
+        keyboardType: TextInputType.number,
+        onChanged: (_) => setState(() {}),
+        decoration: InputDecoration(labelText: tr('WITHHELD (ETB)')),
+      );
+
+  Widget receiptField() => TextField(
+        controller: _receipt,
+        decoration: InputDecoration(labelText: tr('WITHHOLDING RECEIPT NO.')),
+      );
 
   Future<void> _save(EstatesState s) async {
     final amount = Money.parse(_amount.text);
