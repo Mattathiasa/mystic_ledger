@@ -67,6 +67,110 @@ Future<void> showDeadlineForm(BuildContext context, {Deadline? existing}) async 
   }
 }
 
+/// What the building pays in property tax, and when. Used for the first year
+/// and to correct the one still owed.
+Future<void> showPropertyTaxForm(BuildContext context) async {
+  final s = context.read<EstatesState>();
+  final existing = s.propertyTaxDue;
+  final amount = TextEditingController(text: existing?.amount == null ? '' : Money.format(existing!.amount!));
+  DateTime? due = existing?.dueDate;
+  String? error;
+  final ok = await showGrimoireDialog<bool>(
+    context: context,
+    builder: (c) => StatefulBuilder(
+      builder: (c, setLocal) => AlertDialog(
+        backgroundColor: Grimoire.parchment,
+        title: T('Yearly Property Tax', style: Grimoire.display(22)),
+        content: SizedBox(
+          width: 420,
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const T('Copy the amount and the date from the government\'s notice, or ask your accountant. '
+                'It comes back every year on the same Ethiopian date.'),
+            const SizedBox(height: 12),
+            TextField(
+              controller: amount,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(labelText: tr('AMOUNT A YEAR (ETB)')),
+            ),
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: () async {
+                final d = await pickDate(c, initial: due ?? s.today);
+                if (d != null) setLocal(() => due = d);
+              },
+              icon: const Icon(Icons.event_outlined),
+              label: Text(due == null
+                  ? tr('Choose the due date')
+                  : '${tr('Due')} ${shortDate(due!)} ${due!.year} · ${EthiopianDate.fromGregorian(due!)}'),
+            ),
+            if (error != null)
+              Text(error!, style: const TextStyle(color: Grimoire.oxblood, fontWeight: FontWeight.w600)),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const T('Cancel')),
+          FilledButton(
+            onPressed: () {
+              if ((Money.parse(amount.text) ?? 0) <= 0 || due == null) {
+                setLocal(() => error = tr('Enter the amount and choose the date.'));
+                return;
+              }
+              Navigator.pop(c, true);
+            },
+            child: const T('SAVE'),
+          ),
+        ],
+      ),
+    ),
+  );
+  final value = Money.parse(amount.text);
+  amount.dispose();
+  if (ok != true || value == null || due == null) return;
+  try {
+    await s.savePropertyTax(amount: value, dueDate: due!);
+  } catch (e) {
+    if (context.mounted) showResult(context, e is ArgumentError ? '${e.message}' : '$e');
+  }
+}
+
+/// Asks for the receipt, then marks the year paid.
+Future<void> showPropertyTaxPaid(BuildContext context, Deadline d) async {
+  final s = context.read<EstatesState>();
+  final receipt = TextEditingController();
+  final ok = await showGrimoireDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      backgroundColor: Grimoire.parchment,
+      title: T('Property tax', style: Grimoire.display(18)),
+      content: SizedBox(
+        width: 380,
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const T('What is the receipt or reference number?'),
+          const SizedBox(height: 10),
+          TextField(
+            controller: receipt,
+            autofocus: true,
+            decoration: InputDecoration(labelText: tr('RECEIPT NUMBER')),
+          ),
+        ]),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const T('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: const T('RECORD IT')),
+      ],
+    ),
+  );
+  final text = receipt.text;
+  receipt.dispose();
+  if (ok != true) return;
+  try {
+    await s.markPropertyTaxPaid(d, receiptNo: text);
+    if (context.mounted) showSuccess(context, 'Paid. Next year\'s is already in the deadlines.');
+  } catch (e) {
+    if (context.mounted) showResult(context, e is ArgumentError ? '${e.message}' : '$e');
+  }
+}
+
 String deadlineWhen(Deadline d, DateTime today) {
   if (d.done) return 'DONE';
   final left = d.daysLeft(today);
@@ -90,21 +194,26 @@ class DeadlineRow extends StatelessWidget {
     final urgent = !d.done && left <= s.rules.deadlineNotifyDays;
     return LedgerRow(
       color: d.done ? Grimoire.slipHighest : (left < 0 ? Grimoire.oxbloodWash : Grimoire.parchment),
-      onTap: s.can('settings') && !compact ? () => showDeadlineForm(context, existing: d) : null,
+      onTap: s.can('settings') && !compact
+          ? () => d.isPropertyTax && !d.done ? showPropertyTaxForm(context) : showDeadlineForm(context, existing: d)
+          : null,
       child: Row(children: [
         if (s.can('settings') && !compact)
           Checkbox(
             value: d.done,
             activeColor: Grimoire.forest,
-            onChanged: (v) => s.markDeadlineDone(d, done: v ?? false),
+            onChanged: (v) => d.isPropertyTax && v == true
+                ? showPropertyTaxPaid(context, d)
+                : s.markDeadlineDone(d, done: v ?? false),
           ),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(d.title,
+            Text(d.isPropertyTax ? tr(d.title) : d.title,
                 style: TextStyle(fontWeight: FontWeight.w700, decoration: d.done ? TextDecoration.lineThrough : null)),
             Text(
               '${shortDate(d.dueDate)} ${d.dueDate.year} · ${EthiopianDate.fromGregorian(d.dueDate)}'
-              '${d.note.isEmpty ? '' : ' · ${d.note}'}',
+              '${d.note.isEmpty ? '' : ' · ${d.note}'}'
+              '${d.receiptNo.isEmpty ? '' : ' · ${tr('receipt')} ${d.receiptNo}'}',
               style: const TextStyle(fontSize: 12, color: Grimoire.inkSoft),
             ),
           ]),

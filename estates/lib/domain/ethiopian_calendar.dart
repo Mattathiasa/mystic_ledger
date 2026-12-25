@@ -70,6 +70,16 @@ class EthiopianDate {
   int get hashCode => Object.hash(year, month, day);
 }
 
+/// The same Ethiopian date one year on. The government's yearly dates follow
+/// the Ethiopian calendar, so the Gregorian day may move by one. Pagume 6
+/// exists only in a leap year; otherwise it becomes Pagume 5.
+DateTime sameEthiopianDayNextYear(DateTime day) {
+  final e = EthiopianDate.fromGregorian(day);
+  final next = EthiopianDate(e.year + 1, e.month, e.day);
+  final g = next.toGregorian();
+  return EthiopianDate.fromGregorian(g) == next ? g : EthiopianDate(e.year + 1, 13, 5).toGregorian();
+}
+
 /// Hamle 1 on or before [day]: the start of Ethiopia's fiscal year.
 DateTime ethiopianFiscalYearStart(DateTime day) {
   final e = EthiopianDate.fromGregorian(day);

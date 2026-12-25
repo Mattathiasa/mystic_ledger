@@ -132,6 +132,15 @@ and `Lease.rent` is the rent for ONE period — still stored as `monthlyRent`.
 - There is still no "void invoice" button anywhere, so a stay cut short after
   it was invoiced cannot be reduced. Known gap.
 
+### Property tax
+
+A `Deadline` with `kind: propertyTax`, id `property-tax-<Ethiopian year>`.
+The amount and date are typed in by a person — the app supplies neither.
+Marking one paid needs the government's receipt number, and writes next
+year's (same amount, same Ethiopian date) before closing this one. Like a pay
+run it moves no money: the payment is an expense in `ExpenseCategory.
+propertyTax`, which is never subject to supplier withholding.
+
 ### Roles are a set
 
 A member (and an invite) holds a **non-empty set** of `MemberRole`:

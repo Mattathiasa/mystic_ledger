@@ -719,6 +719,22 @@ describe('leases', () => {
   });
 });
 
+describe('deadlines', () => {
+  const deadline = (extra = {}) => ({
+    title: 'Property tax', dueDate: ts(2027, 1, 8), amount: 12000000, note: '', done: false,
+    doneAt: null, createdByName: 'o', ...extra,
+  });
+
+  it('a property tax is only done with a receipt number', async () => {
+    const at = (id) => doc(as('owner'), path('deadlines', id));
+    await assertSucceeds(setDoc(at('plain'), deadline({ done: true })));
+    await assertSucceeds(setDoc(at('p1'), deadline({ kind: 'propertyTax', receiptNo: '' })));
+    await assertFails(setDoc(at('p1'), deadline({ kind: 'propertyTax', receiptNo: '', done: true })));
+    await assertSucceeds(setDoc(at('p1'), deadline({ kind: 'propertyTax', receiptNo: 'AA-77', done: true })));
+    await assertFails(setDoc(at('p2'), deadline({ kind: 'something' })));
+  });
+});
+
 describe('tax rates and thresholds', () => {
   const rules = (extra = {}) => ({
     label: 'Custom', companyRentalRate: 3000, vatRate: 1500,

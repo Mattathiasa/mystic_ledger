@@ -378,7 +378,7 @@ Santim supplierWithholdingOn({
 }) {
   if (amount <= 0) return 0;
   final over = switch (supply) {
-    SupplyKind.payroll => null,
+    SupplyKind.payroll || SupplyKind.government => null,
     SupplyKind.goods => rules.withholdingGoodsOver,
     SupplyKind.services => rules.withholdingServicesOver,
   };

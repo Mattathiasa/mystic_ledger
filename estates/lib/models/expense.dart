@@ -2,7 +2,7 @@ import 'approval.dart';
 import 'firestore_codec.dart';
 import 'money.dart';
 
-enum ExpenseCategory { salaries, utilities, fuel, repairs, elevator, cleaning, insurance, other }
+enum ExpenseCategory { salaries, utilities, fuel, repairs, elevator, cleaning, insurance, propertyTax, other }
 
 extension ExpenseCategoryLabel on ExpenseCategory {
   String get label => switch (this) {
@@ -13,6 +13,7 @@ extension ExpenseCategoryLabel on ExpenseCategory {
         ExpenseCategory.elevator => 'Elevator service',
         ExpenseCategory.cleaning => 'Cleaning',
         ExpenseCategory.insurance => 'Insurance',
+        ExpenseCategory.propertyTax => 'Property tax',
         ExpenseCategory.other => 'Other',
       };
 
@@ -25,18 +26,21 @@ extension ExpenseCategoryLabel on ExpenseCategory {
         ExpenseCategory.elevator => 'EL',
         ExpenseCategory.cleaning => 'CL',
         ExpenseCategory.insurance => 'IN',
+        ExpenseCategory.propertyTax => 'PT',
         ExpenseCategory.other => 'OT',
       };
 }
 
 /// Whether a supplier sold the building goods or services — the two have
 /// different withholding thresholds. Salaries are neither: payroll has its
-/// own tax, not supplier withholding.
-enum SupplyKind { goods, services, payroll }
+/// own tax, not supplier withholding — and nor is a tax paid to the
+/// government, which nobody withholds tax from.
+enum SupplyKind { goods, services, payroll, government }
 
 extension ExpenseCategorySupply on ExpenseCategory {
   SupplyKind get supply => switch (this) {
         ExpenseCategory.salaries => SupplyKind.payroll,
+        ExpenseCategory.propertyTax => SupplyKind.government,
         ExpenseCategory.fuel => SupplyKind.goods,
         // "Other" is taken as a service, which withholds at the lower
         // threshold. It is the cautious reading, and the figure is editable

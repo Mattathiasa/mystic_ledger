@@ -772,6 +772,11 @@ service cloud.firestore {
           && isShortString(data().title)
           && data().dueDate is timestamp
           && data().done is bool
+          && (!('kind' in data()) || data().kind in ['other', 'propertyTax'])
+          && optString('receiptNo', 100)
+          // A property tax is paid when there is a receipt to show for it.
+          && (!('kind' in data()) || data().kind != 'propertyTax' || data().done == false
+              || isShortString(data().receiptNo))
           && (data().amount == null || (data().amount is int && data().amount >= 0));
         allow delete: if can('settings');
       }

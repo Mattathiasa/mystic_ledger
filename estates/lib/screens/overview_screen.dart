@@ -757,6 +757,9 @@ class _TaxesThisMonth extends StatelessWidget {
         if (r.state != FilingState.nothing) r,
     ];
     final quarter = s.quarters.where((q) => q.current).firstOrNull;
+    // Once a year, so it is only mentioned when it is nearly due or late.
+    final property = s.propertyTaxDue;
+    final propertyDue = property != null && property.daysLeft(s.today) <= 30;
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       GroupHeading('Taxes This Month',
@@ -787,6 +790,16 @@ class _TaxesThisMonth extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
               ],
+            if (propertyDue) ...[
+              _TaxRow(
+                name: tr('Property tax'),
+                how: tr('Paid to the government once a year'),
+                amount: property.amount ?? 0,
+                when: '${tr('DUE')} ${shortDate(property.dueDate).toUpperCase()}',
+                tone: property.daysLeft(s.today) <= s.rules.deadlineNotifyDays ? Grimoire.oxblood : Grimoire.gold,
+              ),
+              const SizedBox(height: 8),
+            ],
             if (quarter != null && quarter.amount > 0)
               _TaxRow(
                 name: '${tr('Profit tax advance')} · ${quarter.label}',

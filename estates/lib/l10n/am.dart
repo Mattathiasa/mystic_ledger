@@ -179,6 +179,24 @@ const Map<String, String> amharic = {
   'Elevator service': 'የአሳንሰር አገልግሎት',
   'Cleaning': 'ጽዳት',
   'Insurance': 'መድን',
+  // Property tax.
+  'Property tax': 'የንብረት ግብር',
+  'Property Tax': 'የንብረት ግብር',
+  'Yearly Property Tax': 'ዓመታዊ የንብረት ግብር',
+  'Paid to the government once a year': 'በዓመት አንድ ጊዜ ለመንግሥት የሚከፈል',
+  'Not set up yet. Enter the amount and the due date once, and it comes back every year.':
+      'ገና አልተመዘገበም። መጠኑንና የመክፈያ ቀኑን አንድ ጊዜ ያስገቡ፤ በየዓመቱ ይመለሳል።',
+  'SET UP PROPERTY TAX': 'የንብረት ግብር አስገባ',
+  'MARK PAID': 'ተከፍሏል በል',
+  'CHANGE': 'ቀይር',
+  'Last paid': 'መጨረሻ የተከፈለው',
+  "Copy the amount and the date from the government's notice, or ask your accountant. It comes back every year on the same Ethiopian date.":
+      'መጠኑንና ቀኑን ከመንግሥት ማስታወቂያ ይቅዱ፣ ወይም ሂሳብ ባለሙያዎን ይጠይቁ። በየዓመቱ በተመሳሳይ የኢትዮጵያ ቀን ይመለሳል።',
+  'AMOUNT A YEAR (ETB)': 'የዓመቱ መጠን (ብር)',
+  'Choose the due date': 'የመክፈያ ቀኑን ይምረጡ',
+  'Enter the amount and choose the date.': 'መጠኑን ያስገቡና ቀኑን ይምረጡ።',
+  'Marking it paid keeps the receipt; it does not move money. Record the payment itself under Expenses, in the Property tax category.':
+      'ተከፍሏል ማለት ደረሰኙን ይመዘግባል፤ ገንዘብ አያንቀሳቅስም። ክፍያውን በወጪዎች ውስጥ በንብረት ግብር ምድብ ይመዝግቡ።',
   'Other': 'ሌላ',
 
   // ── Tax ──

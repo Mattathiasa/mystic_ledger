@@ -131,6 +131,8 @@ class _TaxScreenState extends State<TaxScreen> {
             else
               _RentalIncomeTax(state: s, building: b),
             const SizedBox(height: 22),
+            _PropertyTax(state: s),
+            const SizedBox(height: 22),
             _BothWays(state: s, month: month),
             const SizedBox(height: 22),
             _VatByMonth(state: s, building: b),
@@ -138,6 +140,64 @@ class _TaxScreenState extends State<TaxScreen> {
         ),
       ],
     );
+  }
+}
+
+/// The one tax that is on the building itself: paid to the government once a
+/// year, for an amount and on a date somebody entered.
+class _PropertyTax extends StatelessWidget {
+  const _PropertyTax({required this.state});
+  final EstatesState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = state;
+    final due = s.propertyTaxDue, paid = s.propertyTaxPaid;
+    final can = s.can('settings');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const GroupHeading('Property Tax', subtitle: 'Paid to the government once a year'),
+      const SizedBox(height: 8),
+      Slip(
+        color: Grimoire.slip,
+        padding: const EdgeInsets.all(24),
+        squircle: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          // Full width even before anything is entered, like the cards around it.
+          const SizedBox(width: double.infinity),
+          if (due == null)
+            const T('Not set up yet. Enter the amount and the due date once, and it comes back every year.')
+          else
+            DeadlineRow(deadline: due, compact: true),
+          if (paid != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              '${tr('Last paid')} ${paid.doneAt == null ? '' : '${shortDate(paid.doneAt!)} ${paid.doneAt!.year} · '}'
+              '${paid.amount == null ? '' : '${Money.format(paid.amount!)} · '}${tr('receipt')} ${paid.receiptNo}',
+              style: Grimoire.label(size: 10, color: Grimoire.forest),
+            ),
+          ],
+          if (can) ...[
+            const SizedBox(height: 12),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              if (due == null)
+                FilledButton(onPressed: () => showPropertyTaxForm(context), child: const T('SET UP PROPERTY TAX'))
+              else ...[
+                FilledButton(onPressed: () => showPropertyTaxPaid(context, due), child: const T('MARK PAID')),
+                OutlinedButton(onPressed: () => showPropertyTaxForm(context), child: const T('CHANGE')),
+              ],
+            ]),
+          ],
+          if (due != null) ...[
+            const SizedBox(height: 10),
+            const T(
+              'Marking it paid keeps the receipt; it does not move money. Record the payment itself under '
+              'Expenses, in the Property tax category.',
+              style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Grimoire.inkSoft),
+            ),
+          ],
+        ]),
+      ),
+    ]);
   }
 }
 

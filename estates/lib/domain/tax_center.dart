@@ -393,7 +393,7 @@ List<WithholdingLine> supplierWithholdingLines({
   final lines = <WithholdingLine>[];
   for (final e in expenses) {
     if (!e.counts || e.spentOn.year != year || e.spentOn.month != month) continue;
-    if (e.category.supply == SupplyKind.payroll) continue;
+    if (e.category.supply case SupplyKind.payroll || SupplyKind.government) continue;
     final should = supplierWithholdingOn(amount: e.amount, supply: e.category.supply, rules: rules);
     if (e.withheldSantim == 0 && should == 0) {
       final over = e.category.supply == SupplyKind.goods

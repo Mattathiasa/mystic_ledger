@@ -7,6 +7,7 @@ import '../data/estates_repository.dart';
 import '../domain/accounts.dart';
 import '../domain/alerts.dart';
 import '../domain/backup.dart';
+import '../domain/ethiopian_calendar.dart';
 import '../domain/invoice_generator.dart';
 import '../domain/lease_alerts.dart';
 import '../domain/ledger_math.dart';
@@ -593,6 +594,9 @@ class EstatesState extends ChangeNotifier {
     }
     if (withheldSantim == 0 && receipt.isNotEmpty) {
       throw ArgumentError('There is a receipt number but no withheld amount.');
+    }
+    if (category.supply == SupplyKind.government && withheldSantim > 0) {
+      throw ArgumentError('Nothing is withheld from a tax paid to the government.');
     }
     if (category.supply == SupplyKind.payroll && withheldSantim > 0) {
       throw ArgumentError('Salaries are not supplier withholding — payroll has its own tax.');
@@ -1559,10 +1563,90 @@ class EstatesState extends ChangeNotifier {
 
   Future<void> markDeadlineDone(Deadline d, {bool done = true}) {
     _require(can('settings'));
+    if (d.isPropertyTax) {
+      if (done) throw ArgumentError('Property tax is marked paid with its receipt number.');
+      return repo.saveDeadline(d.copyWith(done: false, receiptNo: ''), summary: 'reopened: "${d.title}"');
+    }
     return repo.saveDeadline(
       d.copyWith(done: done, doneAt: done ? today : null),
       summary: '${done ? 'marked done' : 'reopened'}: "${d.title}"',
     );
+  }
+
+  // ── Property tax ────────────────────────────────────────────────────────
+
+  /// The property tax still to be paid, earliest year first — or null when
+  /// nobody has entered one. The app never supplies the date or the amount.
+  Deadline? get propertyTaxDue => openDeadlines.where((d) => d.isPropertyTax).firstOrNull;
+
+  /// The last one paid, with its receipt.
+  Deadline? get propertyTaxPaid => deadlines.where((d) => d.isPropertyTax && d.done).lastOrNull;
+
+  /// Sets what the building pays and when, for the year still owed.
+  Future<void> savePropertyTax({required Santim amount, required DateTime dueDate}) {
+    _require(can('settings'));
+    if (amount <= 0) throw ArgumentError('Enter how much property tax is due.');
+    final due = propertyTaxDue;
+    final day = dateOnly(dueDate);
+    final d = due?.copyWith(amount: amount, dueDate: day) ??
+        Deadline(
+          id: _freePropertyTaxId(EthiopianDate.fromGregorian(day).year),
+          title: 'Property tax',
+          dueDate: day,
+          amount: amount,
+          createdByName: repo.currentName,
+          kind: DeadlineKind.propertyTax,
+        );
+    return repo.saveDeadline(
+      d,
+      summary: 'set the yearly property tax to ${Money.format(amount)}, '
+          'due ${monthName3(day.month)} ${day.day}, ${day.year}',
+    );
+  }
+
+  /// Records that [d] was paid to the government, and puts next year's in
+  /// its place: the same amount, on the same Ethiopian date.
+  Future<void> markPropertyTaxPaid(Deadline d, {required String receiptNo}) async {
+    _require(can('settings'));
+    final receipt = receiptNo.trim();
+    if (receipt.isEmpty) throw ArgumentError('Enter the receipt number from the government office.');
+    if (d.done) throw ArgumentError('That year is already marked paid.');
+    // Next year's goes in first, under an id worked out from this one: if
+    // the second write fails, trying again repeats it rather than adding a
+    // second. One already there may have been edited, so it is left alone.
+    final nextId = _propertyTaxId((_propertyTaxYear(d.id) ?? EthiopianDate.fromGregorian(d.dueDate).year) + 1);
+    if (!deadlines.any((x) => x.id == nextId)) {
+      final next = sameEthiopianDayNextYear(d.dueDate);
+      await repo.saveDeadline(
+        Deadline(
+          id: nextId,
+          title: d.title,
+          dueDate: next,
+          amount: d.amount,
+          note: d.note,
+          createdByName: repo.currentName,
+          kind: DeadlineKind.propertyTax,
+        ),
+        summary: 'added next year\'s property tax, due ${monthName3(next.month)} ${next.day}, ${next.year}',
+      );
+    }
+    await repo.saveDeadline(
+      d.copyWith(done: true, doneAt: today, receiptNo: receipt),
+      summary: 'paid the property tax${d.amount == null ? '' : ' of ${Money.format(d.amount!)}'} (receipt $receipt)',
+    );
+  }
+
+  static String _propertyTaxId(int year) => 'property-tax-$year';
+  static int? _propertyTaxYear(String id) => int.tryParse(id.split('-').last);
+
+  /// [year], or the first after it with no property tax of its own — a paid
+  /// year must never be written over.
+  String _freePropertyTaxId(int year) {
+    var y = year;
+    while (deadlines.any((d) => d.id == _propertyTaxId(y))) {
+      y++;
+    }
+    return _propertyTaxId(y);
   }
 
   Future<void> deleteDeadline(Deadline d) {
