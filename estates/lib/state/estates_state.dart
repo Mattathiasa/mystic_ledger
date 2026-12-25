@@ -515,7 +515,7 @@ class EstatesState extends ChangeNotifier {
       final lease = activeLeaseFor(unitId);
       if (lease == null || !lease.tenantWithholds) {
         throw ArgumentError('This tenant is not marked as withholding tax. '
-            'Change the lease first if that is wrong.');
+            'Change the rental first if that is wrong.');
       }
       if (receipt.isEmpty) {
         throw ArgumentError('Enter the withholding receipt number — without it the '
@@ -819,10 +819,10 @@ class EstatesState extends ChangeNotifier {
     if (lease.monthlyRent <= 0) return 'Enter the monthly rent.';
     if (lease.dueDay < 1 || lease.dueDay > 31) return 'The due day must be between 1 and 31.';
     final e = lease.end;
-    if (e != null && e.isBefore(lease.start)) return 'The lease cannot end before it starts.';
+    if (e != null && e.isBefore(lease.start)) return 'The rental cannot end before it starts.';
     for (final other in leasesFor(lease.unitId, exceptId: lease.id)) {
       if (lease.overlaps(other)) {
-        return 'This overlaps ${other.tenantName}\'s lease on the same unit. End that lease first.';
+        return 'This overlaps ${other.tenantName}\'s rental on the same unit. End that rental first.';
       }
     }
     return null;
@@ -836,19 +836,19 @@ class EstatesState extends ChangeNotifier {
     return repo.saveLease(
       lease,
       summary: isNew
-          ? 'signed a lease for $label with ${lease.tenantName} at ${Money.format(lease.monthlyRent)}/month'
-          : 'updated the lease for $label (${lease.tenantName})',
+          ? 'started a rental for $label with ${lease.tenantName} at ${Money.format(lease.monthlyRent)}/month'
+          : 'updated the rental for $label (${lease.tenantName})',
     );
   }
 
   /// Move-out: the lease ends on [lastDay]. Invoices already issued stay.
   Future<void> endLease(Lease lease, DateTime lastDay) {
     _require(can('leases'));
-    if (lastDay.isBefore(lease.start)) throw ArgumentError('The lease cannot end before it starts.');
+    if (lastDay.isBefore(lease.start)) throw ArgumentError('The rental cannot end before it starts.');
     final label = unit(lease.unitId)?.label ?? lease.unitId;
     return repo.saveLease(
       lease.copyWith(end: lastDay),
-      summary: 'ended the lease for $label (${lease.tenantName}) on ${lastDay.year}-${lastDay.month}-${lastDay.day}',
+      summary: 'ended the rental for $label (${lease.tenantName}) on ${lastDay.year}-${lastDay.month}-${lastDay.day}',
     );
   }
 
@@ -881,7 +881,7 @@ class EstatesState extends ChangeNotifier {
   /// Records what [lease]'s tenant already owed before Estates was used.
   Future<void> addOpeningBalance(Lease lease, Santim amount) {
     _require(can('leases'));
-    if (hasOpeningBalance(lease.id)) throw StateError('This lease already has an opening balance.');
+    if (hasOpeningBalance(lease.id)) throw StateError('This rental already has an opening balance.');
     if (seal?.sealed ?? false) {
       throw ArgumentError('The opening position is sealed. What this tenant owes '
           'now is an ordinary invoice, not an opening balance.');
@@ -938,7 +938,7 @@ class EstatesState extends ChangeNotifier {
           final u = byLabel[row.unitLabel];
           if (u == null) return ImportCheck(row, null, 'No unit ${row.unitLabel} in this building');
           final active = activeLeaseFor(u.id);
-          if (active != null) return ImportCheck(row, u, '${u.label} already has a lease (${active.tenantName})');
+          if (active != null) return ImportCheck(row, u, '${u.label} already has a rental (${active.tenantName})');
           return ImportCheck(row, u, null);
         }(),
     ];
@@ -966,7 +966,7 @@ class EstatesState extends ChangeNotifier {
       );
       final problem = leaseProblem(lease);
       if (problem != null) throw ArgumentError('Line ${row.line}: $problem');
-      await repo.saveLease(lease, summary: 'imported a lease for ${c.unit!.label} with ${row.tenantName}');
+      await repo.saveLease(lease, summary: 'imported a rental for ${c.unit!.label} with ${row.tenantName}');
       if (row.openingBalance > 0) {
         final inv =
             openingBalanceInvoice(lease: lease, unit: c.unit!, amount: row.openingBalance, owedOn: openingBalanceDay);

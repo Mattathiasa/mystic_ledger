@@ -55,8 +55,8 @@ class _TenantImportScreenState extends State<_TenantImportScreen> {
     final ok = await showGrimoireDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text('Import $ready leases?'),
-        content: const T('Each becomes a lease in the ledger, with its opening balance if one was given. '
+        title: Text('Import $ready rentals?'),
+        content: const T('Each becomes a rental in the ledger, with its opening balance if one was given. '
             'Lines with problems are skipped.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const T('Cancel')),
@@ -74,7 +74,7 @@ class _TenantImportScreenState extends State<_TenantImportScreen> {
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop();
-      messenger.showSnackBar(SnackBar(content: Text('Imported $n leases')));
+      messenger.showSnackBar(SnackBar(content: Text('Imported $n rentals')));
     } catch (e) {
       setState(() {
         _busy = false;

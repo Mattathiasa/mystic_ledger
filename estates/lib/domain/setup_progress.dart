@@ -104,7 +104,7 @@ List<SetupStep> setupProgress({
   // ── 4 · Floors & units ───────────────────────────────────────────────
   final unitsState = units.isEmpty ? SetupState.todo : SetupState.done;
 
-  // ── 5 · Tenants & leases ─────────────────────────────────────────────
+  // ── 5 · Tenants & rent ─────────────────────────────────────────────
   final let = {for (final l in leases) l.unitId};
   final rentless = leases.where((l) => l.monthlyRent <= 0).length;
   final empty = units.where((u) => !let.contains(u.id)).length;
@@ -112,17 +112,17 @@ List<SetupStep> setupProgress({
   final String leasesWhy;
   if (leases.isEmpty) {
     leasesState = SetupState.todo;
-    leasesWhy = 'Add a lease for every unit that is let, with what the tenant owed on the start date.';
+    leasesWhy = 'Add a rental for every unit that is let, with what the tenant owed on the start date.';
   } else if (rentless > 0) {
     leasesState = SetupState.needed;
-    leasesWhy = '$rentless ${rentless == 1 ? 'lease has' : 'leases have'} no rent, so nothing can be invoiced.';
+    leasesWhy = '$rentless ${rentless == 1 ? 'rental has' : 'rentals have'} no rent, so nothing can be invoiced.';
   } else if (empty > 0) {
     leasesState = SetupState.inProgress;
-    leasesWhy = '${leases.length} leases · $empty ${empty == 1 ? 'unit has' : 'units have'} none, '
+    leasesWhy = '${leases.length} rentals · $empty ${empty == 1 ? 'unit has' : 'units have'} none, '
         'which is right if they are empty.';
   } else {
     leasesState = SetupState.done;
-    leasesWhy = 'Every unit has a lease.';
+    leasesWhy = 'Every unit has a rental.';
   }
 
   // ── 6 · Staff ────────────────────────────────────────────────────────
@@ -171,7 +171,7 @@ List<SetupStep> setupProgress({
           ? 'Every floor and what is on it. There is a preset for a mixed-use B + G + 10.'
           : '${units.length} units across ${{for (final u in units) u.floor}.length} floors.',
     ),
-    SetupStep(id: SetupStepId.leases, number: 5, name: 'Tenants & leases', state: leasesState, why: leasesWhy),
+    SetupStep(id: SetupStepId.leases, number: 5, name: 'Tenants & rent', state: leasesState, why: leasesWhy),
     SetupStep(
       id: SetupStepId.staff,
       number: 6,

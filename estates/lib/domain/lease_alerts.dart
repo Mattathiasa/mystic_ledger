@@ -107,8 +107,8 @@ String leaseAlertsMessage({
   final amharic = language == MessageLanguage.amharic;
   if (alerts.isEmpty) {
     return amharic
-        ? '$buildingName: በቅርቡ የሚያበቃ ውል የለም።'
-        : '$buildingName: no leases are ending soon.';
+        ? '$buildingName: በቅርቡ የሚያበቃ ኪራይ የለም።'
+        : '$buildingName: no rents are ending soon.';
   }
   final lines = [
     for (final a in alerts)
@@ -118,12 +118,12 @@ String leaseAlertsMessage({
   ];
   final expired = alerts.where((a) => a.expired).length;
   final header = amharic
-      ? '$buildingName — የውል ማብቂያ (${alerts.length})'
-      : '$buildingName — leases ending (${alerts.length})';
+      ? '$buildingName — የኪራይ ማብቂያ (${alerts.length})'
+      : '$buildingName — rents ending (${alerts.length})';
   final tail = expired == 0
       ? (amharic ? 'እባክዎ ለማደስ ይወስኑ።' : 'Please decide on renewals.')
       : (amharic
-          ? '$expired ውል አልቋል — አፋጣኝ ውሳኔ ይፈልጋል።'
+          ? '$expired ኪራይ አልቋል — አፋጣኝ ውሳኔ ይፈልጋል።'
           : '$expired already expired — needs a decision now.');
   return '$header\n${lines.join('\n')}\n$tail';
 }

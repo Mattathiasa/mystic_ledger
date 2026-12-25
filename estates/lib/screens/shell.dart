@@ -398,7 +398,7 @@ class _LoadProblem extends StatelessWidget {
 
 String _roleLine(MemberRole r) => switch (r) {
       MemberRole.owner => 'Sees all, approves, manages members',
-      MemberRole.manager => 'May run leases, invoices and payments',
+      MemberRole.manager => 'May run rent, invoices and payments',
       MemberRole.finance => 'May record and reverse entries',
     };
 

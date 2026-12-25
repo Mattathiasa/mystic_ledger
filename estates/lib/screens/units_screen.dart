@@ -371,9 +371,9 @@ class _UnitDetail extends StatelessWidget {
             child: Wrap(spacing: 8, runSpacing: 8, children: [
               if (s.can('leases')) ...[
                 if (lease == null)
-                  FilledButton(onPressed: () => showLeaseForm(context, unit: unit), child: const T('SIGN A LEASE'))
+                  FilledButton(onPressed: () => showLeaseForm(context, unit: unit), child: const T('START RENT'))
                 else ...[
-                  OutlinedButton(onPressed: () => showLeaseForm(context, unit: unit, lease: lease), child: const T('EDIT LEASE')),
+                  OutlinedButton(onPressed: () => showLeaseForm(context, unit: unit, lease: lease), child: const T('EDIT RENT')),
                   OutlinedButton(onPressed: () => confirmEndLease(context, lease), child: const T('MOVE-OUT')),
                   if (!s.hasOpeningBalance(lease.id))
                     OutlinedButton(onPressed: () => showOpeningBalanceDialog(context, lease), child: const T('OPENING BALANCE')),
@@ -386,7 +386,7 @@ class _UnitDetail extends StatelessWidget {
             ]),
           ),
         if (lease == null)
-          const Observation('This unit stands empty. Sign a lease to start invoicing it.')
+          const Observation('This unit stands empty. Start a rental to begin invoicing it.')
         else ...[
           Align(
             alignment: Alignment.centerLeft,
@@ -407,7 +407,7 @@ class _UnitDetail extends StatelessWidget {
             child: Column(children: [
               _kv('Tenant', lease.tenantName, bold: true),
               if (lease.tenantPhone.isNotEmpty) _kv('Phone', lease.tenantPhone),
-              _kv('Lease', '${shortDate(lease.start)} ${lease.start.year} – ${lease.end == null ? 'open' : '${shortDate(lease.end!)} ${lease.end!.year}'}'),
+              _kv('Rental period', '${shortDate(lease.start)} ${lease.start.year} – ${lease.end == null ? 'open' : '${shortDate(lease.end!)} ${lease.end!.year}'}'),
               _kvAmount('Rent', priced.rent),
               if (priced.charged) ...[
                 _kvAmount('VAT ${formatBps(s.rules.vatRate)}', priced.vat),

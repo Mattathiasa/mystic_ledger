@@ -108,6 +108,14 @@ Three things the cast is carrying:
   manager" — and her role stamp reads `Owner + Building Manager` from the
   shared `rolesLabel()`.
 
+### "Lease" is called "Rent" on screen
+
+Matty renamed it (Dec 2026): every visible string says **Rent** ("rental" where
+English needs a countable noun), and the Amharic says ኪራይ. The code and the
+stored names keep `lease` on purpose — the `leases` collection, `leaseId`, the
+`'leases'` capability, the audit kind and the invoice ids are data in live
+buildings, and renaming them would orphan it. New interface text says Rent.
+
 ### Roles are a set
 
 A member (and an invite) holds a **non-empty set** of `MemberRole`:

@@ -69,7 +69,7 @@ export const TRANSLATIONS = {
     stackKicker: 'LIVE FLOOR MATRIX',
     stackApt: 'VAT-free',
     stackOffice: '15% VAT',
-    f1Title: 'Floors, Leases & Rent',
+    f1Title: 'Floors & Rent',
     f1Desc:
       'Forty-one units from basement to roof. Rent invoices go out once a month without duplicates, and you can see at a glance which units are behind.',
     f2Title: 'Bills That Need Two Owners',
@@ -86,7 +86,7 @@ export const TRANSLATIONS = {
       'Every money write carries an audit entry, enforced by database security rules. A correction is a visible reversal — never a silent edit.',
     f6Title: 'English, Amharic & the Ethiopian Calendar',
     f6Desc:
-      'Switch language anywhere, see dates the way Ethiopia counts them, and get reminders on the phone — rent days, filing dates, leases about to end.',
+      'Switch language anywhere, see dates the way Ethiopia counts them, and get reminders on the phone — rent days, filing dates, rentals about to end.',
 
     rolesEye: '03 · WHO SEES WHAT',
     rolesTitle: 'Three roles. One shared truth.',
@@ -101,7 +101,7 @@ export const TRANSLATIONS = {
     r3Stamp: 'BUILDING MANAGER',
     r3Title: 'The Day-to-Day Operator',
     r3Desc:
-      'Raises the rent invoices, records payments and bills, and keeps the leases moving. Cannot approve a large spend, move money between the accounts, or change settings — those stay with the owners.',
+      'Raises the rent invoices, records payments and bills, and keeps the rentals moving. Cannot approve a large spend, move money between the accounts, or change settings — those stay with the owners.',
 
     onbEye: '04 · ZERO-FRICTION ONBOARDING',
     onbTitle: 'From Peachtree & Excel to live in 48 hours.',
@@ -138,7 +138,7 @@ export const TRANSLATIONS = {
     getEye: 'GET THE APP',
     getTitle: 'Two ways in. The same ledger.',
     getDesc:
-      'The web app runs in any browser and needs nothing installed. The Android app adds reminders that arrive on the phone — rent days, filing dates, a lease about to end — and keeps working when the connection does not.',
+      'The web app runs in any browser and needs nothing installed. The Android app adds reminders that arrive on the phone — rent days, filing dates, a rental about to end — and keeps working when the connection does not.',
     getWebKicker: 'BROWSER',
     getWebTitle: 'Web app',
     getWebBody:
@@ -186,8 +186,8 @@ export const TRANSLATIONS = {
     dmR3Stamp: 'BUILDING MANAGER',
     dmR3Title: 'Tizita — owner and manager together',
     dmR3Desc:
-      'Keeps the leases, the rent invoices and the day-to-day moving, while still holding an owner&rsquo;s hat for approvals. Tap Tizita in Members &amp; Audit: one row, two stamps, two sets of permissions.',
-    dmR3ChipA: 'Leases &amp; rent',
+      'Keeps the rentals, the rent invoices and the day-to-day moving, while still holding an owner&rsquo;s hat for approvals. Tap Tizita in Members &amp; Audit: one row, two stamps, two sets of permissions.',
+    dmR3ChipA: 'Rent &amp; payments',
     dmR3ChipB: 'No approvals',
     dmR3ChipC: 'Two stamps, one person',
 
@@ -250,7 +250,7 @@ export const TRANSLATIONS = {
     chipInv: 'Invoices & payments',
     chipSms: 'No approvals',
     chipPay: 'Payroll',
-    chipLease: 'Leases & rent',
+    chipLease: 'Rent & payments',
     chipNoMove: 'Cannot move money',
 
     fl10Name: '10F · Roof Terrace',
@@ -336,7 +336,7 @@ export const TRANSLATIONS = {
     stackKicker: 'የፎቆች ሁኔታ',
     stackApt: 'ከቫት ነፃ',
     stackOffice: '15% ቫት',
-    f1Title: 'ፎቆች፣ ውሎችና ኪራይ',
+    f1Title: 'ፎቆችና ኪራይ',
     f1Desc:
       'አርባ አንድ ክፍሎች — ከB ፎቅ እስከ ጣሪያ። የኪራይ ደረሰኝ በወር አንድ ጊዜ ያለ ድግግሞሽ ይወጣል፤ የዘገዩ ክፍሎች በአንድ እይታ ይታያሉ።',
     f2Title: 'ሁለት ባለቤት የሚጠብቁ ወጪዎች',
@@ -353,7 +353,7 @@ export const TRANSLATIONS = {
       'እያንዳንዱ የገንዘብ እንቅስቃሴ የኦዲት ማስመዝገቢያ ይኖረዋል፤ በየቤቱ ደህንነት ሕግ የሚጠበቅ። ማስተካከያው በግልጽ የሚታይ ወደኋላ መመለስ ነው — በእልታው ለውጥ አይደለም።',
     f6Title: 'በእንግሊዝኛ፣ በአማርኛና በኢትዮጵያ ቀን ዘመን',
     f6Desc:
-      'ቋንቋን በየትኛውም ቦታ ይቀይሩ፣ ቀናትን እንደ ኢትዮጵያ የምትሰራበት መልኩ ይመልከቱ፣ በስልክም ማስታወቂያ ይጠብቁ — የኪራይ ቀናት፣ የማስታወቂያ ቀናት፣ ማብቂያው የሚደረግ ውሎች።',
+      'ቋንቋን በየትኛውም ቦታ ይቀይሩ፣ ቀናትን እንደ ኢትዮጵያ የምትሰራበት መልኩ ይመልከቱ፣ በስልክም ማስታወቂያ ይጠብቁ — የኪራይ ቀናት፣ የማስታወቂያ ቀናት፣ ማብቂያው የሚደረግ ኪራዮች።',
 
     rolesEye: '03 · ማን ምን ያያል',
     rolesTitle: 'ሦስት ሚናዎች። አንድ የጋራ እውነት።',
@@ -405,7 +405,7 @@ export const TRANSLATIONS = {
     getEye: 'መተግበሪያውን ያግኙ',
     getTitle: 'ሁለት መንገድ። አንድ መዝገብ።',
     getDesc:
-      'የዌብ መተግበሪያው በማንኛውም ማሰሻ (browser) ይሠራል፤ ምንም መጫን አያስፈልግም። የአንድሮይድ መተግበሪያው ደግሞ ማስታወሻዎችን ወደ ስልክዎ ያደርሳል — የኪራይ ቀናት፣ የማስታወቂያ ቀናት፣ ሊያልቅ የተቃረበ ውል — እና ኔትወርክ ባይኖርም መሥራቱን ይቀጥላል።',
+      'የዌብ መተግበሪያው በማንኛውም ማሰሻ (browser) ይሠራል፤ ምንም መጫን አያስፈልግም። የአንድሮይድ መተግበሪያው ደግሞ ማስታወሻዎችን ወደ ስልክዎ ያደርሳል — የኪራይ ቀናት፣ የማስታወቂያ ቀናት፣ ሊያልቅ የተቃረበ ኪራይ — እና ኔትወርክ ባይኖርም መሥራቱን ይቀጥላል።',
     getWebKicker: 'ማሰሻ',
     getWebTitle: 'የዌብ መተግበሪያ',
     getWebBody:

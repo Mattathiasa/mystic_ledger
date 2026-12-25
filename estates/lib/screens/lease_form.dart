@@ -105,7 +105,7 @@ class _LeaseFormState extends State<_LeaseForm> {
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop();
-      messenger.showSnackBar(SnackBar(content: Text(_isNew ? 'Lease signed for ${widget.unit.label}' : 'Lease updated')));
+      messenger.showSnackBar(SnackBar(content: Text(_isNew ? 'Rent started for ${widget.unit.label}' : 'Rent updated')));
     } catch (e) {
       setState(() {
         _busy = false;
@@ -123,7 +123,7 @@ class _LeaseFormState extends State<_LeaseForm> {
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('UNIT ${widget.unit.label} · ${widget.unit.use.name.toUpperCase()}', style: Grimoire.label(color: Grimoire.gold)),
-          Text(tr(_isNew ? 'Sign a Lease' : 'Edit the Lease'), style: Grimoire.display(28)),
+          Text(tr(_isNew ? 'Start Rent' : 'Edit Rent'), style: Grimoire.display(28)),
           const SizedBox(height: 16),
           TextField(controller: _tenant, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('TENANT (PERSON OR COMPANY)'))),
           const SizedBox(height: 10),
@@ -192,7 +192,7 @@ class _LeaseFormState extends State<_LeaseForm> {
               if (d != null) setState(() => _start = d);
             },
             icon: const Icon(Icons.event_outlined),
-            label: Text('Lease starts ${shortDate(_start)} ${_start.year}'),
+            label: Text('Rent starts ${shortDate(_start)} ${_start.year}'),
           ),
           // The end date drives the expiry alerts, so it is worth entering
           // even while the lease is running.
@@ -205,7 +205,7 @@ class _LeaseFormState extends State<_LeaseForm> {
                 },
                 icon: const Icon(Icons.event_busy_outlined),
                 label: Text(
-                  _end == null ? tr('No end date — runs on') : '${tr('Lease ends')} ${shortDate(_end!)} ${_end!.year}',
+                  _end == null ? tr('No end date — runs on') : '${tr('Rent ends')} ${shortDate(_end!)} ${_end!.year}',
                 ),
               ),
             ),
@@ -231,7 +231,7 @@ class _LeaseFormState extends State<_LeaseForm> {
           const SizedBox(height: 14),
           FilledButton(
             onPressed: _busy ? null : () => _save(s),
-            child: Text(_busy ? 'SEALING…' : _isNew ? 'SIGN THE LEASE' : 'SAVE CHANGES'),
+            child: Text(_busy ? 'SEALING…' : _isNew ? 'START RENT' : 'SAVE CHANGES'),
           ),
         ]),
       ),
@@ -268,7 +268,7 @@ Future<bool> confirmEndLease(BuildContext context, Lease lease) async {
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const T('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const T('END LEASE')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const T('END RENT')),
         ],
       ),
     ),

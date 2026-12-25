@@ -622,7 +622,7 @@ class _BuildingSectionState extends State<_BuildingSection> {
   }
 }
 
-// ── Tenants & leases ────────────────────────────────────────────────────────
+// ── Tenants & rent ────────────────────────────────────────────────────────
 
 /// Admin section 5: every lease in one table — unit, tenant, phone, start,
 /// end, rent, what they owed on go-live and whether they withhold tax.
@@ -641,7 +641,7 @@ class _LeasesSection extends StatelessWidget {
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       GroupHeading(
-        '5 · Tenants & Leases',
+        '5 · Tenants & Rent',
         subtitle: leases.isEmpty ? 'Not started' : '${leases.length} of $lettable entered',
       ),
       const SizedBox(height: 8),
@@ -651,7 +651,7 @@ class _LeasesSection extends StatelessWidget {
         squircle: true,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (leases.isEmpty)
-          const T('No leases yet. Add them one at a time, or paste the whole tenant list '
+          const T('No rentals yet. Add them one at a time, or paste the whole tenant list '
               'from a spreadsheet.')
         else ...[
           Row(children: [
@@ -1357,7 +1357,7 @@ class _FloorsSection extends StatelessWidget {
             style: Grimoire.label(size: 10, color: Grimoire.gold),
           ),
           const SizedBox(height: 4),
-          const T('Change any row. The rent here is the default; each lease can differ.'),
+          const T('Change any row. The rent here is the default; each rental can differ.'),
           const SizedBox(height: 14),
           for (final g in groups) ...[
             _FloorRow(group: g, canEdit: canEdit, state: state),
@@ -1520,7 +1520,7 @@ class _GoLiveField extends StatelessWidget {
         ),
         if (enabled) TextButton(onPressed: onPick, child: const T('CHOOSE DAY')),
       ]),
-      const T('The go-live date. Balances, unpaid rent and leases are entered as they stand on this day.'),
+      const T('The go-live date. Balances, unpaid rent and rentals are entered as they stand on this day.'),
       const SizedBox(height: 4),
     ]);
   }
@@ -1727,7 +1727,7 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
       return null;
     }
     if (alertDays == null || notifyDays == null) {
-      setState(() => _error = 'Lease alerts must be a number of days.');
+      setState(() => _error = 'Rent alerts must be a number of days.');
       return null;
     }
     if (hour == null) {
@@ -1851,7 +1851,7 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
           amountField(_lastYear, "LAST YEAR'S PROFIT TAX"),
         ]),
         const SizedBox(height: 18),
-        T('PENSION & LEASES', style: Grimoire.label()),
+        T('PENSION & RENT', style: Grimoire.label()),
         const SizedBox(height: 8),
         Wrap(spacing: 12, runSpacing: 12, children: [
           pctField(_pensionStaff, 'PENSION · STAFF'),
@@ -1862,7 +1862,7 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
               controller: _leaseAlert,
               enabled: on,
               keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: tr('LEASE ALERT, DAYS BEFORE'), suffixText: 'days'),
+              decoration: InputDecoration(labelText: tr('RENT ALERT, DAYS BEFORE'), suffixText: 'days'),
             ),
           ),
           SizedBox(
@@ -2105,7 +2105,7 @@ const Map<String, String> _capabilityLabels = {
   'payments': 'Payments — record, reverse, check against the bank',
   'expenses-enter': 'Expenses — enter a bill',
   'transfers-enter': 'Transfers — move money between accounts',
-  'leases': 'Leases — sign, end, import tenants',
+  'leases': 'Rent — start, end, import tenants',
   'settings': 'Settings — units, floors, accounts, deadlines',
   'payroll': 'Payroll — staff, pay runs, paid-over records',
 };
@@ -2192,7 +2192,7 @@ class _PolicySectionState extends State<_PolicySection> {
             controller: _defaultDueDay,
             enabled: on,
             keyboardType: TextInputType.number,
-            decoration: InputDecoration(labelText: tr('DEFAULT DUE DAY FOR A NEW LEASE')),
+            decoration: InputDecoration(labelText: tr('DEFAULT DUE DAY FOR A NEW RENTAL')),
           ),
           const SizedBox(height: 20),
           Text(tr('WHAT MANAGER AND FINANCE CAN DO'), style: Grimoire.label()),

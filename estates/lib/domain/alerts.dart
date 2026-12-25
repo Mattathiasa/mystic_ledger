@@ -174,7 +174,7 @@ List<ScheduledAlert> alertsFor({
         key: 'lease:${alert.lease.id}:ahead',
         kind: AlertKind.leaseEnding,
         when: _at(ahead, alertHour),
-        title: 'Lease ending soon',
+        title: 'Rent ending soon',
         body: '$label · ${alert.lease.tenantName}',
       ));
     }
@@ -183,7 +183,7 @@ List<ScheduledAlert> alertsFor({
         key: 'lease:${alert.lease.id}:last',
         kind: AlertKind.leaseEnding,
         when: _at(last, alertHour),
-        title: 'Lease ends today',
+        title: 'Rent ends today',
         body: '$label · ${alert.lease.tenantName}',
       ));
     }

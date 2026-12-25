@@ -249,13 +249,13 @@ class TaxRules {
     if (withholdingServicesOver < 0) return 'The services threshold cannot be negative.';
     if (lastYearProfitTax < 0) return "Last year's profit tax cannot be negative.";
     if (leaseAlertDays < 1 || leaseAlertDays > 365) {
-      return 'Lease alerts must start between 1 and 365 days before the end.';
+      return 'Rent alerts must start between 1 and 365 days before the end.';
     }
     if (leaseNotifyDays < 1 || leaseNotifyDays > 365) {
-      return 'A lease reminder must arrive between 1 and 365 days before the end.';
+      return 'A rent reminder must arrive between 1 and 365 days before the end.';
     }
     if (leaseNotifyDays > leaseAlertDays) {
-      return 'A lease reminder cannot arrive before the alert it is reminding '
+      return 'A rent reminder cannot arrive before the alert it is reminding '
           'about — set it to $leaseAlertDays days or fewer.';
     }
     if (alertHour < 0 || alertHour > 23) {

@@ -218,8 +218,8 @@ void main() {
       expect(base.copyWith(withholdingGoodsOver: -1).problem, contains('goods threshold'));
       expect(base.copyWith(withholdingServicesOver: -1).problem, contains('services threshold'));
       expect(base.copyWith(lastYearProfitTax: -1).problem, contains("Last year's profit tax"));
-      expect(base.copyWith(leaseAlertDays: 0).problem, contains('Lease alerts'));
-      expect(base.copyWith(leaseAlertDays: 366).problem, contains('Lease alerts'));
+      expect(base.copyWith(leaseAlertDays: 0).problem, contains('Rent alerts'));
+      expect(base.copyWith(leaseAlertDays: 366).problem, contains('Rent alerts'));
       expect(base.copyWith(leaseAlertDays: 90).problem, isNull);
     });
   });

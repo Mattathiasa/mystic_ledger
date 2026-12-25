@@ -84,8 +84,8 @@ const Map<String, String> amharic = {
   'Invoices': 'የክፍያ ጥያቄዎች',
   'Payment History': 'የክፍያ ታሪክ',
   'ISSUE': 'አውጣ',
-  'One rent invoice per active lease. Invoices cannot be deleted later, only voided.':
-      'ለእያንዳንዱ ንቁ ውል አንድ የኪራይ ክፍያ ጥያቄ። በኋላ ሊሰረዙ አይችሉም፤ ሊሻሩ ብቻ ይችላሉ።',
+  'One invoice per active rental. Invoices cannot be deleted later, only voided.':
+      'ለእያንዳንዱ ንቁ ኪራይ አንድ የክፍያ ጥያቄ። በኋላ ሊሰረዙ አይችሉም፤ ሊሻሩ ብቻ ይችላሉ።',
   'REMINDERS': 'ማስታወሻዎች',
   'Reminders': 'ማስታወሻዎች',
   'REMIND': 'አስታውስ',
@@ -112,16 +112,16 @@ const Map<String, String> amharic = {
   'Home': 'መኖሪያ',
   'Homes': 'መኖሪያ ቤቶች',
   'IMPORT TENANTS': 'ተከራዮችን አስገባ',
-  'SIGN A LEASE': 'ውል ፈርም',
-  'EDIT LEASE': 'ውሉን አስተካክል',
+  'START RENT': 'ኪራይ ጀምር',
+  'EDIT RENT': 'ኪራዩን አስተካክል',
   'EDIT UNIT': 'ክፍሉን አስተካክል',
   'MOVE-OUT': 'ለቀቀ',
-  'END LEASE': 'ውሉን አቋርጥ',
+  'END RENT': 'ኪራዩን አቋርጥ',
   'OPENING BALANCE': 'የመነሻ ዕዳ',
   'Opening Balance': 'የመነሻ ዕዳ',
   'AMOUNT OWED (ETB)': 'ያለበት ዕዳ (ብር)',
   'RECORD': 'መዝግብ',
-  'This unit stands empty. Sign a lease to start invoicing it.': 'ይህ ክፍል ባዶ ነው። የክፍያ ጥያቄ ለማውጣት ውል ይፈርሙ።',
+  'This unit stands empty. Start a rental to begin invoicing it.': 'ይህ ክፍል ባዶ ነው። የክፍያ ጥያቄ ለማውጣት ኪራይ ይጀምሩ።',
   'No new invoices are issued after the last day. Unpaid invoices stay owed.':
       'ከመጨረሻው ቀን በኋላ አዲስ የክፍያ ጥያቄ አይወጣም። ያልተከፈሉት እንደ ዕዳ ይቆያሉ።',
   'TENANT (PERSON OR COMPANY)': 'ተከራይ (ግለሰብ ወይም ድርጅት)',
@@ -136,8 +136,8 @@ const Map<String, String> amharic = {
   'COPY A TEMPLATE': 'ቅጽ ቅዳ',
   'Copy the tenant table from Excel or Google Sheets (with its header row) and paste it below. Columns: unit, tenant, rent — and optionally phone, due_day, start, deposit, opening_balance.':
       'የተከራዮችን ሰንጠረዥ ከኤክሴል ወይም ከጉግል ሺትስ (ከርዕስ ረድፉ ጋር) ቀድተው ከታች ይለጥፉ። አምዶች፦ unit, tenant, rent — እና እንደ አማራጭ phone, due_day, start, deposit, opening_balance።',
-  'Each becomes a lease in the ledger, with its opening balance if one was given. Lines with problems are skipped.':
-      'እያንዳንዱ በመዝገቡ ውስጥ ውል ይሆናል፤ የመነሻ ዕዳ ከተሰጠም አብሮ ይመዘገባል። ችግር ያለባቸው መስመሮች ይዘለላሉ።',
+  'Each becomes a rental in the ledger, with its opening balance if one was given. Lines with problems are skipped.':
+      'እያንዳንዱ በመዝገቡ ውስጥ ኪራይ ይሆናል፤ የመነሻ ዕዳ ከተሰጠም አብሮ ይመዘገባል። ችግር ያለባቸው መስመሮች ይዘለላሉ።',
 
   // ── Expenses ──
   '+ ADD EXPENSE': '+ ወጪ ጨምር',
@@ -306,8 +306,8 @@ const Map<String, String> amharic = {
   'START COUNTING FROM': 'መቁጠር የሚጀመርበት ቀን',
   'Not set': 'አልተቀመጠም',
   'CHOOSE DAY': 'ቀን ይምረጡ',
-  'The go-live date. Balances, unpaid rent and leases are entered as they stand on this day.':
-      'ሥራ የሚጀመርበት ቀን። ቀሪ ሂሳቦች፣ ያልተከፈለ ኪራይና ውሎች በዚህ ቀን እንዳሉት ይመዘገባሉ።',
+  'The go-live date. Balances, unpaid rent and rentals are entered as they stand on this day.':
+      'ሥራ የሚጀመርበት ቀን። ቀሪ ሂሳቦች፣ ያልተከፈለ ክፍያና ኪራዮች በዚህ ቀን እንዳሉት ይመዘገባሉ።',
   'A TIN is 10 digits.': 'የታክስ መለያ ቁጥር 10 አሃዞች ነው።',
   'A VAT registration number is 10 digits.': 'የተ.እ.ታ ምዝገባ ቁጥር 10 አሃዞች ነው።',
   'The start date cannot change once a month is closed.':
@@ -336,8 +336,8 @@ const Map<String, String> amharic = {
   'Mixed-use B + G + 10': 'የተቀላቀለ አገልግሎት B + G + 10',
   'APPLY PRESET': 'ቀድሞ የተዘጋጀውን ተግብር',
   'Preset applied': 'ቀድሞ የተዘጋጀው ተግብሯል',
-  'Change any row. The rent here is the default; each lease can differ.':
-      'ማንኛውንም ረድፍ ይቀይሩ። እዚህ ያለው ኪራይ መደበኛ ነው፤ እያንዳንዱ ውል ሊለያይ ይችላል።',
+  'Change any row. The rent here is the default; each rental can differ.':
+      'ማንኛውንም ረድፍ ይቀይሩ። እዚህ ያለው ዋጋ መደበኛ ነው፤ እያንዳንዱ ኪራይ ሊለያይ ይችላል።',
   'No units yet. Apply the preset the building was designed around, then change any row — or add units one at a time from Floors & Units.':
       'ገና ክፍሎች የሉም። ሕንፃው የተነደፈበትን ቀድሞ የተዘጋጀ ይተግብሩ፣ ከዚያ ማንኛውንም ረድፍ ይቀይሩ — ወይም ከወለሎችና ክፍሎች አንድ በአንድ ይጨምሩ።',
   'Writes 7 basement parking bays, 3 ground-floor offices, an office on 1, 4 apartments each on floors 2 to 8, the penthouse on 9 and the roof terrace on 10 — 34 units and 7 bays. Sizes and rents stay empty for you to fill in.':
@@ -481,13 +481,13 @@ const Map<String, String> amharic = {
   'MIN TAX ON TURNOVER': 'በገቢ ላይ ዝቅተኛ ግብር',
   'ADVANCE PER QUARTER': 'በየሩብ ዓመቱ ቅድመ ክፍያ',
   "LAST YEAR'S PROFIT TAX": 'የአምናው የትርፍ ግብር',
-  'PENSION & LEASES': 'ጡረታና ውሎች',
+  'PENSION & RENT': 'ጡረታና ኪራይ',
   'PENSION · STAFF': 'ጡረታ · ሠራተኛ',
   'PENSION · EMPLOYER': 'ጡረታ · አሠሪ',
-  'LEASE ALERT, DAYS BEFORE': 'የውል ማስታወሻ፣ ቀናት በፊት',
+  'RENT ALERT, DAYS BEFORE': 'የኪራይ ማስታወሻ፣ ቀናት በፊት',
   'Rates must be numbers, e.g. 3 or 2.5.': 'ምጣኔዎች ቁጥር መሆን አለባቸው፣ ለምሳሌ 3 ወይም 2.5።',
   'Thresholds and amounts must be numbers.': 'ጣራዎችና መጠኖች ቁጥር መሆን አለባቸው።',
-  'Lease alerts must be a number of days.': 'የውል ማስታወሻ የቀናት ቁጥር መሆን አለበት።',
+  'Rent alerts must be a number of days.': 'የኪራይ ማስታወሻ የቀናት ቁጥር መሆን አለበት።',
   'The withholding rate must be between 0% and 100%.': 'በመንጩ የሚቀነሰው ምጣኔ ከ0% እና ከ100% መካከል መሆን አለበት።',
   'The minimum turnover tax must be between 0% and 100%.': 'ዝቅተኛው የገቢ ግብር ከ0% እና ከ100% መካከል መሆን አለበት።',
   'The quarterly advance must be between 0% and 100%.': 'የሩብ ዓመቱ ቅድመ ክፍያ ከ0% እና ከ100% መካከል መሆን አለበት።',
@@ -496,12 +496,12 @@ const Map<String, String> amharic = {
   'The goods threshold cannot be negative.': 'የዕቃዎች ጣራ አሉታዊ መሆን አይችልም።',
   'The services threshold cannot be negative.': 'የአገልግሎቶች ጣራ አሉታዊ መሆን አይችልም።',
   "Last year's profit tax cannot be negative.": 'የአምናው የትርፍ ግብር አሉታዊ መሆን አይችልም።',
-  'Lease alerts must start between 1 and 365 days before the end.':
-      'የውል ማስታወሻ ከመጨረሻው በፊት ከ1 እስከ 365 ቀናት መካከል መጀመር አለበት።',
+  'Rent alerts must start between 1 and 365 days before the end.':
+      'የኪራይ ማስታወሻ ከመጨረሻው በፊት ከ1 እስከ 365 ቀናት መካከል መጀመር አለበት።',
 
   // ── Lease end date and withholding ────────────────────────────────────────
-  'LEASE ENDS': 'ውሉ የሚያበቃው',
-  'Lease ends': 'ውሉ ያበቃል',
+  'RENT ENDS': 'ኪራዩ የሚያበቃው',
+  'Rent ends': 'ኪራዩ ያበቃል',
   'No end date — runs on': 'የማብቂያ ቀን የለም — ይቀጥላል',
   'Clear the end date': 'የማብቂያ ቀኑን አጥፋ',
   'This tenant withholds tax at source': 'ይህ ተከራይ ግብርን በመንጩ ይቀንሳል',
@@ -509,11 +509,11 @@ const Map<String, String> amharic = {
       'የድርጅት ተከራይ ኪራዩን ቀንሶ ይከፍላል፤ ለልዩነቱም ደረሰኝ ይሰጣል፤ ሕንፃውም ይመልሰዋል።',
 
   // ── Lease expiry alerts ───────────────────────────────────────────────────
-  'Leases ending': 'የሚያበቁ ውሎች',
-  'lease ends within': 'ውል ያበቃል በ',
-  'leases end within': 'ውሎች ያበቃሉ በ',
-  'lease has expired': 'ውል አልቋል',
-  'leases have expired': 'ውሎች አልቀዋል',
+  'Rents ending': 'የሚያበቁ ኪራዮች',
+  'rent ends within': 'ኪራይ ያበቃል በ',
+  'rents end within': 'ኪራዮች ያበቃሉ በ',
+  'rent has expired': 'ኪራይ አልቋል',
+  'rents have expired': 'ኪራዮች አልቀዋል',
   'already expired': 'አስቀድሞ አልቋል',
   'days': 'ቀናት',
   'day ago': 'ቀን በፊት',
@@ -527,7 +527,7 @@ const Map<String, String> amharic = {
   'OPEN UNITS': 'ክፍሎችን ክፈት',
 
   // ── Admin section 5: tenants & leases ─────────────────────────────────────
-  'Tenants & Leases': 'ተከራዮችና ውሎች',
+  'Tenants & Rent': 'ተከራዮችና ኪራይ',
   'Not started': 'አልተጀመረም',
   'UNIT': 'ክፍል',
   'TENANT': 'ተከራይ',
@@ -536,8 +536,8 @@ const Map<String, String> amharic = {
   'RENT': 'ኪራይ',
   'OWED ON GO-LIVE': 'ሥራ ሲጀመር የነበረ ዕዳ',
   '+ PASTE A TENANT LIST': '+ የተከራዮች ዝርዝር ይለጥፉ',
-  'No leases yet. Add them one at a time, or paste the whole tenant list from a spreadsheet.':
-      'ገና ውሎች የሉም። አንድ በአንድ ይጨምሩ፣ ወይም ሙሉ የተከራዮች ዝርዝር ከሰንጠረዥ ይለጥፉ።',
+  'No rentals yet. Add them one at a time, or paste the whole tenant list from a spreadsheet.':
+      'ገና ኪራዮች የሉም። አንድ በአንድ ይጨምሩ፣ ወይም ሙሉ የተከራዮች ዝርዝር ከሰንጠረዥ ይለጥፉ።',
   "Have it in a spreadsheet? Paste the tenant list and you'll see every row before anything is saved, with problems marked.":
       'በሰንጠረዥ ውስጥ አለዎት? የተከራዮችን ዝርዝር ይለጥፉ፤ ምንም ከመቀመጡ በፊት እያንዳንዱን ረድፍ ከችግሮቹ ምልክት ጋር ያያሉ።',
 
@@ -673,7 +673,7 @@ const Map<String, String> amharic = {
   'NOTIFY ME, DAYS BEFORE': 'ስንት ቀን ቀደም ብሎ ያሳውቀኝ',
   'On the phone, not the screen': 'በስልክ ላይ እንጂ በማያ ገጽ ላይ አይደለም',
   'REMINDERS ARRIVE AT': 'ማስታወሻዎች የሚደርሱበት ሰዓት',
-  'Lease ending soon': 'ውሉ በቅርቡ ያበቃል',
+  'Rent ending soon': 'ኪራዩ በቅርቡ ያበቃል',
   'DAY': 'ቀን',
   'YEAR': 'ዓመት',
   'USE THE GREGORIAN CALENDAR': 'የግሪጎሪያን ቀን መቁጠሪያ ተጠቀም',
@@ -779,7 +779,7 @@ const Map<String, String> amharic = {
   'Building': 'ሕንፃ',
   'Bank accounts': 'የባንክ ሂሳቦች',
   'Floors & units': 'ወለሎችና ክፍሎች',
-  'Tenants & leases': 'ተከራዮችና ውሎች',
+  'Tenants & rent': 'ተከራዮችና ኪራይ',
   'Tax & rules': 'ግብርና ደንቦች',
   '8 · SEAL': '8 · ማሸግ',
   'Lock the opening position': 'የመነሻ አቀማመጡን ቆልፍ',
@@ -827,14 +827,14 @@ const Map<String, String> amharic = {
 
   // ── Reminders on the device ───────────────────────────────────────────────
   'Ledger reminders': 'የመዝገብ ማስታወሻዎች',
-  'Rent days, filing dates and leases ending': 'የኪራይ ቀናት፣ የማስታወቂያ ቀናትና የሚያልቁ ውሎች',
+  'Rent days, filing dates and rents ending': 'የኪራይ ቀናት፣ የማስታወቂያ ቀናትና የሚያልቁ ኪራዮች',
   'Decisions and approvals': 'ውሳኔዎችና ፈቃዶች',
   'When somebody else needs you to look at something': 'ሌላ ሰው እንድታየው የሚፈልግ ነገር ሲኖር',
   'Rent due today': 'ዛሬ የሚከፈል ኪራይ',
   'Due in three days': 'በሦስት ቀናት ውስጥ የሚከፈል',
   'Due today': 'ዛሬ የሚከፈል',
-  'Lease ends in a month': 'ውሉ በአንድ ወር ያበቃል',
-  'Lease ends today': 'ውሉ ዛሬ ያበቃል',
+  'Rent ends in a month': 'ኪራዩ በአንድ ወር ያበቃል',
+  'Rent ends today': 'ኪራዩ ዛሬ ያበቃል',
   'A new month': 'አዲስ ወር',
 
   // ── Approvals & payroll policy, and who can do what ───────────────────────
@@ -844,7 +844,7 @@ const Map<String, String> amharic = {
   'REQUIRED APPROVERS FOR A LARGE SPEND': 'ለትልቅ ወጪ የሚያስፈልጉ አጽዳቂዎች',
   'PAYROLL PAYDAY (DAY OF MONTH, BLANK = LAST DAY)':
       'የደመወዝ ክፍያ ቀን (የወሩ ቀን፣ ባዶ ከሆነ = የመጨረሻው ቀን)',
-  'DEFAULT DUE DAY FOR A NEW LEASE': 'ለአዲስ ኪራይ ነባሪ የመክፈያ ቀን',
+  'DEFAULT DUE DAY FOR A NEW RENTAL': 'ለአዲስ ኪራይ ነባሪ የመክፈያ ቀን',
   'WHAT MANAGER AND FINANCE CAN DO': 'የአስኪያጅና የፋይናንስ ምን ማድረግ ይችላሉ',
   'An owner always has everything. Approving a large expense or transfer stays owner-only no matter how this is set.':
       'ባለቤት ሁልጊዜ ሁሉንም ይይዛል። ይህ እንዴት ቢቀናበርም ትልቅ ወጪ ወይም ዝውውር ማጽደቅ የባለቤት ብቻ ሆኖ ይቀራል።',
@@ -862,7 +862,7 @@ const Map<String, String> amharic = {
       'ክፍያዎች — መመዝገብ፣ መሻር፣ ከባንክ ጋር ማመሳከር',
   'Expenses — enter a bill': 'ወጪዎች — ክፍያ ደረሰኝ ማስገባት',
   'Transfers — move money between accounts': 'ዝውውሮች — ገንዘብ በሂሳቦች መካከል ማዘዋወር',
-  'Leases — sign, end, import tenants': 'ኪራዮች — መፈራረም፣ ማቋረጥ፣ ተከራዮችን ማስገባት',
+  'Rent — start, end, import tenants': 'ኪራዮች — መፈራረም፣ ማቋረጥ፣ ተከራዮችን ማስገባት',
   'Settings — units, floors, accounts, deadlines':
       'ቅንብሮች — ክፍሎች፣ ወለሎች፣ ሂሳቦች፣ የጊዜ ገደቦች',
   'Payroll — staff, pay runs, paid-over records':

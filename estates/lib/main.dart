@@ -16,7 +16,7 @@ import 'theme/motion.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await L10n.instance.load();
-  // Rent days, filing dates and leases ending, scheduled on the device. No
+  // Rent days, filing dates and rents ending, scheduled on the device. No
   // server and no Cloud Functions, so this works on the free plan and offline.
   await LocalAlerts.instance.init();
   var firebaseReady = false;

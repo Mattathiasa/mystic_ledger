@@ -82,10 +82,10 @@ class LeaseAlertBanner extends StatelessWidget {
 
   String _headline(EstatesState s, int count, int expired) {
     if (expired == count) {
-      return '$count ${count == 1 ? tr('lease has expired') : tr('leases have expired')}';
+      return '$count ${count == 1 ? tr('rent has expired') : tr('rents have expired')}';
     }
     final days = s.rules.leaseAlertDays;
-    final within = '$count ${count == 1 ? tr('lease ends within') : tr('leases end within')} $days ${tr('days')}';
+    final within = '$count ${count == 1 ? tr('rent ends within') : tr('rents end within')} $days ${tr('days')}';
     return expired == 0 ? within : '$within · $expired ${tr('already expired')}';
   }
 }
@@ -151,7 +151,7 @@ Future<void> showLeaseAlertShare(BuildContext context) async {
   final alerts = s.expiringLeases;
   await showMessageSheet(
     context,
-    title: 'Leases ending',
+    title: 'Rents ending',
     // No single recipient: stakeholders get it by copy, SMS or WhatsApp.
     phone: '',
     compose: (lang) => leaseAlertsMessage(

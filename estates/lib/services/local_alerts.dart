@@ -119,7 +119,7 @@ class LocalAlerts {
             android: AndroidNotificationDetails(
               'estates_alerts',
               tr('Ledger reminders'),
-              channelDescription: tr('Rent days, filing dates and leases ending'),
+              channelDescription: tr('Rent days, filing dates and rents ending'),
               importance: Importance.high,
               priority: Priority.high,
             ),

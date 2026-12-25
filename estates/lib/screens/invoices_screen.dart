@@ -115,7 +115,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       context: context,
       builder: (c) => AlertDialog(
         title: Text('Issue $n invoices for $label?'),
-        content: const T('One rent invoice per active lease. Invoices cannot be deleted later, only voided.'),
+        content: const T('One invoice per active rental. Invoices cannot be deleted later, only voided.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const T('Cancel')),
           FilledButton(onPressed: () => Navigator.pop(c, true), child: const T('ISSUE')),

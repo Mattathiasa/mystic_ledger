@@ -139,14 +139,14 @@ void main() {
         buildingName: 'B',
         alerts: alerts([ending('a', 'G-01', -3), ending('b', 'G-02', 20)]),
       );
-      expect(text, contains('leases ending (2)'));
+      expect(text, contains('rents ending (2)'));
       expect(text, contains('1 already expired'));
     });
 
     test('an empty list says so rather than sending a bare heading', () {
       expect(
         leaseAlertsMessage(buildingName: 'B', alerts: const []),
-        'B: no leases are ending soon.',
+        'B: no rents are ending soon.',
       );
     });
 
