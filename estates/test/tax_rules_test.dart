@@ -190,7 +190,7 @@ void main() {
       expect(old.quarterlyAdvanceRate, 2500);
       expect(old.pensionEmployeeRate, 700);
       expect(old.pensionEmployerRate, 1100);
-      expect(old.leaseAlertDays, 90);
+      expect(old.leaseAlertDays, 3);
       expect(old.problem, isNull);
     });
 
@@ -205,7 +205,10 @@ void main() {
       expect(r.pensionEmployeeRate, 700); // 7% staff
       expect(r.pensionEmployerRate, 1100); // 11% employer
       expect(r.quarterlyAdvanceRate, 2500); // 25% per quarter
-      expect(r.leaseAlertDays, 90);
+      expect(r.leaseAlertDays, 3);
+      expect(r.leaseNotifyDays, 3);
+      expect(r.deadlineNotifyDays, 3);
+      expect(r.problem, isNull);
     });
 
     test('each new rate and threshold is validated', () {
@@ -304,6 +307,10 @@ void main() {
       final back = TaxRules.fromMap(rules.copyWith(leaseNotifyDays: 14, alertHour: 17).toMap());
       expect(back.leaseNotifyDays, 14);
       expect(back.alertHour, 17);
+
+      expect(TaxRules.fromMap(rules.copyWith(deadlineNotifyDays: 10).toMap()).deadlineNotifyDays, 10);
+      expect(rules.copyWith(deadlineNotifyDays: 0).problem, contains('deadline alert'));
+      expect(TaxRules.fromMap(rules.toMap()..remove('deadlineNotifyDays')).deadlineNotifyDays, 3);
 
       final older = rules.toMap()..remove('leaseNotifyDays')..remove('alertHour');
       final loaded = TaxRules.fromMap(older);

@@ -119,6 +119,7 @@ void main() {
       deadlines: const [],
       leaseAlerts: const [],
       leaseNotifyDays: 3,
+      deadlineNotifyDays: 3,
       alertHour: 8,
     ).where((a) => a.kind == AlertKind.rentDue);
     expect(out.single.when, DateTime(2026, 12, 25, 8));

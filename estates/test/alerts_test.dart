@@ -41,6 +41,7 @@ void main() {
     List<Deadline> deadlines = const [],
     List<LeaseAlert> leaseAlerts = const [],
     int leaseNotifyDays = 30,
+    int deadlineNotifyDays = 3,
     int alertHour = 8,
     int horizonDays = 60,
   }) =>
@@ -51,6 +52,7 @@ void main() {
         deadlines: deadlines,
         leaseAlerts: leaseAlerts,
         leaseNotifyDays: leaseNotifyDays,
+        deadlineNotifyDays: deadlineNotifyDays,
         alertHour: alertHour,
         horizonDays: horizonDays,
       );
@@ -149,6 +151,13 @@ void main() {
       expect(out.first.when, DateTime(2026, 12, 27, 8));
       expect(out.last.when, DateTime(2026, 12, 30, 8));
       expect(out.last.title, 'Due today');
+    });
+
+    test('the notice comes from the setting', () {
+      final out = alerts(deadlines: [due(DateTime(2026, 12, 30))], deadlineNotifyDays: 10);
+      expect(out.first.when, DateTime(2026, 12, 20, 8));
+      expect(out.first.title, 'Deadline coming up');
+      expect(out.first.body, contains('December 30'));
     });
 
     test('a deadline inside three days only gets the day itself', () {

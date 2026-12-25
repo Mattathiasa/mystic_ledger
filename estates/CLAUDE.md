@@ -214,9 +214,9 @@ All twelve steps of the build-out are done:
    passes as the **go-live date**, so the whole opening position lands on one
    day instead of whenever it was typed. CSV import gained `end` and
    `withholds` columns, both validated with their line number. Expiry alerts
-   live in `domain/lease_alerts.dart` — windows 90/60/30 then expired, where
-   only the first is configurable and the narrower ones appear when they fall
-   inside it; a lease already replaced on its unit is skipped. The banner is
+   live in `domain/lease_alerts.dart` — three days by default (Matty, Dec
+   2026; it was 90/60/30), then expired. The first window is configurable, and
+   60 and 30 appear when they fall inside it; a lease already replaced on its unit is skipped. The banner is
    on Overview (which **is** mobile Today) and Floors & Units, and shares a
    stakeholder digest through the existing message sheet. Admin section 5
    lists every lease.
@@ -292,7 +292,8 @@ All twelve steps of the build-out are done:
 Plus, outside the numbered steps: **every rate and threshold in design
 section 7 is now editable in Admin** — withholding and its goods/services
 thresholds, minimum turnover tax, the quarterly advance, last year's profit
-tax, both pension rates and the lease-alert days. Steps 7 and 8 consumed the
+tax, both pension rates and the alert days (rent ending, on the phone, and
+deadlines — each 3 unless an owner changes it). Steps 7 and 8 consumed the
 withholding and pension rates, Step 9 the rest. `TaxRules.fromMap` falls
 back to the seeded value for every key, so an older stored map still loads.
 

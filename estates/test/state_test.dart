@@ -570,7 +570,7 @@ void main() {
 
     test('shows off the features it is meant to demonstrate', () async {
       final s = await load();
-      // Lease expiry: one in each window plus one already expired, so the
+      // Lease expiry: some inside the alert plus one already expired, so the
       // banner has something to say on first run.
       final alerts = s.expiringLeases;
       expect(alerts, isNotEmpty);

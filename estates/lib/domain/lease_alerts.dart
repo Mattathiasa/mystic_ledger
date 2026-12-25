@@ -6,10 +6,10 @@ import 'messages.dart';
 
 /// How close a lease is to its end.
 ///
-/// The design shows four states: 90, 60 and 30 days out, then expired. Only
-/// the first is configurable (`TaxRules.leaseAlertDays`); 60 and 30 appear
-/// when they fall inside it, so a building that sets 45 days gets 45 → 30 →
-/// expired rather than a window it never reaches.
+/// The first is the building's own (`TaxRules.leaseAlertDays`, three days
+/// unless an owner changes it); 60 and 30 appear when they fall inside it, so
+/// a building that sets 45 days gets 45 → 30 → expired rather than a window it
+/// never reaches.
 List<int> alertWindows(int firstAlertDays) {
   final out = <int>{firstAlertDays, ...[60, 30].where((d) => d < firstAlertDays)}.toList()
     ..sort((a, b) => b.compareTo(a));

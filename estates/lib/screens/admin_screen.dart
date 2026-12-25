@@ -1667,6 +1667,7 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
   late final _pensionFirm = TextEditingController(text: _pct(_start.pensionEmployerRate));
   late final _leaseAlert = TextEditingController(text: '${_start.leaseAlertDays}');
   late final _leaseNotify = TextEditingController(text: '${_start.leaseNotifyDays}');
+  late final _deadlineNotify = TextEditingController(text: '${_start.deadlineNotifyDays}');
   late final _alertHour = TextEditingController(text: '${_start.alertHour}');
   late final List<_BracketRow> _rows = [for (final b in _start.individualRentalBrackets) _BracketRow(b)];
   late final List<_BracketRow> _payRows = [for (final b in _start.employmentBrackets) _BracketRow(b)];
@@ -1680,7 +1681,7 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
     _vat.dispose();
     for (final c in [
       _withholding, _goodsOver, _servicesOver, _minTurnover,
-      _advance, _lastYear, _pensionStaff, _pensionFirm, _leaseAlert, _leaseNotify, _alertHour,
+      _advance, _lastYear, _pensionStaff, _pensionFirm, _leaseAlert, _leaseNotify, _deadlineNotify, _alertHour,
     ]) {
       c.dispose();
     }
@@ -1718,6 +1719,7 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
     final lastYear = Money.parse(_lastYear.text) ?? (_lastYear.text.trim() == '0' ? 0 : null);
     final alertDays = int.tryParse(_leaseAlert.text.trim());
     final notifyDays = int.tryParse(_leaseNotify.text.trim());
+    final deadlineDays = int.tryParse(_deadlineNotify.text.trim());
     final hour = int.tryParse(_alertHour.text.trim());
     if (wht == null || minT == null || adv == null || pStaff == null || pFirm == null) {
       setState(() => _error = 'Rates must be numbers, e.g. 3 or 2.5.');
@@ -1729,6 +1731,10 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
     }
     if (alertDays == null || notifyDays == null) {
       setState(() => _error = 'Rent alerts must be a number of days.');
+      return null;
+    }
+    if (deadlineDays == null) {
+      setState(() => _error = 'Deadline alerts must be a number of days.');
       return null;
     }
     if (hour == null) {
@@ -1763,6 +1769,7 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
       pensionEmployerRate: pFirm,
       leaseAlertDays: alertDays,
       leaseNotifyDays: notifyDays,
+      deadlineNotifyDays: deadlineDays,
       alertHour: hour,
     );
   }
@@ -1852,18 +1859,32 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
           amountField(_lastYear, "LAST YEAR'S PROFIT TAX"),
         ]),
         const SizedBox(height: 18),
-        T('PENSION & RENT', style: Grimoire.label()),
+        T('PENSION', style: Grimoire.label()),
         const SizedBox(height: 8),
         Wrap(spacing: 12, runSpacing: 12, children: [
           pctField(_pensionStaff, 'PENSION · STAFF'),
           pctField(_pensionFirm, 'PENSION · EMPLOYER'),
+        ]),
+        const SizedBox(height: 18),
+        T('ALERTS', style: Grimoire.label()),
+        const SizedBox(height: 8),
+        Wrap(spacing: 12, runSpacing: 12, children: [
+          SizedBox(
+            width: 190,
+            child: TextField(
+              controller: _deadlineNotify,
+              enabled: on,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: tr('DEADLINE, DAYS BEFORE'), suffixText: tr('days')),
+            ),
+          ),
           SizedBox(
             width: 190,
             child: TextField(
               controller: _leaseAlert,
               enabled: on,
               keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: tr('RENT ALERT, DAYS BEFORE'), suffixText: 'days'),
+              decoration: InputDecoration(labelText: tr('RENT ENDING, DAYS BEFORE'), suffixText: tr('days')),
             ),
           ),
           SizedBox(
@@ -1875,7 +1896,7 @@ class _TaxRatesSectionState extends State<_TaxRatesSection> {
               decoration: InputDecoration(
                 labelText: tr('NOTIFY ME, DAYS BEFORE'),
                 suffixText: 'days',
-                helperText: tr('On the phone, not the screen'),
+                helperText: tr('Rent ending, on phone'),
               ),
             ),
           ),

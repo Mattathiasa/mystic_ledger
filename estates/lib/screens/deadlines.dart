@@ -87,7 +87,7 @@ class DeadlineRow extends StatelessWidget {
     final s = context.read<EstatesState>();
     final d = deadline;
     final left = d.daysLeft(s.today);
-    final urgent = !d.done && left <= 7;
+    final urgent = !d.done && left <= s.rules.deadlineNotifyDays;
     return LedgerRow(
       color: d.done ? Grimoire.slipHighest : (left < 0 ? Grimoire.oxbloodWash : Grimoire.parchment),
       onTap: s.can('settings') && !compact ? () => showDeadlineForm(context, existing: d) : null,

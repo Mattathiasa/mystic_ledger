@@ -64,11 +64,13 @@ class TaxRules {
 
   /// How many days before a lease ends the phone notifies somebody.
   ///
-  /// Separate from [leaseAlertDays] on purpose: ninety days is the right
-  /// window for a list an owner scans, and the wrong one for a notification —
-  /// nobody acts on a lease three months out, and a phone that says so is a
-  /// phone people stop reading.
+  /// Separate from [leaseAlertDays] on purpose: a building that wants a long
+  /// list on screen does not usually want its phone to say so that early.
   final int leaseNotifyDays;
+
+  /// How many days before a deadline — a filing date, a yearly tax — the
+  /// phone warns and the row turns red.
+  final int deadlineNotifyDays;
 
   /// The hour of the day reminders arrive, 0–23. Morning, so there is a
   /// working day left to do something about it.
@@ -95,8 +97,9 @@ class TaxRules {
     this.lastYearProfitTax = 0,
     this.pensionEmployeeRate = 700,
     this.pensionEmployerRate = 1100,
-    this.leaseAlertDays = 90,
-    this.leaseNotifyDays = 30,
+    this.leaseAlertDays = 3,
+    this.leaseNotifyDays = 3,
+    this.deadlineNotifyDays = 3,
     this.alertHour = 8,
   });
 
@@ -156,6 +159,7 @@ class TaxRules {
         'pensionEmployerRate': pensionEmployerRate,
         'leaseAlertDays': leaseAlertDays,
         'leaseNotifyDays': leaseNotifyDays,
+        'deadlineNotifyDays': deadlineNotifyDays,
         'alertHour': alertHour,
       };
 
@@ -193,6 +197,7 @@ class TaxRules {
         pensionEmployerRate: readInt(m['pensionEmployerRate'], ethiopia2025.pensionEmployerRate),
         leaseAlertDays: readInt(m['leaseAlertDays'], ethiopia2025.leaseAlertDays),
         leaseNotifyDays: readInt(m['leaseNotifyDays'], ethiopia2025.leaseNotifyDays),
+        deadlineNotifyDays: readInt(m['deadlineNotifyDays'], ethiopia2025.deadlineNotifyDays),
         alertHour: readInt(m['alertHour'], ethiopia2025.alertHour),
       );
 
@@ -212,6 +217,7 @@ class TaxRules {
     BasisPoints? pensionEmployerRate,
     int? leaseAlertDays,
     int? leaseNotifyDays,
+    int? deadlineNotifyDays,
     int? alertHour,
   }) =>
       TaxRules(
@@ -232,6 +238,7 @@ class TaxRules {
         pensionEmployerRate: pensionEmployerRate ?? this.pensionEmployerRate,
         leaseAlertDays: leaseAlertDays ?? this.leaseAlertDays,
         leaseNotifyDays: leaseNotifyDays ?? this.leaseNotifyDays,
+        deadlineNotifyDays: deadlineNotifyDays ?? this.deadlineNotifyDays,
         alertHour: alertHour ?? this.alertHour,
       );
 
@@ -257,6 +264,9 @@ class TaxRules {
     if (leaseNotifyDays > leaseAlertDays) {
       return 'A rent reminder cannot arrive before the alert it is reminding '
           'about — set it to $leaseAlertDays days or fewer.';
+    }
+    if (deadlineNotifyDays < 1 || deadlineNotifyDays > 365) {
+      return 'A deadline alert must arrive between 1 and 365 days before the date.';
     }
     if (alertHour < 0 || alertHour > 23) {
       return 'Reminders arrive at an hour between 0 and 23.';

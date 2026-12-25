@@ -87,6 +87,9 @@ List<ScheduledAlert> alertsFor({
   /// hour reminders arrive — both set in Admin, because the right numbers
   /// depend on how far ahead this building likes to think.
   required int leaseNotifyDays,
+
+  /// The same for the accountant's dates.
+  required int deadlineNotifyDays,
   required int alertHour,
   int horizonDays = 60,
 }) {
@@ -127,21 +130,23 @@ List<ScheduledAlert> alertsFor({
 
   // ── The accountant's dates ─────────────────────────────────────────────
   //
-  // Three days out and again on the day. Nothing is invented: if no deadline
+  // Some days out — three, unless the owner says otherwise — and again on
+  // the day. Nothing is invented: if no deadline
   // was entered, nothing is scheduled, which is the same promise the Tax
   // Center makes.
   for (final d in deadlines) {
     if (d.done) continue;
     final due = dateOnly(d.dueDate);
     if (due.isAfter(horizon)) continue;
-    final warning = due.subtract(const Duration(days: 3));
+    final warning = due.subtract(Duration(days: deadlineNotifyDays));
     if (warning.isAfter(now)) {
       out.add(ScheduledAlert(
         key: 'deadline:${d.id}:soon',
         kind: AlertKind.deadline,
         when: _at(warning, alertHour),
-        title: 'Due in three days',
-        body: d.amount == null ? d.title : '${d.title} · ${Money.format(d.amount!)}',
+        title: 'Deadline coming up',
+        body: '${d.title}${d.amount == null ? '' : ' · ${Money.format(d.amount!)}'}'
+            ' · due ${_monthName(due.month)} ${due.day}',
       ));
     }
     if (due.isAfter(now)) {
@@ -157,9 +162,8 @@ List<ScheduledAlert> alertsFor({
 
   // ── Leases ending ──────────────────────────────────────────────────────
   //
-  // A month's notice and then the last day itself. The windows on screen are
-  // 90/60/30, which is the right cadence to look at a list and the wrong one
-  // to be interrupted four times about one lease.
+  // One notice ahead and then the last day itself, however many windows the
+  // list on screen has: nobody wants interrupting four times about one lease.
   for (final alert in leaseAlerts) {
     final end = alert.lease.end;
     // A lease with no end date never expires and raises no alert; this is

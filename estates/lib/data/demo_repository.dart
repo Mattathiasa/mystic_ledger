@@ -483,9 +483,9 @@ class DemoEstatesRepository implements EstatesRepository {
     // A few leases run out soon, so the expiry banner has something to show.
     // Keyed by unit id → days from today the lease ends.
     final endsIn = <String, int>{
-      'G-01': 25, // inside the 30-day window
-      'G-02': 50, // inside 60
-      '1-01': 85, // inside 90
+      'G-01': 2, // inside the three-day alert
+      'G-02': 3, // the first day of it
+      '1-01': 20, // coming, but not said yet
       '2-01': -10, // already expired, with nothing to replace it
     };
 

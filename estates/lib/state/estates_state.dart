@@ -936,6 +936,7 @@ class EstatesState extends ChangeNotifier {
         deadlines: deadlines,
         leaseAlerts: expiringLeases,
         leaseNotifyDays: rules.leaseNotifyDays,
+        deadlineNotifyDays: rules.deadlineNotifyDays,
         alertHour: rules.alertHour,
       );
 
