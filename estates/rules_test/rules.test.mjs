@@ -442,6 +442,17 @@ describe('invoices', () => {
     await assertFails(issue('L2_202612', {}, 'issue_2')); // already exists → would be an update
   });
 
+  it('a daily invoice is named by its days, so they cannot be invoiced twice', async () => {
+    const days = { kind: 'daily', from: ts(2026, 12, 25), to: ts(2026, 12, 27), dueDate: ts(2026, 12, 25) };
+    await assertSucceeds(issue('L2_d20261225-20261227', days, 'issue_d1'));
+    await assertFails(issue('L2_d20261225-20261227', days, 'issue_d2'));
+    // Not the monthly id, not another rental's, and not without its days.
+    await assertFails(issue('L2_202612', days, 'issue_d3'));
+    await assertFails(issue('L9_d20261225-20261227', days, 'issue_d4'));
+    await assertFails(issue('L2_d20261228-20261229', { ...days, from: null }, 'issue_d5'));
+    await assertFails(issue('L2_d20261227-20261225', { ...days, from: ts(2026, 12, 27), to: ts(2026, 12, 25) }, 'issue_d6'));
+  });
+
   it('one opening balance per lease, with no VAT', async () => {
     await assertSucceeds(issue('L2_opening', { kind: 'opening' }));
     await assertFails(issue('L3_opening', { leaseId: 'L3', kind: 'opening', vat: 100 }, 'issue_3'));
@@ -671,6 +682,16 @@ describe('leases', () => {
     })));
     // No end date is fine: the lease runs on.
     await assertSucceeds(setDoc(doc(db, path('leases', 'l2')), lease()));
+  });
+
+  it('rent by the day needs a last day, and the period is a closed list', async () => {
+    const db = as('fin');
+    await assertSucceeds(setDoc(doc(db, path('leases', 'd1')), lease({
+      rentPeriod: 'daily', start: ts(2026, 12, 25), end: ts(2026, 12, 27),
+    })));
+    await assertSucceeds(setDoc(doc(db, path('leases', 'd2')), lease({ rentPeriod: 'monthly' })));
+    await assertFails(setDoc(doc(db, path('leases', 'd3')), lease({ rentPeriod: 'daily' })));
+    await assertFails(setDoc(doc(db, path('leases', 'd4')), lease({ rentPeriod: 'weekly', end: ts(2027, 1, 1) })));
   });
 
   it('refuses an end date before the start', async () => {

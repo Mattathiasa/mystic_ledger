@@ -5,7 +5,8 @@ enum InvoiceStatus { paid, partial, due, overdue, voided }
 
 /// rent: the monthly charge. opening: what a tenant already owed on the day
 /// the building started using Estates (arrears carried in from paper/Excel).
-enum InvoiceKind { rent, opening }
+/// daily: a run of days on a rental charged by the day.
+enum InvoiceKind { rent, opening, daily }
 
 /// A rent charge for one lease and one month.
 ///
@@ -42,11 +43,21 @@ class Invoice {
     required this.issuedAt,
     this.voided = false,
     this.kind = InvoiceKind.rent,
+    this.from,
+    this.to,
   });
 
   final InvoiceKind kind;
 
+  /// First and last day charged, both included. Only on a daily invoice.
+  final DateTime? from;
+  final DateTime? to;
+
   bool get isOpening => kind == InvoiceKind.opening;
+  bool get isDaily => kind == InvoiceKind.daily && from != null && to != null;
+
+  /// How many days a daily invoice charges for; 0 on any other kind.
+  int get days => isDaily ? daysBetween(from!, to!) + 1 : 0;
 
   /// One opening balance per lease, so it can't be entered twice.
   static String openingIdFor(String leaseId) => '${leaseId}_opening';
@@ -57,6 +68,14 @@ class Invoice {
 
   static String idFor(String leaseId, int year, int month) =>
       '${leaseId}_$year${month.toString().padLeft(2, '0')}';
+
+  /// Named by the days it charges, so the same days cannot be billed twice,
+  /// while a longer or shorter stay gets an invoice of its own.
+  static String dailyIdFor(String leaseId, DateTime from, DateTime to) =>
+      '${leaseId}_d${_ymd(from)}-${_ymd(to)}';
+
+  static String _ymd(DateTime d) =>
+      '${d.year}${d.month.toString().padLeft(2, '0')}${d.day.toString().padLeft(2, '0')}';
 
   Map<String, Object?> toMap() => {
         'number': number,
@@ -72,6 +91,8 @@ class Invoice {
         'issuedAt': issuedAt,
         'voided': voided,
         'kind': kind.name,
+        if (from != null) 'from': from,
+        if (to != null) 'to': to,
       };
 
   factory Invoice.fromMap(String id, Map<String, Object?> m) => Invoice(
@@ -89,5 +110,7 @@ class Invoice {
         issuedAt: readDate(m['issuedAt']),
         voided: m['voided'] == true,
         kind: readEnum(InvoiceKind.values, m['kind'], InvoiceKind.rent),
+        from: readDateOrNull(m['from']),
+        to: readDateOrNull(m['to']),
       );
 }

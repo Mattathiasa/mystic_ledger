@@ -106,7 +106,7 @@ List<SetupStep> setupProgress({
 
   // ── 5 · Tenants & rent ─────────────────────────────────────────────
   final let = {for (final l in leases) l.unitId};
-  final rentless = leases.where((l) => l.monthlyRent <= 0).length;
+  final rentless = leases.where((l) => l.rent <= 0).length;
   final empty = units.where((u) => !let.contains(u.id)).length;
   final SetupState leasesState;
   final String leasesWhy;

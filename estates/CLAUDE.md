@@ -116,6 +116,22 @@ stored names keep `lease` on purpose — the `leases` collection, `leaseId`, the
 `'leases'` capability, the audit kind and the invoice ids are data in live
 buildings, and renaming them would orphan it. New interface text says Rent.
 
+### Rent by the day
+
+`Lease.period` is `monthly` or `daily` (stored `rentPeriod`; absent = monthly),
+and `Lease.rent` is the rent for ONE period — still stored as `monthlyRent`.
+
+- A daily rental **needs a last day**; both ends are charged.
+- Its invoices are `InvoiceKind.daily` with `from`/`to` and the id
+  `<leaseId>_d<yyyymmdd>-<yyyymmdd>`. `invoicesForMonth` charges the days not
+  yet on a non-voided invoice, through the end of the month being issued, so
+  it must be given `issued`. Extending a stay invoices only the extra days.
+- The rules stop the *same* days being invoiced twice; only the app stops
+  *overlapping* ones, because rules cannot list a rental's other invoices.
+- The period cannot change once a rental has invoices.
+- There is still no "void invoice" button anywhere, so a stay cut short after
+  it was invoiced cannot be reduced. Known gap.
+
 ### Roles are a set
 
 A member (and an invite) holds a **non-empty set** of `MemberRole`:

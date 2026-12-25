@@ -18,7 +18,7 @@ void main() {
         id: id,
         unitId: unitId,
         tenantName: tenant,
-        monthlyRent: Money.birr(83000),
+        rent: Money.birr(83000),
         dueDay: 1,
         start: start ?? DateTime(2025, 1, 1),
         end: end,

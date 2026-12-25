@@ -115,7 +115,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       context: context,
       builder: (c) => AlertDialog(
         title: Text('Issue $n invoices for $label?'),
-        content: const T('One invoice per active rental. Invoices cannot be deleted later, only voided.'),
+        content: const T('One invoice per active rental; daily rent is charged for its days. Invoices cannot be deleted later, only voided.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const T('Cancel')),
           FilledButton(onPressed: () => Navigator.pop(c, true), child: const T('ISSUE')),
@@ -342,7 +342,7 @@ class RecordPaymentSheetState extends State<RecordPaymentSheet> {
                           if (preview![v.invoice.id] != null)
                             Row(children: [
                               Expanded(
-                                child: Text(v.invoice.isOpening ? 'Opening balance' : '${monthName(v.invoice.month)} rent',
+                                child: Text(invoiceLabel(v.invoice),
                                     style: const TextStyle(fontSize: 13)),
                               ),
                               Text(

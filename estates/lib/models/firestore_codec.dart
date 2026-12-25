@@ -34,3 +34,8 @@ Set<String> readStringSet(Object? v, Set<String> fallback) =>
 DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
 int daysInMonth(int year, int month) => DateTime(year, month + 1, 0).day;
+
+/// Whole days from [a] to [b], ignoring the time of day. Counted in UTC so a
+/// clock change between the two cannot lose one.
+int daysBetween(DateTime a, DateTime b) =>
+    DateTime.utc(b.year, b.month, b.day).difference(DateTime.utc(a.year, a.month, a.day)).inDays;

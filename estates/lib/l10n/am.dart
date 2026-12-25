@@ -84,8 +84,8 @@ const Map<String, String> amharic = {
   'Invoices': 'የክፍያ ጥያቄዎች',
   'Payment History': 'የክፍያ ታሪክ',
   'ISSUE': 'አውጣ',
-  'One invoice per active rental. Invoices cannot be deleted later, only voided.':
-      'ለእያንዳንዱ ንቁ ኪራይ አንድ የክፍያ ጥያቄ። በኋላ ሊሰረዙ አይችሉም፤ ሊሻሩ ብቻ ይችላሉ።',
+  'One invoice per active rental; daily rent is charged for its days. Invoices cannot be deleted later, only voided.':
+      'ለእያንዳንዱ ንቁ ኪራይ አንድ የክፍያ ጥያቄ፤ የቀን ኪራይ በቀናቱ ልክ ይከፈላል። በኋላ ሊሰረዙ አይችሉም፤ ሊሻሩ ብቻ ይችላሉ።',
   'REMINDERS': 'ማስታወሻዎች',
   'Reminders': 'ማስታወሻዎች',
   'REMIND': 'አስታውስ',
@@ -114,6 +114,20 @@ const Map<String, String> amharic = {
   'IMPORT TENANTS': 'ተከራዮችን አስገባ',
   'START RENT': 'ኪራይ ጀምር',
   'EDIT RENT': 'ኪራዩን አስተካክል',
+  // Rent by the day.
+  'RENT IS CHARGED': 'ኪራይ የሚከፈለው',
+  'BY THE MONTH': 'በወር',
+  'BY THE DAY': 'በቀን',
+  'MONTHLY RENT': 'የወር ኪራይ',
+  'RENT PER DAY': 'የቀን ኪራይ',
+  '(BEFORE VAT)': '(ከተ.እ.ታ በፊት)',
+  'a day': 'በቀን',
+  'day': 'ቀን',
+  'Choose the last day charged': 'የሚከፈልበትን የመጨረሻ ቀን ይምረጡ',
+  'Last day charged': 'የሚከፈልበት የመጨረሻ ቀን',
+  'Extra days get an invoice of their own. Days already invoiced stay charged, even if the stay ends sooner.':
+      'ተጨማሪ ቀናት የራሳቸው የክፍያ ጥያቄ ይወጣላቸዋል። አስቀድመው የተጠየቁ ቀናት ቆይታው ቀድሞ ቢያበቃም ይከፈላሉ።',
+  'The first day of the stay': 'የቆይታው የመጀመሪያ ቀን',
   'EDIT UNIT': 'ክፍሉን አስተካክል',
   'MOVE-OUT': 'ለቀቀ',
   'END RENT': 'ኪራዩን አቋርጥ',

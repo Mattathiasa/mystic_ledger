@@ -53,7 +53,7 @@ void main() {
         id: 'L$unitId',
         unitId: unitId,
         tenantName: 'A tenant',
-        monthlyRent: Money.birr(rent),
+        rent: Money.birr(rent),
         dueDay: 1,
         start: DateTime(2026, 7, 8),
       );

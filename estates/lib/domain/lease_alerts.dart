@@ -76,6 +76,9 @@ List<LeaseAlert> leaseAlerts({
     if (end == null) continue;
     final daysLeft = dateOnly(end).difference(day).inDays;
     if (daysLeft > first) continue;
+    // A stay of a few days is meant to end. Once it has, there is no renewal
+    // to decide, and it would sit in this list for ever.
+    if (lease.isDaily && daysLeft < 0) continue;
     // Already replaced on that unit? Then there is nothing to decide.
     final superseded = leases.any((l) => l.id != lease.id && l.unitId == lease.unitId && l.isActiveOn(day));
     if (superseded) continue;
@@ -113,8 +116,8 @@ String leaseAlertsMessage({
   final lines = [
     for (final a in alerts)
       amharic
-          ? '• ${a.unitLabel} — ${a.lease.tenantName} — ${_whenAm(a)} — ${Money.format(a.lease.monthlyRent)} ብር/ወር'
-          : '• ${a.unitLabel} — ${a.lease.tenantName} — ${a.whenText} — ${Money.format(a.lease.monthlyRent)}/month',
+          ? '• ${a.unitLabel} — ${a.lease.tenantName} — ${_whenAm(a)} — ${Money.format(a.lease.rent)} ብር/${a.lease.isDaily ? 'ቀን' : 'ወር'}'
+          : '• ${a.unitLabel} — ${a.lease.tenantName} — ${a.whenText} — ${Money.format(a.lease.rent)}/${a.lease.isDaily ? 'day' : 'month'}',
   ];
   final expired = alerts.where((a) => a.expired).length;
   final header = amharic

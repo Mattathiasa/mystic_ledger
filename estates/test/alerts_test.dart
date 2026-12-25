@@ -22,7 +22,7 @@ void main() {
         id: id,
         unitId: unitId,
         tenantName: tenant,
-        monthlyRent: Money.birr(rent),
+        rent: Money.birr(rent),
         dueDay: dueDay,
         start: DateTime(2026, 1, 1),
         end: end,

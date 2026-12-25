@@ -11,7 +11,7 @@ Lease _lease(String id, DateTime start, [DateTime? end]) => Lease(
       id: id,
       unitId: 'u',
       tenantName: 'T',
-      monthlyRent: Money.birr(1000),
+      rent: Money.birr(1000),
       dueDay: 1,
       start: start,
       end: end,
@@ -54,7 +54,7 @@ void main() {
         id: s.newLeaseId(),
         unitId: vacant.id,
         tenantName: 'New Tenant',
-        monthlyRent: Money.birr(25000),
+        rent: Money.birr(25000),
         dueDay: 5,
         start: DateTime(2026, 12, 1),
       );
@@ -66,7 +66,7 @@ void main() {
         id: s.newLeaseId(),
         unitId: occupied.id,
         tenantName: 'Clash',
-        monthlyRent: Money.birr(25000),
+        rent: Money.birr(25000),
         dueDay: 5,
         start: DateTime(2026, 12, 1),
       );

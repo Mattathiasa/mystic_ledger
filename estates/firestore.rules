@@ -494,7 +494,12 @@ service cloud.firestore {
         allow read: if isMember();
         allow create, update: if can('leases')
           && isShortString(data().unitId) && isShortString(data().tenantName)
+          // The rent for one period: a month's, or a day's. The key keeps the
+          // name it had when every rental was monthly.
           && isAmount(data().monthlyRent)
+          && (!('rentPeriod' in data()) || data().rentPeriod == 'monthly'
+              // Daily rent is charged per day, so the stay needs a last day.
+              || (data().rentPeriod == 'daily' && data().end is timestamp))
           && data().dueDay is int && data().dueDay >= 1 && data().dueDay <= 31
           && data().start is timestamp
           // A lease that ends before it starts would invoice nothing and
@@ -522,6 +527,12 @@ service cloud.firestore {
             ((!('kind' in data()) || data().kind == 'rent')
               && id == data().leaseId + '_' + string(data().year)
                       + (data().month < 10 ? '0' : '') + string(data().month))
+            // Daily rent: <leaseId>_d<first day>-<last day>, so the same days
+            // can't be invoiced twice. The app keeps two invoices from
+            // overlapping; rules cannot list a rental's other invoices.
+            || (data().kind == 'daily'
+                && data().from is timestamp && data().to is timestamp && data().to >= data().from
+                && id.matches(data().leaseId + '_d[0-9]{8}-[0-9]{8}'))
             // Opening balance: one per lease, and none once the opening
             // position is sealed — what a tenant owed on the start date is
             // settled then, and a correction becomes an ordinary entry.

@@ -319,7 +319,7 @@ class _UnitDetail extends StatelessWidget {
     final s = context.watch<EstatesState>();
     final lease = s.activeLeaseFor(unit.id);
     final priced = rentWithVat(
-      rent: lease?.monthlyRent ?? 0,
+      rent: lease?.rent ?? 0,
       unit: unit,
       building: s.building,
       rules: s.rules,
@@ -408,12 +408,12 @@ class _UnitDetail extends StatelessWidget {
               _kv('Tenant', lease.tenantName, bold: true),
               if (lease.tenantPhone.isNotEmpty) _kv('Phone', lease.tenantPhone),
               _kv('Rental period', '${shortDate(lease.start)} ${lease.start.year} – ${lease.end == null ? 'open' : '${shortDate(lease.end!)} ${lease.end!.year}'}'),
-              _kvAmount('Rent', priced.rent),
+              _kvAmount(lease.isDaily ? 'Rent per day' : 'Rent', priced.rent),
               if (priced.charged) ...[
                 _kvAmount('VAT ${formatBps(s.rules.vatRate)}', priced.vat),
-                _kvAmount('Rent with VAT', priced.total),
+                _kvAmount(lease.isDaily ? 'Per day with VAT' : 'Rent with VAT', priced.total),
               ],
-              _kv('Due day', '${lease.dueDay} of each month'),
+              _kv('Due day', lease.isDaily ? tr('The first day of the stay') : '${lease.dueDay} of each month'),
               _kvAmount('Deposit held', lease.deposit),
             ]),
           ),
@@ -440,7 +440,7 @@ class _UnitDetail extends StatelessWidget {
                   child: Row(children: [
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(v.invoice.isOpening ? 'Opening balance' : '${monthName(v.invoice.month)} rent',
+                        Text(invoiceLabel(v.invoice),
                             style: const TextStyle(fontWeight: FontWeight.w700)),
                         Text('DUE ${shortDate(v.invoice.dueDate).toUpperCase()} · PAID ${Money.format(v.paid)}',
                             style: Grimoire.label(size: 9, weight: FontWeight.w500)),

@@ -54,7 +54,11 @@ Future<void> showReceiptFor(BuildContext context, Payment p) async {
       payment: p,
       coveredLabels: {
         for (final e in invoices.entries)
-          e.key: e.value.isOpening ? 'Earlier balance' : '${monthName(e.value.month)} ${e.value.year} rent',
+          e.key: e.value.isOpening
+              ? 'Earlier balance'
+              : e.value.isDaily
+                  ? '${invoiceLabel(e.value)}, ${e.value.to!.year}'
+                  : '${monthName(e.value.month)} ${e.value.year} rent',
       },
       invoiceNumbers: {for (final e in invoices.entries) e.key: e.value.number},
     ),

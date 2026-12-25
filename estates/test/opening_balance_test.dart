@@ -17,7 +17,7 @@ void main() {
       id: 'L1',
       unitId: 'u',
       tenantName: 'Selam Trading PLC',
-      monthlyRent: Money.birr(83000),
+      rent: Money.birr(83000),
       dueDay: 1,
       start: DateTime(2025, 1, 1),
     );
@@ -54,7 +54,7 @@ void main() {
       id: 'L1',
       unitId: '3-02',
       tenantName: 'A Tenant',
-      monthlyRent: Money.birr(83000),
+      rent: Money.birr(83000),
       dueDay: 1,
       start: DateTime(2025, 1, 1),
     );
@@ -81,7 +81,7 @@ void main() {
       id: 'L2',
       unitId: 'G-01',
       tenantName: 'B',
-      monthlyRent: Money.birr(1000),
+      rent: Money.birr(1000),
       dueDay: 1,
       start: DateTime(2025, 1, 1),
     );

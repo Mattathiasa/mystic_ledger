@@ -462,6 +462,7 @@ class EstatesState extends ChangeNotifier {
       leases: leases,
       unitsById: {for (final u in units) u.id: u},
       existingInvoiceIds: {for (final i in _invoices) i.id},
+      issued: _invoices,
       issuedAt: today,
       rules: rules,
     );
@@ -531,7 +532,11 @@ class EstatesState extends ChangeNotifier {
     final byId = {for (final v in open) v.invoice.id: v.invoice};
     final covered = [
       for (final id in allocations.keys)
-        byId[id]!.isOpening ? 'opening balance' : monthName3(byId[id]!.month),
+        byId[id]!.isOpening
+            ? 'opening balance'
+            : byId[id]!.isDaily
+                ? '${byId[id]!.days} days from ${monthName3(byId[id]!.from!.month)} ${byId[id]!.from!.day}'
+                : monthName3(byId[id]!.month),
     ].join(', ');
     final first = open.first.invoice;
     final ref = reference.trim();
@@ -816,10 +821,17 @@ class EstatesState extends ChangeNotifier {
   /// Returns a message explaining why [lease] can't be saved, or null.
   String? leaseProblem(Lease lease) {
     if (lease.tenantName.trim().isEmpty) return 'Enter the tenant\'s name.';
-    if (lease.monthlyRent <= 0) return 'Enter the monthly rent.';
+    if (lease.rent <= 0) return lease.isDaily ? 'Enter the rent for one day.' : 'Enter the monthly rent.';
     if (lease.dueDay < 1 || lease.dueDay > 31) return 'The due day must be between 1 and 31.';
     final e = lease.end;
     if (e != null && e.isBefore(lease.start)) return 'The rental cannot end before it starts.';
+    if (lease.isDaily && e == null) return 'Enter the last day — daily rent is charged for each day of the stay.';
+    // Months already invoiced and days already invoiced cannot be told apart
+    // afterwards, so the same time could be charged both ways.
+    final before = leaseById(lease.id);
+    if (before != null && before.period != lease.period && _invoices.any((i) => i.leaseId == lease.id && !i.isOpening)) {
+      return 'This rental has invoices already. End it and start a new one to change how it is charged.';
+    }
     for (final other in leasesFor(lease.unitId, exceptId: lease.id)) {
       if (lease.overlaps(other)) {
         return 'This overlaps ${other.tenantName}\'s rental on the same unit. End that rental first.';
@@ -836,7 +848,7 @@ class EstatesState extends ChangeNotifier {
     return repo.saveLease(
       lease,
       summary: isNew
-          ? 'started a rental for $label with ${lease.tenantName} at ${Money.format(lease.monthlyRent)}/month'
+          ? 'started a rental for $label with ${lease.tenantName} at ${Money.format(lease.rent)}/${lease.isDaily ? 'day' : 'month'}'
           : 'updated the rental for $label (${lease.tenantName})',
     );
   }
@@ -957,7 +969,7 @@ class EstatesState extends ChangeNotifier {
         unitId: c.unit!.id,
         tenantName: row.tenantName,
         tenantPhone: row.phone,
-        monthlyRent: row.rent,
+        rent: row.rent,
         dueDay: row.dueDay,
         start: row.start,
         end: row.end,

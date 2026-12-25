@@ -138,7 +138,7 @@ class _AlertRow extends StatelessWidget {
         Flexible(child: when),
         if (!compact) ...[
           const SizedBox(width: 12),
-          Text(Money.format(a.lease.monthlyRent), style: Grimoire.figure(13, color: Grimoire.inkSoft)),
+          Text('${Money.format(a.lease.rent)}${a.lease.isDaily ? ' ${tr('a day')}' : ''}', style: Grimoire.figure(13, color: Grimoire.inkSoft)),
         ],
       ]);
     });

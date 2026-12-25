@@ -703,7 +703,7 @@ class _LeaseAdminRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final unit = state.unit(lease.unitId);
     final priced = rentWithVat(
-      rent: lease.monthlyRent,
+      rent: lease.rent,
       unit: unit,
       building: state.building,
       rules: state.rules,
@@ -747,6 +747,7 @@ class _LeaseAdminRow extends StatelessWidget {
           width: 92,
           child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Text(Money.format(priced.rent), style: Grimoire.figure(13)),
+            if (lease.isDaily) Text(tr('a day'), style: Grimoire.label(size: 8)),
             if (priced.charged)
               Text('${Money.format(priced.total)} ${tr('with VAT')}', style: Grimoire.label(size: 8)),
           ]),

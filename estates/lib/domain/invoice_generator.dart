@@ -21,6 +21,10 @@ List<Invoice> invoicesForMonth({
   required Set<String> existingInvoiceIds,
   required DateTime issuedAt,
   TaxRules rules = TaxRules.ethiopia2025,
+
+  /// Every invoice already raised. Only daily rentals read it: which of
+  /// their days are still to be charged depends on the days already charged.
+  List<Invoice> issued = const [],
 }) {
   final out = <Invoice>[];
   final sorted = [...leases]..sort((a, b) {
@@ -28,6 +32,37 @@ List<Invoice> invoicesForMonth({
       return (ua?.label ?? a.unitId).compareTo(ub?.label ?? b.unitId);
     });
   for (final lease in sorted) {
+    if (lease.isDaily) {
+      final unit = unitsById[lease.unitId];
+      if (unit == null) continue;
+      for (final (from, to) in _unbilledDays(lease, year, month, building, issued)) {
+        final id = Invoice.dailyIdFor(lease.id, from, to);
+        // Exactly these days were invoiced and then voided: that was a
+        // decision, so they are not quietly raised again.
+        if (existingInvoiceIds.contains(id)) continue;
+        final days = daysBetween(from, to) + 1;
+        final rent = lease.rent * days;
+        final first = DateTime(year, month, 1);
+        out.add(Invoice(
+          id: id,
+          number: 'INV-${id.substring(id.length - 17, id.length - 9)}-${days}D-${unit.label}',
+          leaseId: lease.id,
+          unitId: unit.id,
+          unitLabel: unit.label,
+          tenantName: lease.tenantName,
+          year: year,
+          month: month,
+          rent: rent,
+          vat: rentWithVat(rent: rent, unit: unit, building: building, rules: rules).vat,
+          dueDate: from.isBefore(first) ? first : from,
+          issuedAt: issuedAt,
+          kind: InvoiceKind.daily,
+          from: from,
+          to: to,
+        ));
+      }
+      continue;
+    }
     if (!lease.coversMonth(year, month)) continue;
     final id = Invoice.idFor(lease.id, year, month);
     if (existingInvoiceIds.contains(id)) continue;
@@ -35,7 +70,7 @@ List<Invoice> invoicesForMonth({
     if (unit == null) continue;
 
     final priced = rentWithVat(
-      rent: lease.monthlyRent,
+      rent: lease.rent,
       unit: unit,
       building: building,
       rules: rules,
@@ -49,12 +84,47 @@ List<Invoice> invoicesForMonth({
       tenantName: lease.tenantName,
       year: year,
       month: month,
-      rent: lease.monthlyRent,
+      rent: lease.rent,
       vat: priced.vat,
       dueDate: lease.dueDateFor(year, month),
       issuedAt: issuedAt,
     ));
   }
+  return out;
+}
+
+/// The runs of days a daily rental still owes an invoice for, up to the end
+/// of [month].
+///
+/// It starts from the first day of the stay, not of the month, so a stay
+/// typed in after the month turned is still charged in full — but never from
+/// before the building's go-live date, because that is an opening balance.
+List<(DateTime, DateTime)> _unbilledDays(
+    Lease lease, int year, int month, Building building, List<Invoice> issued) {
+  final goLive = building.goLiveDate;
+  var day = dateOnly(lease.start);
+  if (goLive != null && dateOnly(goLive).isAfter(day)) day = dateOnly(goLive);
+  var last = DateTime(year, month, daysInMonth(year, month));
+  final end = lease.end;
+  if (end != null && dateOnly(end).isBefore(last)) last = dateOnly(end);
+
+  final billed = [
+    for (final i in issued)
+      if (i.leaseId == lease.id && i.isDaily && !i.voided) (dateOnly(i.from!), dateOnly(i.to!)),
+  ];
+  final out = <(DateTime, DateTime)>[];
+  DateTime? runFrom, runTo;
+  for (; !day.isAfter(last); day = DateTime(day.year, day.month, day.day + 1)) {
+    final d = day;
+    if (billed.any((b) => !d.isBefore(b.$1) && !d.isAfter(b.$2))) {
+      if (runFrom != null) out.add((runFrom, runTo!));
+      runFrom = null;
+    } else {
+      runFrom ??= d;
+      runTo = d;
+    }
+  }
+  if (runFrom != null) out.add((runFrom, runTo!));
   return out;
 }
 

@@ -6,8 +6,11 @@ enum MessageLanguage { english, amharic }
 
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-String _item(InvoiceView v) =>
-    v.invoice.isOpening ? 'earlier balance' : '${_months[v.invoice.month - 1]} ${v.invoice.year} rent';
+String _item(InvoiceView v) => v.invoice.isDaily
+    ? '${v.invoice.days} day${v.invoice.days == 1 ? '' : 's'} from '
+        '${v.invoice.from!.day} ${_months[v.invoice.from!.month - 1]} ${v.invoice.from!.year}'
+    : v.invoice.isOpening
+        ? 'earlier balance' : '${_months[v.invoice.month - 1]} ${v.invoice.year} rent';
 
 /// Polite reminder for everything [owing] on one unit.
 String reminderText({

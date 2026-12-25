@@ -526,7 +526,7 @@ class DemoEstatesRepository implements EstatesRepository {
         unitId: unit.id,
         tenantName: tenant,
         tenantPhone: '+251 9•• ••• •${10 + leases.length % 80}',
-        monthlyRent: Money.birr(rent),
+        rent: Money.birr(rent),
         dueDay: unit.use == UnitUse.commercial ? 1 : 5,
         start: start,
         end: days == null ? null : today.add(Duration(days: days)),

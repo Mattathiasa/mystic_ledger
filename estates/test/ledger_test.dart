@@ -28,7 +28,7 @@ final _officeLease = Lease(
   id: 'L1',
   unitId: '3-02',
   tenantName: 'Selam Trading PLC',
-  monthlyRent: Money.birr(83000),
+  rent: Money.birr(83000),
   dueDay: 1,
   start: DateTime(2026, 1, 1),
 );
@@ -37,7 +37,7 @@ final _flatLease = Lease(
   id: 'L2',
   unitId: '8-01',
   tenantName: 'Hanna Tesfaye',
-  monthlyRent: Money.birr(22000),
+  rent: Money.birr(22000),
   dueDay: 31,
   start: DateTime(2026, 6, 15),
   end: DateTime(2026, 11, 30),

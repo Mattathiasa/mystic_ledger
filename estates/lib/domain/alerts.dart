@@ -103,7 +103,7 @@ List<ScheduledAlert> alertsFor({
       !month.isAfter(horizon);
       month = DateTime(month.year, month.month + 1)) {
     for (final lease in leases) {
-      if (lease.monthlyRent <= 0) continue;
+      if (lease.rent <= 0) continue;
       final due = lease.dueDateFor(month.year, month.month);
       if (!due.isAfter(now) || due.isAfter(horizon)) continue;
       if (!lease.isActiveOn(due)) continue;
@@ -112,7 +112,7 @@ List<ScheduledAlert> alertsFor({
   }
   for (final entry in byDate.entries) {
     final due = entry.value;
-    final total = due.fold<Santim>(0, (t, l) => t + l.monthlyRent);
+    final total = due.fold<Santim>(0, (t, l) => t + l.rentFor(entry.key.year, entry.key.month));
     out.add(ScheduledAlert(
       key: 'rent:${_dateKey(entry.key)}',
       kind: AlertKind.rentDue,
@@ -120,7 +120,7 @@ List<ScheduledAlert> alertsFor({
       title: due.length == 1 ? 'Rent due today' : '${due.length} rents due today',
       body: due.length == 1
           ? '${unitLabels[due.first.unitId] ?? due.first.unitId} · '
-              '${due.first.tenantName} · ${Money.format(due.first.monthlyRent)}'
+              '${due.first.tenantName} · ${Money.format(total)}'
           : '${Money.format(total)} across ${due.length} units',
     ));
   }
@@ -196,7 +196,7 @@ List<ScheduledAlert> alertsFor({
   // that still needs issuing is not knowable today. A building with nothing
   // let has nothing to invoice, and is not nagged about it.
   final nextMonth = DateTime(now.year, now.month + 1);
-  final anyLet = leases.any((l) => l.monthlyRent > 0 && l.isActiveOn(nextMonth));
+  final anyLet = leases.any((l) => l.rent > 0 && l.isActiveOn(nextMonth));
   if (anyLet && !nextMonth.isAfter(horizon)) {
     out.add(ScheduledAlert(
       key: 'invoices:${nextMonth.year}-${nextMonth.month}',

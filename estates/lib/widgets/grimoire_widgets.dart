@@ -470,6 +470,15 @@ String monthName(int m) => const [
 
 String shortDate(DateTime d) => '${monthName(d.month).substring(0, 3)} ${d.day}';
 
+/// What an invoice charges for, in a few words: a month's rent, a run of days,
+/// or what was owed before the building used Estates.
+String invoiceLabel(Invoice i) {
+  if (i.isOpening) return tr('Opening balance');
+  if (!i.isDaily) return '${monthName(i.month)} rent';
+  final n = '${i.days} ${i.days == 1 ? tr('day') : tr('days')}';
+  return i.days == 1 ? '${shortDate(i.from!)} · $n' : '${shortDate(i.from!)} – ${shortDate(i.to!)} · $n';
+}
+
 void showResult(BuildContext context, String message) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 }

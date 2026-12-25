@@ -1,16 +1,25 @@
 import 'firestore_codec.dart';
 import 'money.dart';
 
+/// What one unit of a rental's rent buys: a month, or a single day for the
+/// people who stay for days rather than months.
+enum RentPeriod { monthly, daily }
+
 class Lease {
   final String id;
   final String unitId;
   final String tenantName;
   final String tenantPhone;
 
-  /// Monthly rent BEFORE VAT.
-  final Santim monthlyRent;
+  /// Rent for one [period], BEFORE VAT — a month's, or a day's.
+  ///
+  /// Stored under `monthlyRent`, the name it had when every rental was
+  /// monthly, so rentals written before daily rent existed still read.
+  final Santim rent;
+  final RentPeriod period;
 
-  /// Day of the month rent is due. Clamped to the month's length, so 31 means
+  /// Day of the month rent is due, for a monthly rental; a daily one is due
+  /// on its first day. Clamped to the month's length, so 31 means
   /// "last day" in short months.
   final int dueDay;
   final DateTime start;
@@ -34,7 +43,8 @@ class Lease {
     required this.unitId,
     required this.tenantName,
     this.tenantPhone = '',
-    required this.monthlyRent,
+    required this.rent,
+    this.period = RentPeriod.monthly,
     required this.dueDay,
     required this.start,
     this.end,
@@ -46,7 +56,8 @@ class Lease {
   Lease copyWith({
     String? tenantName,
     String? tenantPhone,
-    Santim? monthlyRent,
+    Santim? rent,
+    RentPeriod? period,
     int? dueDay,
     DateTime? start,
     DateTime? end,
@@ -59,7 +70,8 @@ class Lease {
         unitId: unitId,
         tenantName: tenantName ?? this.tenantName,
         tenantPhone: tenantPhone ?? this.tenantPhone,
-        monthlyRent: monthlyRent ?? this.monthlyRent,
+        rent: rent ?? this.rent,
+        period: period ?? this.period,
         dueDay: dueDay ?? this.dueDay,
         start: start ?? this.start,
         end: clearEnd ? null : (end ?? this.end),
@@ -92,7 +104,28 @@ class Lease {
     return e == null || !dateOnly(e).isBefore(d);
   }
 
+  bool get isDaily => period == RentPeriod.daily;
+
+  /// How many days of [year]/[month] fall inside the rental, both ends
+  /// included.
+  int daysInside(int year, int month) {
+    if (!coversMonth(year, month)) return 0;
+    final first = DateTime(year, month, 1);
+    final last = DateTime(year, month, daysInMonth(year, month));
+    final from = dateOnly(start).isAfter(first) ? dateOnly(start) : first;
+    final e = end;
+    final to = e != null && dateOnly(e).isBefore(last) ? dateOnly(e) : last;
+    return daysBetween(from, to) + 1;
+  }
+
+  /// What the rental costs in [year]/[month], before VAT.
+  Santim rentFor(int year, int month) => isDaily ? rent * daysInside(year, month) : rent;
+
   DateTime dueDateFor(int year, int month) {
+    if (isDaily) {
+      final first = DateTime(year, month, 1);
+      return dateOnly(start).isAfter(first) ? dateOnly(start) : first;
+    }
     final dim = daysInMonth(year, month);
     return DateTime(year, month, dueDay.clamp(1, dim));
   }
@@ -101,7 +134,8 @@ class Lease {
         'unitId': unitId,
         'tenantName': tenantName,
         'tenantPhone': tenantPhone,
-        'monthlyRent': monthlyRent,
+        'monthlyRent': rent,
+        'rentPeriod': period.name,
         'dueDay': dueDay,
         'start': start,
         'end': end,
@@ -114,7 +148,8 @@ class Lease {
         unitId: readString(m['unitId']),
         tenantName: readString(m['tenantName']),
         tenantPhone: readString(m['tenantPhone']),
-        monthlyRent: readInt(m['monthlyRent']),
+        rent: readInt(m['monthlyRent']),
+        period: readEnum(RentPeriod.values, m['rentPeriod'], RentPeriod.monthly),
         dueDay: readInt(m['dueDay'], 1),
         start: readDate(m['start']),
         end: readDateOrNull(m['end']),

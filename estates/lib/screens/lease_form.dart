@@ -5,6 +5,7 @@ import '../domain/invoice_generator.dart';
 import '../domain/shares.dart';
 import '../l10n/l10n.dart';
 import '../widgets/ethiopian_date_field.dart';
+import '../models/firestore_codec.dart';
 import '../models/lease.dart';
 import '../models/money.dart';
 import '../models/unit.dart';
@@ -34,16 +35,36 @@ class _LeaseForm extends StatefulWidget {
 class _LeaseFormState extends State<_LeaseForm> {
   late final _tenant = TextEditingController(text: widget.lease?.tenantName ?? '');
   late final _phone = TextEditingController(text: widget.lease?.tenantPhone ?? '');
-  late final _rent = TextEditingController(text: widget.lease == null ? '' : Money.format(widget.lease!.monthlyRent));
+  late final _rent = TextEditingController(text: widget.lease == null ? '' : Money.format(widget.lease!.rent));
   late final _deposit = TextEditingController(text: widget.lease == null ? '' : Money.format(widget.lease!.deposit));
   late final _dueDay = TextEditingController(text: '${widget.lease?.dueDay ?? 1}');
   late DateTime _start = widget.lease?.start ?? DateTime(DateTime.now().year, DateTime.now().month, 1);
   late DateTime? _end = widget.lease?.end;
+  late RentPeriod _period = widget.lease?.period ?? RentPeriod.monthly;
   late bool _withholds = widget.lease?.tenantWithholds ?? false;
   bool _busy = false;
   String? _error;
 
   bool get _isNew => widget.lease == null;
+  bool get _daily => _period == RentPeriod.daily;
+
+  void _setPeriod(RentPeriod p) => setState(() {
+        _period = p;
+        if (!_isNew) return;
+        // A month's rent starts on the 1st; a stay starts when somebody
+        // arrives, which is usually today.
+        final now = DateTime.now();
+        _start = _daily ? DateTime(now.year, now.month, now.day) : DateTime(now.year, now.month, 1);
+        _end = null;
+      });
+
+  /// "3 days × 1,500 = 4,500", once there is enough typed to say it.
+  String? get _stayText {
+    final rate = Money.parse(_rent.text), end = _end;
+    if (!_daily || rate == null || end == null || end.isBefore(_start)) return null;
+    final days = daysBetween(_start, end) + 1;
+    return '$days ${days == 1 ? tr('day') : tr('days')} × ${Money.format(rate)} = ${Money.format(rate * days)}';
+  }
 
   @override
   void initState() {
@@ -66,7 +87,7 @@ class _LeaseFormState extends State<_LeaseForm> {
   Future<void> _save(EstatesState s) async {
     final rent = Money.parse(_rent.text);
     final deposit = _deposit.text.trim().isEmpty ? 0 : Money.parse(_deposit.text);
-    final due = int.tryParse(_dueDay.text.trim());
+    final due = _daily ? _start.day : int.tryParse(_dueDay.text.trim());
     if (rent == null || deposit == null || due == null) {
       setState(() => _error = 'Rent, deposit and due day must be numbers.');
       return;
@@ -76,14 +97,15 @@ class _LeaseFormState extends State<_LeaseForm> {
               id: s.newLeaseId(),
               unitId: widget.unit.id,
               tenantName: '',
-              monthlyRent: rent,
+              rent: rent,
               dueDay: due,
               start: _start,
             ))
         .copyWith(
       tenantName: _tenant.text.trim(),
       tenantPhone: _phone.text.trim(),
-      monthlyRent: rent,
+      rent: rent,
+      period: _period,
       dueDay: due,
       start: _start,
       end: _end,
@@ -129,6 +151,18 @@ class _LeaseFormState extends State<_LeaseForm> {
           const SizedBox(height: 10),
           TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: tr('PHONE'))),
           const SizedBox(height: 10),
+          Text(tr('RENT IS CHARGED'), style: Grimoire.label(size: 9)),
+          const SizedBox(height: 6),
+          Wrap(spacing: 8, children: [
+            for (final p in RentPeriod.values)
+              ChoiceChip(
+                label: Text(tr(p == RentPeriod.daily ? 'BY THE DAY' : 'BY THE MONTH')),
+                selected: _period == p,
+                showCheckmark: false,
+                onSelected: hasInvoices ? null : (_) => _setPeriod(p),
+              ),
+          ]),
+          const SizedBox(height: 10),
           Row(children: [
             Expanded(
               flex: 2,
@@ -136,18 +170,24 @@ class _LeaseFormState extends State<_LeaseForm> {
                 controller: _rent,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 style: Grimoire.figure(18),
-                decoration: InputDecoration(labelText: widget.unit.chargesVat ? 'MONTHLY RENT (BEFORE VAT)' : 'MONTHLY RENT'),
+                decoration: InputDecoration(
+                  labelText: '${tr(_daily ? 'RENT PER DAY' : 'MONTHLY RENT')}'
+                      '${widget.unit.chargesVat ? ' ${tr('(BEFORE VAT)')}' : ''}',
+                ),
                 onChanged: (_) => setState(() {}),
               ),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: TextField(
-                controller: _dueDay,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(labelText: tr('DUE DAY')),
+            // A stay is due on its first day; there is no day to choose.
+            if (!_daily) ...[
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextField(
+                  controller: _dueDay,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(labelText: tr('DUE DAY')),
+                ),
               ),
-            ),
+            ],
           ]),
           // What the tenant is actually invoiced, as it is typed — the field
           // above takes the rent before VAT, which is not the figure anybody
@@ -166,17 +206,24 @@ class _LeaseFormState extends State<_LeaseForm> {
               child: Text(
                 '${Money.format(priced.rent)} + ${formatBps(s.rules.vatRate)} '
                 '${tr('VAT')} ${Money.format(priced.vat)} = '
-                '${Money.format(priced.total)} ${tr('a month')}',
+                '${Money.format(priced.total)} ${tr(_daily ? 'a day' : 'a month')}',
                 style: Grimoire.label(size: 10, color: Grimoire.gold),
               ),
             );
           }),
+          if (_stayText != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(_stayText!, style: Grimoire.label(size: 10, color: Grimoire.gold)),
+            ),
           if (hasInvoices)
-            const Padding(
-              padding: EdgeInsets.only(top: 6),
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
               child: Text(
-                'A new rent applies to invoices issued from now on. Invoices already issued keep their amounts.',
-                style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Grimoire.inkSoft),
+                tr(_daily
+                    ? 'Extra days get an invoice of their own. Days already invoiced stay charged, even if the stay ends sooner.'
+                    : 'A new rent applies to invoices issued from now on. Invoices already issued keep their amounts.'),
+                style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Grimoire.inkSoft),
               ),
             ),
           const SizedBox(height: 10),
@@ -200,12 +247,14 @@ class _LeaseFormState extends State<_LeaseForm> {
             Expanded(
               child: TextButton.icon(
                 onPressed: () async {
-                  final d = await pickDate(context, initial: _end ?? _start.add(const Duration(days: 365)));
+                  final d = await pickDate(context, initial: _end ?? (_daily ? _start : _start.add(const Duration(days: 365))));
                   if (d != null) setState(() => _end = d);
                 },
                 icon: const Icon(Icons.event_busy_outlined),
                 label: Text(
-                  _end == null ? tr('No end date — runs on') : '${tr('Rent ends')} ${shortDate(_end!)} ${_end!.year}',
+                  _end == null
+                      ? tr(_daily ? 'Choose the last day charged' : 'No end date — runs on')
+                      : '${tr(_daily ? 'Last day charged' : 'Rent ends')} ${shortDate(_end!)} ${_end!.year}',
                 ),
               ),
             ),
