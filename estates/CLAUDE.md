@@ -158,6 +158,26 @@ What a manager and what finance may do is the building's own matrix on
 and the manager's day-to-day four). Approval, members, settings, the seal and
 closing a month stay owner-only whatever the matrix says.
 
+The matrix shows every page and every action (`kPageControls` and
+`kActionControls` in `building_policy.dart`), drawn by the one
+`PermissionsMatrix` widget that Admin and the platform desk share.
+
+- **Storage is still the seven capabilities, plus what is taken away**:
+  `financeBlocked` / `managerBlocked`. An action with a `parent` needs that
+  capability and must not be blocked; a page, or an action without a parent,
+  is open unless blocked. So a policy saved before these existed means what it
+  always did. Never add a control whose absence would have to mean "allowed
+  now, but was not before".
+- **Ask `can('payments-record')`, not `can('payments')`.** A new action means a
+  row in `kActionControls`, its id in `blockedListOk` in the rules (a test
+  compares the two) and its Amharic label.
+- **Only three collections are closed to READING**: `staff` and `payruns` with
+  the Payroll page, `audit` with Members & Audit. `EstatesState` listens to
+  them only while they are open. Every other collection feeds several pages,
+  so closing one of those pages hides it in the app only. `messages`, `export`
+  and `backup` are app-only too: they write nothing the rules could refuse.
+- With payroll hidden, say so; never let a figure read as zero or "not sealed".
+
 ### The platform super admin
 
 One person runs the service, not a building: a Firebase Auth **custom claim**
