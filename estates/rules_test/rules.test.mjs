@@ -1618,3 +1618,139 @@ describe('the platform super admin', () => {
     await assertFails(setDoc(doc(db, path('billing', 'sub')), { plan: 'paid' }));
   });
 });
+
+describe('pages and single actions', () => {
+  const FULL = ['invoices', 'payments', 'expenses-enter', 'transfers-enter', 'leases', 'settings', 'payroll'];
+  const policyDoc = (extra = {}) => ({
+    requiredApprovers: 2, payday: null, defaultDueDay: 5,
+    financeCapabilities: FULL, managerCapabilities: FULL, ...extra,
+  });
+  const seed = (extra) => env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, path('policy', 'approvals')), policyDoc(extra));
+    await setDoc(doc(db, path('staff', 's0')), {
+      name: 'Guard', role: 'Guard', monthlyGross: 500000, startedOn: ts(2026, 1, 1), endedOn: null, phone: '',
+    });
+    await setDoc(doc(db, path('payruns', '202611')), { year: 2026, month: 11 });
+  });
+  const pay = (uid, id, extra = {}) => {
+    const db = as(uid);
+    return writeBatch(db)
+      .set(doc(db, path('payments', id)), payment(uid, extra))
+      .set(doc(db, path('audit', 'payment_' + id)), audit(uid, extra.amount < 0 ? 'reversal' : 'payment'))
+      .commit();
+  };
+  const reversal = { amount: -100, allocations: { L1_202612: -100 }, reversesPaymentId: 'p0' };
+  const unit = { floor: 3, label: '3-02', type: 'office', use: 'commercial', sizeSqm: 100, defaultRent: 0, chargesVat: true };
+  const staff = { name: 'Cleaner', role: 'Cleaner', monthlyGross: 400000, startedOn: ts(2026, 1, 1), endedOn: null, phone: '' };
+  const account = { type: 'cash', bankName: '', last4: '', openingBalance: 0, purpose: '', earmarks: [] };
+  const deadline = { title: 'VAT', dueDate: ts(2027, 1, 7), done: false, amount: null };
+  const lease = {
+    unitId: 'u', tenantName: 'T', monthlyRent: 100000, dueDay: 5, start: ts(2026, 12, 1), end: null,
+  };
+  const privateReads = (uid) => [
+    getDocs(collection(as(uid), path('staff'))),
+    getDocs(collection(as(uid), path('payruns'))),
+    getDocs(collection(as(uid), path('audit'))),
+  ];
+
+  it('a policy from before the lists existed reads and writes as it always did', async () => {
+    await seed();
+    for (const uid of ['fin', 'mgr']) {
+      for (const r of privateReads(uid)) await assertSucceeds(r);
+      await assertSucceeds(pay(uid, 'in_' + uid));
+      await assertSucceeds(pay(uid, 'rev_' + uid, reversal));
+    }
+  });
+
+  it('a building with no policy at all keeps its private pages open too', async () => {
+    for (const r of privateReads('fin')) await assertSucceeds(r);
+  });
+
+  it('a closed Payroll page hides salaries and pay runs from that role alone', async () => {
+    await seed({ financeBlocked: ['page-payroll'] });
+    await assertFails(getDocs(collection(as('fin'), path('staff'))));
+    await assertFails(getDoc(doc(as('fin'), path('staff', 's0'))));
+    await assertFails(getDocs(collection(as('fin'), path('payruns'))));
+    await assertSucceeds(getDocs(collection(as('fin'), path('audit'))));
+    for (const uid of ['mgr', 'owner']) for (const r of privateReads(uid)) await assertSucceeds(r);
+  });
+
+  it('a closed Members & Audit page hides the scroll, and entries are still written', async () => {
+    await seed({ financeBlocked: ['page-members'] });
+    await assertFails(getDocs(collection(as('fin'), path('audit'))));
+    await assertSucceeds(pay('fin', 'p1'));
+  });
+
+  it('recording and reversing a payment are separate', async () => {
+    await seed({ financeBlocked: ['payments-reverse'], managerBlocked: ['payments-record'] });
+    await assertSucceeds(pay('fin', 'p1'));
+    await assertFails(pay('fin', 'p2', reversal));
+    await assertFails(pay('mgr', 'p3'));
+    await assertSucceeds(pay('mgr', 'p4', reversal));
+  });
+
+  it('each part of settings and payroll is separate', async () => {
+    const writes = {
+      'units-edit': (db) => setDoc(doc(db, path('units', '3-02')), unit),
+      'accounts-edit': (db) => setDoc(doc(db, path('accounts', 'box')), account),
+      'deadlines-edit': (db) => setDoc(doc(db, path('deadlines', 'd1')), deadline),
+      'staff-edit': (db) => setDoc(doc(db, path('staff', 's1')), staff),
+      'payruns-run': (db) => writeBatch(db)
+        .set(doc(db, path('payruns', '202612')), {
+          year: 2026, month: 12, lines: [{ name: 'Guard' }], sealedBy: 'fin', sealedAt: serverTimestamp(),
+          salariesPaid: { at: null }, taxPaid: { at: null }, pensionPaid: { at: null },
+        })
+        .set(doc(db, path('audit', 'payrun_202612')), audit('fin', 'payroll')).commit(),
+      'bank-check': (db) => writeBatch(db)
+        .set(doc(db, path('reconciliations', 'c1')), {
+          accountId: 'current', bankSays: 1, ledgerSaid: 1, checkedOn: ts(2026, 12, 5),
+          checkedBy: 'fin', checkedAt: serverTimestamp(), note: '',
+        })
+        .set(doc(db, path('audit', 'check_c1')), audit('fin', 'reconciliation')).commit(),
+    };
+    for (const [part, write] of Object.entries(writes)) {
+      await seed({ financeBlocked: [part] });
+      await assertFails(write(as('fin')));
+      await seed({ financeBlocked: Object.keys(writes).filter((p) => p !== part) });
+      await assertSucceeds(write(as('fin')));
+    }
+  });
+
+  it('an importer may add a rental but not change one', async () => {
+    await seed({ financeBlocked: ['leases-edit'] });
+    await assertSucceeds(setDoc(doc(as('fin'), path('leases', 'L9')), lease));
+    await assertFails(updateDoc(doc(as('fin'), path('leases', 'L9')), { tenantName: 'Other' }));
+    await seed({ financeBlocked: ['leases-edit', 'leases-import'] });
+    await assertFails(setDoc(doc(as('fin'), path('leases', 'L10')), lease));
+  });
+
+  it('two hats need one hat that has both the capability and the part', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), path('members', 'both')), {
+      uid: 'both', name: 'both', email: 'b@x.et', roles: ['manager', 'finance'], note: '',
+    }));
+    await seed({ financeBlocked: ['payments-reverse'], managerCapabilities: ['leases'] });
+    await assertFails(pay('both', 'p1', reversal));
+    await seed({ financeBlocked: ['payments-reverse', 'page-payroll'] });
+    await assertSucceeds(pay('both', 'p2', reversal));
+    await assertSucceeds(getDocs(collection(as('both'), path('staff'))));
+  });
+
+  it('an owner cannot be blocked', async () => {
+    await seed({ financeBlocked: ['page-payroll', 'payments-record'], managerBlocked: ['page-payroll', 'payments-record'] });
+    for (const r of privateReads('owner')) await assertSucceeds(r);
+    await assertSucceeds(pay('owner', 'p1'));
+  });
+
+  it('the blocked lists are closed lists, owner-only, and never silently dropped', async () => {
+    const ref = (uid) => doc(as(uid), path('policy', 'approvals'));
+    await assertSucceeds(setDoc(ref('owner'), policyDoc()));
+    await assertFails(setDoc(ref('owner'), policyDoc({ financeBlocked: ['made-up'] })));
+    await assertFails(setDoc(ref('owner'), policyDoc({ managerBlocked: 'page-tax' })));
+    await assertFails(setDoc(ref('fin'), policyDoc({ financeBlocked: [], managerBlocked: [] })));
+    await assertSucceeds(setDoc(ref('owner'), policyDoc({ financeBlocked: ['page-tax'], managerBlocked: [] })));
+    // An older release saving over it, without the lists.
+    await assertFails(setDoc(ref('owner'), policyDoc()));
+    await assertSucceeds(setDoc(ref('owner'), policyDoc({ financeBlocked: [], managerBlocked: [] })));
+  });
+});

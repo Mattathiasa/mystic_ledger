@@ -205,6 +205,8 @@ String taxPackCsv({
   required List<MonthlyReturn> returns,
   required List<TaxQuarter> quarters,
   required YearlyReckoning reckoning,
+  // Left out rather than written as zero when the reader may not see payroll.
+  bool payrollHidden = false,
 }) {
   final rows = <List<Object?>>[
     for (final r in returns)
@@ -251,7 +253,8 @@ String taxPackCsv({
     ],
     ['Year to date', 'Advances for quarters already ended', '', _n(reckoning.advancesForEndedQuarters), '', ''],
     ['Year to date', 'Tax tenants withheld from rent', '', _n(reckoning.tenantsWithheld), '', ''],
-    ['Year to date', 'Sealed pay runs (for checking, not added)', '', _n(reckoning.sealedPayrollCost), '', ''],
+    if (!payrollHidden)
+      ['Year to date', 'Sealed pay runs (for checking, not added)', '', _n(reckoning.sealedPayrollCost), '', ''],
     ['Year to date', 'Left to pay at the yearly return', '', _n(reckoning.leftToPay), '', ''],
   ];
   return _csv(['section', 'item', 'worked out from', 'amount', 'date from accountant', 'state'], rows);

@@ -33,6 +33,7 @@ Future<void> _copyPack(BuildContext context, EstatesState s, DateTime month, Lis
       returns: returns,
       quarters: s.quarters,
       reckoning: s.yearSoFar,
+      payrollHidden: !s.canSeePayroll,
     ),
   ));
   if (context.mounted) showResult(context, 'Copied — paste into Excel or Google Sheets for the accountant');
@@ -74,14 +75,15 @@ class _TaxScreenState extends State<TaxScreen> {
           toolbarTextStyle: Grimoire.display(18),
           actions: [
             AdaptiveActions(actions: [
-              AdaptiveAction(
-                label: tr('Export for the accountant'),
-                wide: OutlinedButton(
-                  onPressed: () => _copyPack(context, s, month, returns),
-                  child: const T('EXPORT FOR ACCOUNTANT'),
+              if (s.can('export'))
+                AdaptiveAction(
+                  label: tr('Export for the accountant'),
+                  wide: OutlinedButton(
+                    onPressed: () => _copyPack(context, s, month, returns),
+                    child: const T('EXPORT FOR ACCOUNTANT'),
+                  ),
+                  onSelected: () => _copyPack(context, s, month, returns),
                 ),
-                onSelected: () => _copyPack(context, s, month, returns),
-              ),
             ]),
           ],
         ),
@@ -153,7 +155,7 @@ class _PropertyTax extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = state;
     final due = s.propertyTaxDue, paid = s.propertyTaxPaid;
-    final can = s.can('settings');
+    final can = s.can('deadlines-edit');
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const GroupHeading('Property Tax', subtitle: 'Paid to the government once a year'),
       const SizedBox(height: 8),
@@ -247,10 +249,11 @@ class _WhoPays extends StatelessWidget {
           ),
           for (final c in chips)
             Stamp(c, background: Grimoire.goldWash, foreground: Grimoire.onGoldWash),
-          TextButton(
-            onPressed: () => EstatesShell.goTo(context, 'Admin'),
-            child: const T('CHANGE IN ADMIN'),
-          ),
+          if (s.canOpen('Admin'))
+            TextButton(
+              onPressed: () => EstatesShell.goTo(context, 'Admin'),
+              child: const T('CHANGE IN ADMIN'),
+            ),
         ],
       ),
     );
@@ -551,7 +554,8 @@ class _YearlyReckoning extends StatelessWidget {
             strong: true,
           ),
           const SizedBox(height: 12),
-          T('${tr('Sealed pay runs this year came to')} ${Money.format(r.sealedPayrollCost)}. '
+          if (s.canSeePayroll)
+            T('${tr('Sealed pay runs this year came to')} ${Money.format(r.sealedPayrollCost)}. '
               'That is not added above: payroll reaches the expenses through the '
               'salary entries recorded from the accounts, and counting both would '
               'count it twice. Worth checking the two agree.'),
@@ -710,7 +714,7 @@ class _WithholdingColumn extends StatelessWidget {
             for (final l in lines) ...[
               LedgerRow(
                 color: l.missingReceipt ? Grimoire.goldWash : Colors.transparent,
-                onTap: l.missingReceipt && askAbout
+                onTap: l.missingReceipt && askAbout && context.read<EstatesState>().canOpen('Rent & Invoices')
                     ? () => EstatesShell.goTo(context, 'Rent & Invoices')
                     : null,
                 child: Row(children: [

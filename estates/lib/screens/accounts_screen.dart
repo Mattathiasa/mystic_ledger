@@ -58,7 +58,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
           toolbarTextStyle: Grimoire.display(18),
           actions: [
             AdaptiveActions(actions: [
-              if (accounts.isNotEmpty)
+              if (accounts.isNotEmpty && s.can('export'))
                 AdaptiveAction(
                   label: tr('Copy the statement'),
                   wide: OutlinedButton(onPressed: () => _export(context, s, showing), child: const T('STATEMENT EXPORT')),
@@ -82,7 +82,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
             Text(tr('As of today · ${shortDate(s.today)} · ETB').toUpperCase(), style: Grimoire.label(size: 11)),
             const SizedBox(height: 18),
             if (accounts.isEmpty)
-              _NoAccounts(canManage: s.can('settings'))
+              _NoAccounts(canManage: s.can('accounts-edit') && s.canOpen('Admin'))
             else ...[
               const Observation('Every owner sees the same balance. No one person holds the only copy.'),
               const SizedBox(height: 20),
@@ -107,7 +107,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 onPick: (id) => setState(() => _showing = id),
               ),
               const SizedBox(height: 20),
-              if (s.can('payments')) _BankCheck(state: s, initialAccountId: showing),
+              if (s.can('bank-check')) _BankCheck(state: s, initialAccountId: showing),
             ],
           ]),
         ),

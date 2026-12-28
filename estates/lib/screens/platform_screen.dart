@@ -6,6 +6,7 @@ import '../models/building_policy.dart';
 import '../models/member.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/grimoire_widgets.dart';
+import '../widgets/permissions_matrix.dart';
 import '../widgets/responsive.dart';
 
 /// The platform super admin's desk.
@@ -235,8 +236,7 @@ class _MatrixEditor extends StatefulWidget {
 }
 
 class _MatrixEditorState extends State<_MatrixEditor> {
-  Set<String>? _manager;
-  Set<String>? _finance;
+  BuildingPolicy? _policy;
   String? _error;
   bool _busy = false;
 
@@ -256,10 +256,7 @@ class _MatrixEditorState extends State<_MatrixEditor> {
           .get();
       final policy = doc.exists ? BuildingPolicy.fromMap(doc.data()!) : const BuildingPolicy();
       if (!mounted) return;
-      setState(() {
-        _manager = {...policy.managerCapabilities};
-        _finance = {...policy.financeCapabilities};
-      });
+      setState(() => _policy = policy);
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
     }
@@ -276,8 +273,8 @@ class _MatrixEditorState extends State<_MatrixEditor> {
           // Merge, so the approval count and scheduling defaults this screen
           // does not show are left exactly as the building set them.
           .set({
-        'managerCapabilities': _manager!.toList(),
-        'financeCapabilities': _finance!.toList(),
+        for (final key in ['managerCapabilities', 'financeCapabilities', 'managerBlocked', 'financeBlocked'])
+          key: _policy!.toMap()[key],
       }, SetOptions(merge: true));
       if (mounted) showSuccess(context, 'Matrix saved');
     } catch (e) {
@@ -290,43 +287,15 @@ class _MatrixEditorState extends State<_MatrixEditor> {
   @override
   Widget build(BuildContext context) {
     if (_error != null) return T('Could not read the matrix: $_error');
-    if (_manager == null || _finance == null) {
+    final policy = _policy;
+    if (policy == null) {
       return const Padding(
         padding: EdgeInsets.all(8),
         child: Center(child: CircularProgressIndicator(color: Grimoire.gold)),
       );
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(tr('WHAT MANAGER AND FINANCE CAN DO'), style: Grimoire.label(size: 11)),
-      const SizedBox(height: 4),
-      const Observation('An owner always has everything. Approval and every '
-          'ownership action stay owner-only however this is set.'),
-      const SizedBox(height: 8),
-      Row(children: [
-        const Expanded(flex: 3, child: SizedBox()),
-        Expanded(child: Text(tr('MANAGER'), style: Grimoire.label(size: 10), textAlign: TextAlign.center)),
-        Expanded(child: Text(tr('FINANCE'), style: Grimoire.label(size: 10), textAlign: TextAlign.center)),
-      ]),
-      for (final capability in kCapabilities)
-        Row(children: [
-          Expanded(flex: 3, child: Text(capability)),
-          Expanded(
-            child: Checkbox(
-              value: _manager!.contains(capability),
-              onChanged: (v) => setState(() => v == true
-                  ? _manager!.add(capability)
-                  : _manager!.remove(capability)),
-            ),
-          ),
-          Expanded(
-            child: Checkbox(
-              value: _finance!.contains(capability),
-              onChanged: (v) => setState(() => v == true
-                  ? _finance!.add(capability)
-                  : _finance!.remove(capability)),
-            ),
-          ),
-        ]),
+      PermissionsMatrix(policy: policy, onChanged: _busy ? null : (p) => setState(() => _policy = p)),
       const SizedBox(height: 10),
       Align(
         alignment: Alignment.centerLeft,

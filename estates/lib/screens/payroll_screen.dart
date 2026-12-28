@@ -69,7 +69,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
           toolbarTextStyle: Grimoire.display(18),
           actions: [
             AdaptiveActions(actions: [
-              if (s.can('payroll'))
+              if (s.can('staff-edit'))
                 AdaptiveAction(
                   label: tr('Add staff'),
                   wide: OutlinedButton(
@@ -78,7 +78,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
                   ),
                   onSelected: () => showStaffForm(context, s),
                 ),
-              if (sealed == null && s.can('payroll'))
+              if (sealed == null && s.can('payruns-run'))
                 AdaptiveAction(
                   label: 'Seal ${monthName(month.month)} pay run',
                   wide: FilledButton(
@@ -114,7 +114,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
             ),
             const SizedBox(height: 20),
             if (lines.isEmpty)
-              _NoStaff(canManage: s.can('payroll'), month: monthWords)
+              _NoStaff(canManage: s.can('staff-edit'), month: monthWords)
             else ...[
               if (sealed == null && problem != null) ...[
                 Slip(
@@ -604,7 +604,7 @@ class _PaidOverRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final over = _over;
-    final can = state.can('payroll') && !over.done;
+    final can = state.can('payruns-run') && !over.done;
     return LedgerRow(
       color: Colors.transparent,
       onTap: can ? () => _ask(context) : null,

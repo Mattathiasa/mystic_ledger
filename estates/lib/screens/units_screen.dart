@@ -42,13 +42,13 @@ class UnitsScreen extends StatelessWidget {
           // title off its own app bar.
           actions: [
             AdaptiveActions(actions: [
-              if (s.can('leases'))
+              if (s.can('leases-import'))
                 AdaptiveAction(
                   label: tr('Import tenants'),
                   wide: OutlinedButton(onPressed: () => showTenantImport(context), child: const T('IMPORT TENANTS')),
                   onSelected: () => showTenantImport(context),
                 ),
-              if (s.can('settings'))
+              if (s.can('units-edit'))
                 AdaptiveAction(
                   label: tr('Add a unit'),
                   wide: FilledButton(onPressed: () => showAddUnitDialog(context), child: const T('+ ADD UNIT')),
@@ -365,23 +365,23 @@ class _UnitDetail extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 16),
-        if (s.can('leases') || s.can('settings'))
+        if (s.can('leases-edit') || s.can('units-edit'))
           Padding(
             padding: const EdgeInsets.only(bottom: 14),
             child: Wrap(spacing: 8, runSpacing: 8, children: [
-              if (s.can('leases')) ...[
+              if (s.can('leases-edit')) ...[
                 if (lease == null)
                   FilledButton(onPressed: () => showLeaseForm(context, unit: unit), child: const T('START RENT'))
                 else ...[
                   OutlinedButton(onPressed: () => showLeaseForm(context, unit: unit, lease: lease), child: const T('EDIT RENT')),
                   OutlinedButton(onPressed: () => confirmEndLease(context, lease), child: const T('MOVE-OUT')),
-                  if (!s.hasOpeningBalance(lease.id))
+                  if (s.canAddOpeningBalance && !s.hasOpeningBalance(lease.id))
                     OutlinedButton(onPressed: () => showOpeningBalanceDialog(context, lease), child: const T('OPENING BALANCE')),
                 ],
-                if (balance > 0)
+                if (balance > 0 && s.can('messages'))
                   OutlinedButton(onPressed: () => showReminderFor(context, unit.id), child: const T('REMIND')),
               ],
-              if (s.can('settings'))
+              if (s.can('units-edit'))
                 TextButton(onPressed: () => _editUnit(context, s, unit), child: const T('EDIT UNIT')),
             ]),
           ),
@@ -418,7 +418,7 @@ class _UnitDetail extends StatelessWidget {
             ]),
           ),
           const SizedBox(height: 14),
-          if (s.can('payments') && owing.isNotEmpty)
+          if (s.can('payments-record') && owing.isNotEmpty)
             FilledButton(
               onPressed: () => showRecordPaymentSheet(context, preselect: owing.first),
               child: const T('RECORD PAYMENT'),
@@ -483,13 +483,13 @@ class _UnitDetail extends StatelessWidget {
                       ]),
                     ),
                     Amount(p.amount, signed: true, size: 14, tone: p.amount < 0 ? AmountTone.negative : AmountTone.positive),
-                    if (!p.isReversal && !reversed.contains(p.id))
+                    if (s.can('messages') && !p.isReversal && !reversed.contains(p.id))
                       IconButton(
                         tooltip: tr('Send a receipt'),
                         icon: const Icon(Icons.receipt_outlined, size: 20),
                         onPressed: () => showReceiptFor(context, p),
                       ),
-                    if (s.can('payments') && !p.isReversal && !reversed.contains(p.id))
+                    if (s.can('payments-reverse') && !p.isReversal && !reversed.contains(p.id))
                       IconButton(
                         tooltip: tr('Reverse this payment'),
                         icon: const Icon(Icons.undo, size: 20),

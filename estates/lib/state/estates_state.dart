@@ -34,7 +34,7 @@ import '../models/member.dart';
 // Screens use state.canApprove / canManage (derived from the member's role
 // SET) and role.label for stamps; re-export so they get the extension.
 export '../models/member.dart' show Member, MemberRole, MemberRolePermissions;
-export '../models/building_policy.dart' show kCapabilities;
+export '../models/building_policy.dart' show BuildingPolicy, kCapabilities;
 // Screens and the shell name push kinds; re-export so they need one import.
 export '../domain/push_kind.dart' show Nudge, PushKind;
 import '../models/money.dart';
@@ -64,18 +64,57 @@ class EstatesState extends ChangeNotifier {
       repo.watchPayments().listen((v) => _set(() => payments = v), onError: _fail),
       repo.watchExpenses().listen((v) => _set(() => expenses = [...v]..sort((a, b) => b.spentOn.compareTo(a.spentOn))),
           onError: _fail),
-      repo.watchAudit().listen((v) => _set(() => audit = [...v]..sort((a, b) => b.at.compareTo(a.at))), onError: _fail),
       repo.watchDeadlines().listen((v) => _set(() => deadlines = [...v]..sort((a, b) => a.dueDate.compareTo(b.dueDate))),
           onError: _fail),
       repo.watchAccounts().listen((v) => _set(() => accounts = [...v]..sort(_byAccount)), onError: _fail),
       repo.watchTransfers().listen((v) => _set(() => transfers = v), onError: _fail),
       repo.watchReconciliations().listen((v) => _set(() => checks = v), onError: _fail),
-      repo.watchStaff().listen((v) => _set(() => staff = [...v]..sort(_byPay)), onError: _fail),
       repo.watchSeal().listen((v) => _set(() => seal = v), onError: _fail),
-      repo.watchPolicy().listen((v) => _set(() => _policy = v), onError: _fail),
-      repo.watchPayRuns().listen((v) => _set(() => payRuns = [...v]..sort((a, b) => b.id.compareTo(a.id))),
+      repo.watchPolicy().listen(
+          (v) => _set(() {
+                _policy = v;
+                _policyLoaded = true;
+              }),
           onError: _fail),
     ]);
+  }
+
+  /// The three collections the rules refuse to a member whose page for them
+  /// is closed: salaries, pay runs and the audit scroll. They are listened to
+  /// only while that page is open, and emptied when an owner closes it.
+  late final List<_PrivateFeed> _private = [
+    _PrivateFeed(
+      open: () => canSeePayroll,
+      listen: (onError) => repo.watchStaff().listen((v) => _set(() => staff = [...v]..sort(_byPay)), onError: onError),
+      clear: () => staff = const [],
+    ),
+    _PrivateFeed(
+      open: () => canSeePayroll,
+      listen: (onError) => repo
+          .watchPayRuns()
+          .listen((v) => _set(() => payRuns = [...v]..sort((a, b) => b.id.compareTo(a.id))), onError: onError),
+      clear: () => payRuns = const [],
+    ),
+    _PrivateFeed(
+      open: () => canSeeAudit,
+      listen: (onError) => repo
+          .watchAudit()
+          .listen((v) => _set(() => _audit = [...v]..sort((a, b) => b.at.compareTo(a.at))), onError: onError),
+      clear: () => _audit = const [],
+    ),
+  ];
+
+  /// Opens and closes the private feeds to match what this person may see.
+  /// Waits for both the members and the policy: until then nobody knows.
+  void _syncPrivate() {
+    if (!accessReady || _disposed) return;
+    for (final feed in _private) {
+      feed.sync(onError: (_) {
+        // An owner closed the page and the server said so before the new
+        // policy arrived. The rest of the ledger is unaffected.
+        if (!_disposed) _set(feed.clear);
+      });
+    }
   }
 
   /// First error from any stream (typically permission-denied after the
@@ -116,7 +155,17 @@ class EstatesState extends ChangeNotifier {
   List<Invoice> _invoices = const [];
   List<Payment> payments = const [];
   List<Expense> expenses = const [];
-  List<AuditEntry> audit = const [];
+  List<AuditEntry> _audit = const [];
+
+  /// The audit scroll, newest first. Payroll lines name salaries, so they are
+  /// left out for somebody whose Payroll page is closed.
+  List<AuditEntry> get audit => canSeePayroll
+      ? _audit
+      : [
+          for (final e in _audit)
+            if (e.kind != AuditKind.payroll && !e.ref.startsWith('staff/')) e,
+        ];
+
   List<Deadline> deadlines = const [];
   List<Account> accounts = const [];
   List<Transfer> transfers = const [];
@@ -128,6 +177,8 @@ class EstatesState extends ChangeNotifier {
   List<PayRun> payRuns = const [];
 
   BuildingPolicy? _policy;
+  bool _policyLoaded = false;
+  bool _disposed = false;
 
   /// Configurable operational knobs. Falls back to BuildingPolicy()'s
   /// defaults until an owner sets any — same shape as Building's own
@@ -152,11 +203,17 @@ class EstatesState extends ChangeNotifier {
   void _set(void Function() change) {
     change();
     _views = null;
+    _syncPrivate();
     notifyListeners();
   }
 
   DateTime get today => _clock();
   bool get ready => building != null && members.isNotEmpty;
+
+  /// Whether it is known which pages this person may open. The policy comes
+  /// on its own stream, and showing the pages before it lands would flash
+  /// ones that are closed to them.
+  bool get accessReady => ready && _policyLoaded;
 
   Member? get me {
     for (final m in members) {
@@ -187,6 +244,7 @@ class EstatesState extends ChangeNotifier {
     final r = repo;
     if (r is DemoEstatesRepository) {
       r.currentUid = uid;
+      _syncPrivate();
       notifyListeners();
     }
   }
@@ -322,6 +380,7 @@ class EstatesState extends ChangeNotifier {
   /// The whole ledger as one JSON document, for an owner to keep. Nothing in
   /// the app reads it back.
   String backup() {
+    _require(canBackUp);
     final b = building!;
     return backupJson(
       building: b,
@@ -407,6 +466,7 @@ class EstatesState extends ChangeNotifier {
       invoices: _invoices,
       expenses: expenses,
       payRun: payRunFor(year, month),
+      payrollHidden: !canSeePayroll,
       deadlines: deadlines,
       rules: rules,
     );
@@ -503,7 +563,7 @@ class EstatesState extends ChangeNotifier {
     Santim withheldSantim = 0,
     String withholdingReceiptNo = '',
   }) {
-    _require(can('payments'));
+    _require(can('payments-record'));
     _requireOpen(receivedOn, 'a payment');
     _requireAccount(accountId);
     final open = owingFor(unitId);
@@ -564,7 +624,7 @@ class EstatesState extends ChangeNotifier {
   }
 
   Future<void> reversePayment(Payment p, String reason) {
-    _require(can('payments'));
+    _require(can('payments-reverse'));
     if (p.isReversal) throw StateError('A reversal cannot be reversed');
     if (reversedPaymentIds(payments).contains(p.id)) throw StateError('Already reversed');
     return repo.reversePayment(p, reason: reason);
@@ -724,7 +784,7 @@ class EstatesState extends ChangeNotifier {
   // ── Units and leases ────────────────────────────────────────────────────
 
   Future<void> addUnit({required int floor, required UnitType type, String description = ''}) {
-    _require(can('settings'));
+    _require(can('units-edit'));
     // Parking is numbered across the building; everything else per floor.
     final onFloor = type == UnitType.parking
         ? units.where((u) => u.type == UnitType.parking).length
@@ -745,7 +805,7 @@ class EstatesState extends ChangeNotifier {
   }
 
   Future<void> updateUnit(Unit unit) {
-    _require(can('settings'));
+    _require(can('units-edit'));
     return repo.saveUnit(unit, summary: 'updated unit ${unit.label}');
   }
 
@@ -755,7 +815,7 @@ class EstatesState extends ChangeNotifier {
   /// rents and VAT flags someone had already entered. Clearing a building is
   /// deliberately not possible — units are never deleted.
   Future<void> applyUnitPreset() {
-    _require(can('settings'));
+    _require(can('units-edit'));
     if (units.isNotEmpty) {
       throw ArgumentError('This building already has ${units.length} units. Edit them instead.');
     }
@@ -777,7 +837,7 @@ class EstatesState extends ChangeNotifier {
     Santim? defaultRent,
     bool? chargesVat,
   }) {
-    _require(can('settings'));
+    _require(can('units-edit'));
     if (sizeSqm != null && sizeSqm < 0) throw ArgumentError('A size cannot be negative.');
     if (defaultRent != null && defaultRent < 0) throw ArgumentError('A rent cannot be negative.');
     final affected = units.where((u) => u.floor == floor && u.type == type).toList();
@@ -845,7 +905,7 @@ class EstatesState extends ChangeNotifier {
   }
 
   Future<void> saveLease(Lease lease, {required bool isNew}) {
-    _require(can('leases'));
+    _require(can('leases-edit'));
     final problem = leaseProblem(lease);
     if (problem != null) throw ArgumentError(problem);
     final label = unit(lease.unitId)?.label ?? lease.unitId;
@@ -859,7 +919,7 @@ class EstatesState extends ChangeNotifier {
 
   /// Move-out: the lease ends on [lastDay]. Invoices already issued stay.
   Future<void> endLease(Lease lease, DateTime lastDay) {
-    _require(can('leases'));
+    _require(can('leases-edit'));
     if (lastDay.isBefore(lease.start)) throw ArgumentError('The rental cannot end before it starts.');
     final label = unit(lease.unitId)?.label ?? lease.unitId;
     return repo.saveLease(
@@ -896,7 +956,7 @@ class EstatesState extends ChangeNotifier {
 
   /// Records what [lease]'s tenant already owed before Estates was used.
   Future<void> addOpeningBalance(Lease lease, Santim amount) {
-    _require(can('leases'));
+    _require(canAddOpeningBalance);
     if (hasOpeningBalance(lease.id)) throw StateError('This rental already has an opening balance.');
     if (seal?.sealed ?? false) {
       throw ArgumentError('The opening position is sealed. What this tenant owes '
@@ -965,7 +1025,9 @@ class EstatesState extends ChangeNotifier {
   /// Returns how many leases were created. Stops at the first failure so the
   /// user can see where it stopped; rows already saved stay saved.
   Future<int> applyImport(List<ImportCheck> checks) async {
-    _require(can('leases'));
+    _require(can('leases-import'));
+    // Refused before the first row is saved, not halfway down the list.
+    if (checks.any((c) => c.ok && c.row.openingBalance > 0)) _require(can('invoices'));
     var done = 0;
     for (final c in checks.where((c) => c.ok)) {
       final row = c.row;
@@ -1084,6 +1146,8 @@ class EstatesState extends ChangeNotifier {
     int? defaultDueDay,
     Set<String>? financeCapabilities,
     Set<String>? managerCapabilities,
+    Set<String>? financeBlocked,
+    Set<String>? managerBlocked,
     required String summary,
   }) {
     _require(canManage);
@@ -1097,7 +1161,8 @@ class EstatesState extends ChangeNotifier {
       throw ArgumentError('The default due day must be a day of the month, 1 to 31.');
     }
     if ((financeCapabilities ?? const {}).any((c) => !kCapabilities.contains(c))
-        || (managerCapabilities ?? const {}).any((c) => !kCapabilities.contains(c))) {
+        || (managerCapabilities ?? const {}).any((c) => !kCapabilities.contains(c))
+        || {...?financeBlocked, ...?managerBlocked}.any((c) => !kBlockable.contains(c))) {
       throw ArgumentError('Unknown capability.');
     }
     return repo.updatePolicy(
@@ -1108,6 +1173,8 @@ class EstatesState extends ChangeNotifier {
         defaultDueDay: defaultDueDay,
         financeCapabilities: financeCapabilities,
         managerCapabilities: managerCapabilities,
+        financeBlocked: financeBlocked,
+        managerBlocked: managerBlocked,
       ),
       summary: summary,
     );
@@ -1119,6 +1186,24 @@ class EstatesState extends ChangeNotifier {
   /// so Admin's
   /// matrix is what actually decides, not a hard-coded role check.
   bool can(String capability) => myRoles.any((r) => policy.grants(r, capability));
+
+  /// Whether the page with this navigation label is open to them.
+  bool canOpen(String label) {
+    final control = pageControlFor(label);
+    return control == null || can(control);
+  }
+
+  /// What a tenant already owed is stored as an invoice, and the rules ask
+  /// for that permission as well.
+  bool get canAddOpeningBalance => can('leases-edit') && can('invoices');
+
+  /// Salaries and pay runs, wherever they would be shown.
+  bool get canSeePayroll => can('page-payroll');
+  bool get canSeeAudit => can('page-members');
+
+  /// A backup with a part missing would look complete, so it needs both of
+  /// the private pages as well as the permission itself.
+  bool get canBackUp => can('backup') && canSeePayroll && canSeeAudit;
 
   /// Ethiopian TINs and VAT registration numbers are both 10 digits.
   static bool _isTaxNumber(String v) => RegExp(r'^\d{10}$').hasMatch(v);
@@ -1223,7 +1308,7 @@ class EstatesState extends ChangeNotifier {
   /// capability — an owner always has it, finance only if the matrix
   /// grants it.
   Future<void> saveAccount(Account account, {required bool isNew}) {
-    _require(can('settings'));
+    _require(can('accounts-edit'));
     final problem = account.problem;
     if (problem != null) throw ArgumentError(problem);
     if (isNew && building?.goLiveDate == null) {
@@ -1313,7 +1398,7 @@ class EstatesState extends ChangeNotifier {
     required DateTime checkedOn,
     String note = '',
   }) {
-    _require(can('payments'));
+    _require(can('bank-check'));
     _requireAccount(accountId);
     final ledgerSaid = balanceFor(accountId, asOf: checkedOn);
     final check = Reconciliation(
@@ -1344,7 +1429,7 @@ class EstatesState extends ChangeNotifier {
   /// Adds or edits somebody on the payroll. Gated by the 'payroll'
   /// capability.
   Future<void> saveStaff(Staff person, {required bool isNew}) {
-    _require(can('payroll'));
+    _require(can('staff-edit'));
     final problem = person.problem;
     if (problem != null) throw ArgumentError(problem);
     return repo.saveStaff(
@@ -1385,7 +1470,7 @@ class EstatesState extends ChangeNotifier {
   /// Freezes the month's payroll. Gated by the 'payroll' capability, and
   /// only once — the document id is the month.
   Future<void> sealPayRun(int year, int month) {
-    _require(can('payroll'));
+    _require(can('payruns-run'));
     final problem = payRunProblemFor(year, month);
     if (problem != null) throw ArgumentError(problem);
     final lines = draftPayRun(year, month);
@@ -1412,7 +1497,7 @@ class EstatesState extends ChangeNotifier {
     PayOverKind kind, {
     required String receiptNo,
   }) {
-    _require(can('payroll'));
+    _require(can('payruns-run'));
     final receipt = receiptNo.trim();
     if (receipt.isEmpty) {
       throw ArgumentError('Enter the receipt number — it is what proves this was paid.');
@@ -1542,7 +1627,7 @@ class EstatesState extends ChangeNotifier {
     Santim? amount,
     String note = '',
   }) {
-    _require(can('settings'));
+    _require(can('deadlines-edit'));
     if (title.trim().isEmpty) throw ArgumentError('Say what is due.');
     final d = existing == null
         ? Deadline(
@@ -1562,7 +1647,7 @@ class EstatesState extends ChangeNotifier {
   }
 
   Future<void> markDeadlineDone(Deadline d, {bool done = true}) {
-    _require(can('settings'));
+    _require(can('deadlines-edit'));
     if (d.isPropertyTax) {
       if (done) throw ArgumentError('Property tax is marked paid with its receipt number.');
       return repo.saveDeadline(d.copyWith(done: false, receiptNo: ''), summary: 'reopened: "${d.title}"');
@@ -1584,7 +1669,7 @@ class EstatesState extends ChangeNotifier {
 
   /// Sets what the building pays and when, for the year still owed.
   Future<void> savePropertyTax({required Santim amount, required DateTime dueDate}) {
-    _require(can('settings'));
+    _require(can('deadlines-edit'));
     if (amount <= 0) throw ArgumentError('Enter how much property tax is due.');
     final due = propertyTaxDue;
     final day = dateOnly(dueDate);
@@ -1607,7 +1692,7 @@ class EstatesState extends ChangeNotifier {
   /// Records that [d] was paid to the government, and puts next year's in
   /// its place: the same amount, on the same Ethiopian date.
   Future<void> markPropertyTaxPaid(Deadline d, {required String receiptNo}) async {
-    _require(can('settings'));
+    _require(can('deadlines-edit'));
     final receipt = receiptNo.trim();
     if (receipt.isEmpty) throw ArgumentError('Enter the receipt number from the government office.');
     if (d.done) throw ArgumentError('That year is already marked paid.');
@@ -1650,7 +1735,7 @@ class EstatesState extends ChangeNotifier {
   }
 
   Future<void> deleteDeadline(Deadline d) {
-    _require(can('settings'));
+    _require(can('deadlines-edit'));
     return repo.deleteDeadline(d);
   }
 
@@ -1701,6 +1786,10 @@ class EstatesState extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
+    for (final feed in _private) {
+      feed.cancel();
+    }
     for (final s in _subs) {
       s.cancel();
     }
@@ -1717,4 +1806,27 @@ class ImportCheck {
   final Unit? unit;
   final String? problem;
   bool get ok => problem == null && unit != null;
+}
+
+/// A stream that runs only while [open] says so.
+class _PrivateFeed {
+  _PrivateFeed({required this.open, required this.listen, required this.clear});
+  final bool Function() open;
+  final StreamSubscription<Object?> Function(void Function(Object) onError) listen;
+  final void Function() clear;
+  StreamSubscription<Object?>? _sub;
+
+  void sync({required void Function(Object) onError}) {
+    if (open()) {
+      _sub ??= listen(onError);
+    } else if (_sub != null) {
+      cancel();
+      clear();
+    }
+  }
+
+  void cancel() {
+    _sub?.cancel();
+    _sub = null;
+  }
 }

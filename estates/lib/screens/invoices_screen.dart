@@ -54,13 +54,13 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                   ),
                   onSelected: () => _issue(context, s, toIssue.length),
                 ),
-              if (s.can('invoices') && s.owing.isNotEmpty)
+              if (s.can('invoices') && s.can('messages') && s.owing.isNotEmpty)
                 AdaptiveAction(
                   label: tr('Reminders'),
                   wide: OutlinedButton(onPressed: () => showRemindersList(context), child: const T('REMINDERS')),
                   onSelected: () => showRemindersList(context),
                 ),
-              if (s.can('payments'))
+              if (s.can('payments-record'))
                 AdaptiveAction(
                   label: tr('Record a payment'),
                   wide: FilledButton(onPressed: () => showRecordPaymentSheet(context), child: const T('+ RECORD PAYMENT')),
@@ -90,7 +90,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                   ? const Padding(padding: EdgeInsets.all(24), child: T('No invoices here.'))
                   : Column(children: [
                       for (final (i, v) in shown.indexed) ...[
-                        StaggeredEntrance(index: i, child: _InvoiceRow(view: v, canPay: s.can('payments'))),
+                        StaggeredEntrance(index: i, child: _InvoiceRow(view: v, canPay: s.can('payments-record'))),
                         const SizedBox(height: 6),
                       ],
                     ]),

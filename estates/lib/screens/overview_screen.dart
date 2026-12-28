@@ -19,6 +19,9 @@ import '../widgets/lease_alert_banner.dart';
 import 'invoices_screen.dart';
 import 'shell.dart';
 
+/// Whether a card may link to that page, or should just be a card.
+bool _open(BuildContext context, String page) => context.read<EstatesState>().canOpen(page);
+
 /// The Overview, and on a phone the "Today" tab — the same screen, laid out
 /// for the width it has.
 ///
@@ -59,12 +62,12 @@ class OverviewScreen extends StatelessWidget {
           titleTextStyle: Grimoire.display(28),
           toolbarTextStyle: Grimoire.display(18),
           actions: [
-            if (wide)
+            if (wide && s.canOpen('Reports'))
               OutlinedButton(
                 onPressed: () => EstatesShell.goTo(context, 'Reports'),
                 child: const T('EXPORT REPORT'),
               ),
-            if (wide && s.can('payments')) ...[
+            if (wide && s.can('payments-record')) ...[
               const SizedBox(width: 8),
               FilledButton(
                 onPressed: () => showRecordPaymentSheet(context),
@@ -84,7 +87,7 @@ class OverviewScreen extends StatelessWidget {
             // Also the mobile "Today" tab: this screen is what the phone's
             // first destination shows.
             LeaseAlertBanner(compact: !wide),
-            if (!wide && (s.can('payments') || s.can('expenses-enter'))) ...[
+            if (!wide && _PhoneActions.any(s)) ...[
               const SizedBox(height: 14),
               _PhoneActions(state: s),
             ],
@@ -121,7 +124,7 @@ class OverviewScreen extends StatelessWidget {
                 _Occupancy(state: s),
                 _DuesApproaching(state: s),
                 _Shares(state: s),
-                _RecentEntries(entries: s.audit.take(5).toList()),
+                if (s.canSeeAudit) _RecentEntries(entries: s.audit.take(5).toList()),
               ])
             else ...[
               // On a phone, who owes comes first: it is what somebody
@@ -134,7 +137,7 @@ class OverviewScreen extends StatelessWidget {
               const SizedBox(height: 20),
               _Shares(state: s),
               const SizedBox(height: 20),
-              _RecentEntries(entries: s.audit.take(5).toList()),
+              if (s.canSeeAudit) _RecentEntries(entries: s.audit.take(5).toList()),
             ],
           ]),
         ),
@@ -338,7 +341,7 @@ class _BankCard extends StatelessWidget {
       squircle: true,
       padding: EdgeInsets.all(wide ? 22 : 14),
       child: InkWell(
-        onTap: () => EstatesShell.goTo(context, 'Bank Accounts'),
+        onTap: _open(context, 'Bank Accounts') ? () => EstatesShell.goTo(context, 'Bank Accounts') : null,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
             [tr(a.type.label).toUpperCase(), if (wide && a.bankName.trim().isNotEmpty) a.bankName.trim()]
@@ -374,10 +377,14 @@ class _PhoneActions extends StatelessWidget {
   const _PhoneActions({required this.state});
   final EstatesState state;
 
+  /// The expense button leads to the Expenses page, so it needs that open.
+  static bool _canAddExpense(EstatesState s) => s.can('expenses-enter') && s.canOpen('Expenses');
+  static bool any(EstatesState s) => s.can('payments-record') || _canAddExpense(s);
+
   @override
   Widget build(BuildContext context) {
     final tiles = [
-      if (state.can('payments'))
+      if (state.can('payments-record'))
         _ActionTile(
           sign: '+',
           label: 'RECORD PAYMENT',
@@ -386,7 +393,7 @@ class _PhoneActions extends StatelessWidget {
           signColor: Colors.white,
           onTap: () => showRecordPaymentSheet(context),
         ),
-      if (state.can('expenses-enter'))
+      if (_canAddExpense(state))
         _ActionTile(
           sign: '−',
           label: 'ADD EXPENSE',
@@ -462,7 +469,7 @@ class _WhoOwes extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         Expanded(child: Text(tr('Who Owes'), style: Grimoire.display(22))),
-        if (owing.length > 3)
+        if (owing.length > 3 && state.canOpen('Rent & Invoices'))
           TextButton(
             onPressed: () => EstatesShell.goTo(context, 'Rent & Invoices'),
             child: T('${tr('SEE ALL')} ${owing.length}'),
@@ -605,7 +612,7 @@ class _Occupancy extends StatelessWidget {
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       GroupHeading('Occupancy by Floor',
-          action: 'Floor map', onAction: () => EstatesShell.goTo(context, 'Floors & Units')),
+          action: _open(context, 'Floors & Units') ? 'Floor map' : null, onAction: () => EstatesShell.goTo(context, 'Floors & Units')),
       const SizedBox(height: 8),
       Slip(
         padding: const EdgeInsets.all(24),
@@ -673,7 +680,7 @@ class _DuesApproaching extends StatelessWidget {
     final rows = state.owing.take(6).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       GroupHeading('Dues Approaching',
-          action: 'All invoices', onAction: () => EstatesShell.goTo(context, 'Rent & Invoices')),
+          action: _open(context, 'Rent & Invoices') ? 'All invoices' : null, onAction: () => EstatesShell.goTo(context, 'Rent & Invoices')),
       const SizedBox(height: 8),
       Slip(
         color: Grimoire.slip,
@@ -763,7 +770,7 @@ class _TaxesThisMonth extends StatelessWidget {
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       GroupHeading('Taxes This Month',
-          action: 'Tax Center', onAction: () => EstatesShell.goTo(context, 'Tax Center')),
+          action: _open(context, 'Tax Center') ? 'Tax Center' : null, onAction: () => EstatesShell.goTo(context, 'Tax Center')),
       const SizedBox(height: 8),
       Slip(
         color: Grimoire.slip,
@@ -843,7 +850,7 @@ class _TaxRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LedgerRow(
         color: Colors.transparent,
-        onTap: () => EstatesShell.goTo(context, 'Tax Center'),
+        onTap: _open(context, 'Tax Center') ? () => EstatesShell.goTo(context, 'Tax Center') : null,
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -860,7 +867,7 @@ class _TaxRow extends StatelessWidget {
             Text(when, style: Grimoire.label(size: 10, color: tone)),
           ]),
           const SizedBox(width: 4),
-          const Icon(Icons.chevron_right, size: 16, color: Grimoire.outline),
+          if (_open(context, 'Tax Center')) const Icon(Icons.chevron_right, size: 16, color: Grimoire.outline),
         ]),
       );
 }

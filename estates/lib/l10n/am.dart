@@ -881,8 +881,6 @@ const Map<String, String> amharic = {
       'የደመወዝ ክፍያ ቀን (የወሩ ቀን፣ ባዶ ከሆነ = የመጨረሻው ቀን)',
   'DEFAULT DUE DAY FOR A NEW RENTAL': 'ለአዲስ ኪራይ ነባሪ የመክፈያ ቀን',
   'WHAT MANAGER AND FINANCE CAN DO': 'የአስኪያጅና የፋይናንስ ምን ማድረግ ይችላሉ',
-  'An owner always has everything. Approving a large expense or transfer stays owner-only no matter how this is set.':
-      'ባለቤት ሁልጊዜ ሁሉንም ይይዛል። ይህ እንዴት ቢቀናበርም ትልቅ ወጪ ወይም ዝውውር ማጽደቅ የባለቤት ብቻ ሆኖ ይቀራል።',
   'OWNER': 'ባለቤት',
   'MANAGER': 'አስኪያጅ',
   'FINANCE': 'ፋይናንስ',
@@ -891,15 +889,39 @@ const Map<String, String> amharic = {
   'MEMBERS': 'አባላት',
   'Nobody holds a key yet.': 'እስካሁን ማንም ቁልፍ አልያዘም።',
   'SAVE MATRIX': 'ማትሪክስ አስቀምጥ',
-  'Invoices — issue rent invoices, send reminders':
-      'የክፍያ ጥያቄዎች — የኪራይ ክፍያ ጥያቄ ማውጣት፣ ማስታወሻ መላክ',
-  'Payments — record, reverse, check against the bank':
-      'ክፍያዎች — መመዝገብ፣ መሻር፣ ከባንክ ጋር ማመሳከር',
-  'Expenses — enter a bill': 'ወጪዎች — ክፍያ ደረሰኝ ማስገባት',
-  'Transfers — move money between accounts': 'ዝውውሮች — ገንዘብ በሂሳቦች መካከል ማዘዋወር',
-  'Rent — start, end, import tenants': 'ኪራዮች — መፈራረም፣ ማቋረጥ፣ ተከራዮችን ማስገባት',
-  'Settings — units, floors, accounts, deadlines':
-      'ቅንብሮች — ክፍሎች፣ ወለሎች፣ ሂሳቦች፣ የጊዜ ገደቦች',
-  'Payroll — staff, pay runs, paid-over records':
-      'ደመወዝ ክፍያ — ሰራተኞች፣ የደመወዝ ሩጫዎች፣ የተከፈሉ መዝገቦች',
+  'An owner always has everything. Tick a page to let a role open it, and an action to let them do it.':
+      'ባለቤት ሁልጊዜ ሁሉንም ይይዛል። አንድ ሚና ገጽ እንዲከፍት ገጹን፣ ሥራ እንዲሠራ ደግሞ ሥራውን ምልክት ያድርጉ።',
+  'PAGES THEY CAN OPEN': 'መክፈት የሚችሏቸው ገጾች',
+  'WHAT THEY CAN DO': 'ማድረግ የሚችሉት',
+  'OWNERS ONLY, ALWAYS': 'ሁልጊዜ ለባለቤቶች ብቻ',
+  'Closing Payroll also hides salaries everywhere else. Closing Members & Audit also hides recent entries. The figures on the other pages are shared between pages, so closing one of those hides the page, not the figures behind it.':
+      'ደመወዝን መዝጋት ደመወዞችን በሌሎች ገጾችም ይደብቃል። አባላትና ኦዲትን መዝጋት የቅርብ ጊዜ መዝገቦችንም ይደብቃል። የሌሎቹ ገጾች አሃዞች በገጾች መካከል የጋራ ስለሆኑ አንዱን መዝጋት ገጹን እንጂ አሃዞቹን አይደብቅም።',
+  'An action is used from its page, so leave that page open too. A backup needs Payroll and Members & Audit open.':
+      'አንድ ሥራ የሚከናወነው ከገጹ ስለሆነ ገጹንም ክፍት ያድርጉት። ምትኬ ለመውሰድ ደመወዝ እና አባላትና ኦዲት ክፍት መሆን አለባቸው።',
+  'Start, change and end a rental': 'ኪራይ መጀመር፣ መቀየርና ማቋረጥ',
+  'Import a tenant list': 'የተከራዮች ዝርዝር ማስገባት',
+  'Issue rent invoices': 'የኪራይ ክፍያ ጥያቄ ማውጣት',
+  'Send reminders and receipts': 'ማስታወሻና ደረሰኝ መላክ',
+  'Record a payment': 'ክፍያ መመዝገብ',
+  'Reverse a payment': 'ክፍያ መሻር',
+  'Check a balance against the bank': 'ቀሪ ሂሳብን ከባንክ ጋር ማመሳከር',
+  'Move money between accounts': 'ገንዘብ በሂሳቦች መካከል ማዘዋወር',
+  'Enter an expense': 'ወጪ ማስገባት',
+  'Add and change staff and salaries': 'ሰራተኞችንና ደመወዞችን መጨመርና መቀየር',
+  'Seal a pay run and record what was paid over': 'የወሩን ደመወዝ ማተምና የተከፈለውን መመዝገብ',
+  'Add and change units and floors': 'ክፍሎችንና ወለሎችን መጨመርና መቀየር',
+  'Add and change bank accounts': 'የባንክ ሂሳቦችን መጨመርና መቀየር',
+  'Set deadlines and property tax': 'የጊዜ ገደቦችንና የንብረት ግብርን ማስገባት',
+  'Copy reports, statements and the tax pack': 'ሪፖርቶችን፣ መግለጫዎችንና የግብር ሰነዶችን መቅዳት',
+  'Back up the whole ledger': 'የመዝገቡን ሙሉ ምትኬ መውሰድ',
+  'Approve or refuse a large expense or transfer': 'ትልቅ ወጪ ወይም ዝውውር ማጽደቅ ወይም መከልከል',
+  'Invite, change and remove members': 'አባላትን መጋበዝ፣ መቀየርና ማስወገድ',
+  'Change the building, its shares and its tax rates': 'የሕንፃውን መረጃ፣ ድርሻዎችንና የግብር መጣኔዎችን መቀየር',
+  'Close and reopen a month': 'ወርን መዝጋትና እንደገና መክፈት',
+  'Seal the opening balances': 'የመነሻ ቀሪ ሂሳቦችን ማተም',
+  'Change these permissions': 'እነዚህን ፈቃዶች መቀየር',
+  'That page is closed to your role. Ask an owner.': 'ያ ገጽ ለእርስዎ ሚና ዝግ ነው። ባለቤትን ይጠይቁ።',
+  'No page is open to your role': 'ለእርስዎ ሚና የተከፈተ ገጽ የለም',
+  'An owner chooses what each role sees, in Admin. Ask one to open a page for you.':
+      'እያንዳንዱ ሚና የሚያየውን ባለቤት በአስተዳደር ገጽ ይወስናል። ገጽ እንዲከፍትልዎ ባለቤትን ይጠይቁ።',
 };

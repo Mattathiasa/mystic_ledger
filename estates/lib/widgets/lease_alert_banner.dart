@@ -66,14 +66,16 @@ class LeaseAlertBanner extends StatelessWidget {
             ),
           const SizedBox(height: 6),
           Wrap(spacing: 8, children: [
-            TextButton(
-              onPressed: () => showLeaseAlertShare(context),
-              child: const T('TELL THE STAKEHOLDERS'),
-            ),
-            TextButton(
-              onPressed: () => EstatesShell.goTo(context, 'Floors & Units'),
-              child: const T('OPEN UNITS'),
-            ),
+            if (s.can('messages'))
+              TextButton(
+                onPressed: () => showLeaseAlertShare(context),
+                child: const T('TELL THE STAKEHOLDERS'),
+              ),
+            if (s.canOpen('Floors & Units'))
+              TextButton(
+                onPressed: () => EstatesShell.goTo(context, 'Floors & Units'),
+                child: const T('OPEN UNITS'),
+              ),
           ]),
         ]),
       ),
