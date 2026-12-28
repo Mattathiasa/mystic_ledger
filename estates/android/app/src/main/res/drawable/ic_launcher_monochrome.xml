@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Clarion C in one colour, for themed icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <group
+        android:pivotX="512"
+        android:pivotY="512"
+        android:scaleX="0.76"
+        android:scaleY="0.76"
+        android:translateX="24">
+        <path
+            android:pathData="M690.7 320.4A262,262 0 1,0 690.7 703.6"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="104"/>
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M426,650V424L560,366V650Z M468,460V510H518V460Z M468,546V596H518V546Z"/>
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M584,650V486L672,524V650Z"/>
+    </group>
+</vector>

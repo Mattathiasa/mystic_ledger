@@ -33,7 +33,7 @@ messaging.onBackgroundMessage((message) => {
   self.registration.showNotification(n.title ?? 'Clarion', {
     body: n.body ?? '',
     icon: '/app/icons/Icon-192.png',
-    badge: '/app/icons/Icon-192.png',
+    badge: '/app/icons/badge-96.png',
     tag: data.kind && data.id ? `${data.kind}_${data.id}` : undefined,
     data,
   });
