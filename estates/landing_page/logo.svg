@@ -1,9 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <!-- Open Profile Frame (the "window" connecting owners & building) -->
-  <path d="M9 5H6.5C5.67 5 5 5.67 5 6.5V25.5C5 26.33 5.67 27 6.5 27H9" stroke="#FFE088" stroke-width="2.5" stroke-linecap="round"/>
-  <path d="M23 5H25.5C26.33 5 27 5.67 27 6.5V25.5C27 26.33 26.33 27 25.5 27H23" stroke="#FFE088" stroke-width="2.5" stroke-linecap="round"/>
-  <!-- Three Clear Building / Ledger Floors inside -->
-  <line x1="10.5" y1="11" x2="21.5" y2="11" stroke="#D4AF37" stroke-width="2.5" stroke-linecap="round"/>
-  <line x1="10.5" y1="16" x2="21.5" y2="16" stroke="#FFE088" stroke-width="2.5" stroke-linecap="round"/>
-  <line x1="10.5" y1="21" x2="17.5" y2="21" stroke="#D4AF37" stroke-width="2.5" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="150 192 640 640">
+  <!-- The Clarion C around the building. Same mark as design/icon/. -->
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE088"/><stop offset="1" stop-color="#D4AF37"/></linearGradient></defs>
+<path d="M690.7 320.4A262 262 0 1 0 690.7 703.6" fill="none" stroke="url(#g)" stroke-width="104"/>
+<path d="M426 650V424L560 366V650Z" fill="#FBFBE2"/><path d="M584 650V486L672 524V650Z" fill="#FBFBE2"/>
+<g fill="#1B1D0E"><rect x="468" y="460" width="50" height="50" rx="5"/><rect x="468" y="546" width="50" height="50" rx="5"/></g>
 </svg>
