@@ -64,6 +64,25 @@ class Invoice {
 
   Santim get total => rent + vat;
 
+  Invoice asVoided() => Invoice(
+        id: id,
+        number: number,
+        leaseId: leaseId,
+        unitId: unitId,
+        unitLabel: unitLabel,
+        tenantName: tenantName,
+        year: year,
+        month: month,
+        rent: rent,
+        vat: vat,
+        dueDate: dueDate,
+        issuedAt: issuedAt,
+        voided: true,
+        kind: kind,
+        from: from,
+        to: to,
+      );
+
   bool isFor(int y, int m) => year == y && month == m;
 
   static String idFor(String leaseId, int year, int month) =>

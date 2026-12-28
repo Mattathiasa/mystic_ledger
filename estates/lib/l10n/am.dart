@@ -94,6 +94,19 @@ const Map<String, String> amharic = {
   'Send a receipt': 'ደረሰኝ ላክ',
   'Reverse this payment': 'ይህን ክፍያ ቀልብስ',
   'REVERSE': 'ቀልብስ',
+  // Voiding an invoice.
+  'Void': 'ሻር',
+  'VOID INVOICE': 'የክፍያ ጥያቄውን ሻር',
+  'Void this invoice': 'ይህን የክፍያ ጥያቄ ሻር',
+  'Reverse the payment first': 'መጀመሪያ ክፍያውን ይቀልብሱ',
+  'has been paid on this invoice. Reverse that payment under Payment History on the unit, then void the invoice.':
+      'ለዚህ የክፍያ ጥያቄ ተከፍሏል። ክፍያውን በክፍሉ የክፍያ ታሪክ ውስጥ ይቀልብሱ፣ ከዚያ የክፍያ ጥያቄውን ይሻሩ።',
+  'The tenant no longer owes it. It stays in the ledger marked void, and this cannot be undone.':
+      'ተከራዩ ከእንግዲህ ይህን ዕዳ የለበትም። በመዝገቡ ውስጥ ተሽሯል ተብሎ ይቆያል፤ ይህ ሊመለስ አይችልም።',
+  'If the stay got shorter or longer, change its last day and the right days can be invoiced. The same days cannot be invoiced again.':
+      'ቆይታው ካጠረ ወይም ከረዘመ የመጨረሻ ቀኑን ይቀይሩ፤ ትክክለኛዎቹ ቀናት ሊጠየቁ ይችላሉ። ያው ቀናት እንደገና ሊጠየቁ አይችሉም።',
+  'An opening balance cannot be entered again for this rental.': 'ለዚህ ኪራይ የመነሻ ዕዳ እንደገና ሊገባ አይችልም።',
+  'This month cannot be invoiced again for this rental.': 'ይህ ወር ለዚህ ኪራይ እንደገና ሊጠየቅ አይችልም።',
   'REASON (REQUIRED)': 'ምክንያት (ግዴታ)',
   'The original entry stays in the ledger. A reversal entry cancels it, and both appear in the audit scroll.':
       'የመጀመሪያው መዝገብ ይቆያል። የመቀልበሻ መዝገብ ይሰርዘዋል፤ ሁለቱም በኦዲት መዝገቡ ውስጥ ይታያሉ።',
@@ -125,8 +138,8 @@ const Map<String, String> amharic = {
   'day': 'ቀን',
   'Choose the last day charged': 'የሚከፈልበትን የመጨረሻ ቀን ይምረጡ',
   'Last day charged': 'የሚከፈልበት የመጨረሻ ቀን',
-  'Extra days get an invoice of their own. Days already invoiced stay charged, even if the stay ends sooner.':
-      'ተጨማሪ ቀናት የራሳቸው የክፍያ ጥያቄ ይወጣላቸዋል። አስቀድመው የተጠየቁ ቀናት ቆይታው ቀድሞ ቢያበቃም ይከፈላሉ።',
+  'Extra days get an invoice of their own. If the stay ends sooner, void its invoice and issue it again.':
+      'ተጨማሪ ቀናት የራሳቸው የክፍያ ጥያቄ ይወጣላቸዋል። ቆይታው ቀድሞ ካበቃ የክፍያ ጥያቄውን ሽረው እንደገና ያውጡ።',
   'The first day of the stay': 'የቆይታው የመጀመሪያ ቀን',
   'EDIT UNIT': 'ክፍሉን አስተካክል',
   'MOVE-OUT': 'ለቀቀ',
@@ -901,6 +914,7 @@ const Map<String, String> amharic = {
   'Start, change and end a rental': 'ኪራይ መጀመር፣ መቀየርና ማቋረጥ',
   'Import a tenant list': 'የተከራዮች ዝርዝር ማስገባት',
   'Issue rent invoices': 'የኪራይ ክፍያ ጥያቄ ማውጣት',
+  'Void an invoice': 'የክፍያ ጥያቄ መሻር',
   'Send reminders and receipts': 'ማስታወሻና ደረሰኝ መላክ',
   'Record a payment': 'ክፍያ መመዝገብ',
   'Reverse a payment': 'ክፍያ መሻር',

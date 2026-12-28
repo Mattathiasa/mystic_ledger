@@ -460,7 +460,19 @@ describe('invoices', () => {
 
   it('an invoice can be voided but never edited otherwise', async () => {
     await assertFails(updateDoc(doc(as('fin'), path('invoices', 'L1_202612')), { rent: 1 }));
-    await assertSucceeds(updateDoc(doc(as('fin'), path('invoices', 'L1_202612')), { voided: true }));
+    const ref = (db) => doc(db, path('invoices', 'L1_202612'));
+    const voidIt = (uid, entry, invoice = { voided: true }) => {
+      const db = as(uid);
+      const b = writeBatch(db);
+      b.update(ref(db), invoice);
+      if (entry) b.set(doc(db, path('audit', 'void_L1_202612')), audit(uid, entry));
+      return b.commit();
+    };
+    await assertFails(voidIt('fin', null)); // nobody would know who, or why
+    await assertFails(voidIt('fin', 'setting'));
+    await assertFails(voidIt('fin', 'invoice', { voided: true, rent: 1 }));
+    await assertSucceeds(voidIt('fin', 'invoice'));
+    await assertFails(updateDoc(ref(as('fin')), { voided: false }));
   });
 
   it('finance without "invoices" cannot issue one, but can once the matrix grants it', async () => {
@@ -1715,6 +1727,30 @@ describe('pages and single actions', () => {
       await seed({ financeBlocked: Object.keys(writes).filter((p) => p !== part) });
       await assertSucceeds(write(as('fin')));
     }
+  });
+
+  it('issuing and voiding an invoice are separate', async () => {
+    const voidIt = (uid) => {
+      const db = as(uid);
+      return writeBatch(db)
+        .update(doc(db, path('invoices', 'L1_202612')), { voided: true })
+        .set(doc(db, path('audit', 'void_L1_202612')), audit(uid, 'invoice')).commit();
+    };
+    const issue = (uid) => {
+      const db = as(uid);
+      return writeBatch(db)
+        .set(doc(db, path('invoices', 'L2_202612')), {
+          number: 'INV-2', leaseId: 'L2', unitId: 'u', unitLabel: '3-03', tenantName: 'T', year: 2026, month: 12,
+          rent: 100000, vat: 0, dueDate: ts(2026, 12, 5), issuedAt: ts(2026, 12, 1), voided: false, kind: 'rent',
+          issueAuditId: 'issue1',
+        })
+        .set(doc(db, path('audit', 'issue1')), audit(uid, 'invoice')).commit();
+    };
+    await seed({ financeBlocked: ['invoices-void'], managerBlocked: ['invoices-issue'] });
+    await assertFails(voidIt('fin'));
+    await assertFails(issue('mgr'));
+    await assertSucceeds(issue('fin'));
+    await assertSucceeds(voidIt('mgr'));
   });
 
   it('an importer may add a rental but not change one', async () => {

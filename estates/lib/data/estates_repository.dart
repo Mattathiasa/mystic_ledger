@@ -60,6 +60,10 @@ abstract class EstatesRepository {
   /// are skipped by the caller; the rules refuse overwrites anyway.
   Future<void> issueInvoices(List<Invoice> invoices, {required String summary});
 
+  /// Marks [invoice] void, with its audit line in the same write. The invoice
+  /// stays in the ledger; it only stops being owed.
+  Future<void> voidInvoice(Invoice invoice, {required String summary});
+
   Future<void> recordPayment(Payment payment, {required String summary});
 
   /// Records a negative payment that cancels [original].

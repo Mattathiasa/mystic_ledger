@@ -555,7 +555,7 @@ service cloud.firestore {
       // ── Invoices: created in an audited batch, only ever voided ──────────
       match /invoices/{id} {
         allow read: if isMember();
-        allow create: if can('invoices')
+        allow create: if canDo('invoices', 'invoices-issue')
           && isAmount(data().rent)
           && data().vat is int && data().vat >= 0
           && data().year is int && data().month is int && data().month >= 1 && data().month <= 12
@@ -580,10 +580,15 @@ service cloud.firestore {
           )
           && getAfter(auditPath(data().issueAuditId)).data.kind == 'invoice'
           && getAfter(auditPath(data().issueAuditId)).data.at == request.time;
-        allow update: if can('invoices')
+        allow update: if canDo('invoices', 'invoices-void')
           && resource.data.dueDate > closedThrough()
           && data().diff(resource.data).affectedKeys().hasOnly(['voided'])
-          && resource.data.voided == false && data().voided == true;
+          && resource.data.voided == false && data().voided == true
+          // A sealed opening position stays as it was sealed.
+          && (!('kind' in resource.data) || resource.data.kind != 'opening' || !sealedNow())
+          // Whoever voids one says so, and why, in the same write.
+          && !exists(auditPath('void_' + id)) && existsAfter(auditPath('void_' + id))
+          && getAfter(auditPath('void_' + id)).data.kind == 'invoice';
         allow delete: if false;
       }
 
@@ -738,12 +743,13 @@ service cloud.firestore {
         function blockedListOk(key) {
           return !(key in data()) || (
             data()[key] is list
-            && data()[key].size() <= 24
+            && data()[key].size() <= 30
             && data()[key].hasOnly([
                  'page-overview', 'page-units', 'page-rent', 'page-accounts',
                  'page-expenses', 'page-payroll', 'page-tax', 'page-reports',
                  'page-members', 'page-admin',
                  'leases-edit', 'leases-import', 'messages',
+                 'invoices-issue', 'invoices-void',
                  'payments-record', 'payments-reverse', 'bank-check',
                  'staff-edit', 'payruns-run',
                  'units-edit', 'accounts-edit', 'deadlines-edit',

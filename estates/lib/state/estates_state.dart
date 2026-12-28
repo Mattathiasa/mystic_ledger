@@ -530,11 +530,42 @@ class EstatesState extends ChangeNotifier {
   }
 
   Future<int> issueInvoices(int year, int month, String periodLabel) async {
-    _require(can('invoices'));
+    _require(can('invoices-issue'));
     _requireOpen(DateTime(year, month + 1, 0), 'invoices for this month');
     final list = invoicesToIssue(year, month);
     await repo.issueInvoices(list, summary: 'issued ${list.length} rent invoices for $periodLabel');
     return list.length;
+  }
+
+  /// Whether to offer voiding [i] at all: allowed, not void already, and not
+  /// in a part of the books that is settled.
+  bool canVoid(Invoice i) =>
+      can('invoices-void') && !i.voided && !isClosed(i.dueDate) && !(i.isOpening && (seal?.sealed ?? false));
+
+  /// Cancels an invoice that should not have been issued. It stays in the
+  /// ledger marked void, and nobody owes it any more.
+  Future<void> voidInvoice(Invoice invoice, {required String reason}) {
+    _require(can('invoices-void'));
+    final why = reason.trim();
+    if (why.isEmpty) throw ArgumentError('Say why the invoice is being voided.');
+    // Read again from the ledger: a payment may have arrived, or somebody
+    // else may have voided it, while the dialog was open.
+    final view = invoiceViews.where((v) => v.invoice.id == invoice.id).firstOrNull;
+    if (view == null) throw ArgumentError('That invoice is no longer in the ledger.');
+    final i = view.invoice;
+    if (i.voided) throw ArgumentError('That invoice is already void.');
+    if (view.paid != 0) {
+      throw ArgumentError('${Money.format(view.paid)} has been paid on this invoice. '
+          'Reverse that payment first, or the money would belong to nothing.');
+    }
+    if (i.isOpening && (seal?.sealed ?? false)) {
+      throw ArgumentError('The opening position is sealed, so this opening balance cannot be voided.');
+    }
+    _requireOpen(i.dueDate, 'voiding an invoice');
+    return repo.voidInvoice(
+      i,
+      summary: 'voided ${i.number}, ${Money.format(i.total)} for ${i.tenantName} (${i.unitLabel}): $why',
+    );
   }
 
   /// Unpaid invoices for one unit, oldest first.
@@ -1027,7 +1058,7 @@ class EstatesState extends ChangeNotifier {
   Future<int> applyImport(List<ImportCheck> checks) async {
     _require(can('leases-import'));
     // Refused before the first row is saved, not halfway down the list.
-    if (checks.any((c) => c.ok && c.row.openingBalance > 0)) _require(can('invoices'));
+    if (checks.any((c) => c.ok && c.row.openingBalance > 0)) _require(can('invoices-issue'));
     var done = 0;
     for (final c in checks.where((c) => c.ok)) {
       final row = c.row;
@@ -1195,7 +1226,7 @@ class EstatesState extends ChangeNotifier {
 
   /// What a tenant already owed is stored as an invoice, and the rules ask
   /// for that permission as well.
-  bool get canAddOpeningBalance => can('leases-edit') && can('invoices');
+  bool get canAddOpeningBalance => can('leases-edit') && can('invoices-issue');
 
   /// Salaries and pay runs, wherever they would be shown.
   bool get canSeePayroll => can('page-payroll');

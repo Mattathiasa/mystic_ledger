@@ -83,7 +83,7 @@ class OverviewScreen extends StatelessWidget {
             Text(tr(eyebrow).toUpperCase(), style: Grimoire.label(size: 11)),
             const SizedBox(height: 16),
             _BankCards(state: s, wide: wide),
-            if (s.can('invoices')) _IssueBanner(state: s),
+            if (s.can('invoices-issue')) _IssueBanner(state: s),
             // Also the mobile "Today" tab: this screen is what the phone's
             // first destination shows.
             LeaseAlertBanner(compact: !wide),

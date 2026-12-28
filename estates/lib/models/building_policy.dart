@@ -61,7 +61,8 @@ const List<AccessControl> kPageControls = [
 const List<AccessControl> kActionControls = [
   AccessControl('leases-edit', 'Start, change and end a rental', parent: 'leases'),
   AccessControl('leases-import', 'Import a tenant list', parent: 'leases'),
-  AccessControl('invoices', 'Issue rent invoices', parent: 'invoices'),
+  AccessControl('invoices-issue', 'Issue rent invoices', parent: 'invoices'),
+  AccessControl('invoices-void', 'Void an invoice', parent: 'invoices'),
   AccessControl('messages', 'Send reminders and receipts'),
   AccessControl('payments-record', 'Record a payment', parent: 'payments'),
   AccessControl('payments-reverse', 'Reverse a payment', parent: 'payments'),

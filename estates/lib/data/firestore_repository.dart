@@ -220,6 +220,15 @@ class FirestoreEstatesRepository implements EstatesRepository {
   }
 
   @override
+  Future<void> voidInvoice(Invoice invoice, {required String summary}) async {
+    // The rules look for the audit entry under exactly this id.
+    final batch = _db.batch()
+      ..update(_col('invoices').doc(invoice.id), {'voided': true})
+      ..set(_col('audit').doc('void_${invoice.id}'), _audit(AuditKind.invoice, summary, 'invoices/${invoice.id}'));
+    await _commit(batch);
+  }
+
+  @override
   Future<void> recordPayment(Payment payment, {required String summary}) async {
     final batch = _db.batch();
     batch.set(_col('payments').doc(payment.id), {

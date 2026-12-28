@@ -221,7 +221,7 @@ class _LeaseFormState extends State<_LeaseForm> {
               padding: const EdgeInsets.only(top: 6),
               child: Text(
                 tr(_daily
-                    ? 'Extra days get an invoice of their own. Days already invoiced stay charged, even if the stay ends sooner.'
+                    ? 'Extra days get an invoice of their own. If the stay ends sooner, void its invoice and issue it again.'
                     : 'A new rent applies to invoices issued from now on. Invoices already issued keep their amounts.'),
                 style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Grimoire.inkSoft),
               ),
