@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status-bar icon. Android keeps only the alpha channel, so the full-colour
+     launcher icon would show as a solid square there. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <group
+        android:pivotX="512"
+        android:pivotY="512"
+        android:scaleX="1"
+        android:scaleY="1"
+        android:translateX="24">
+        <path
+            android:pathData="M741.2 274.6A330,330 0 1,0 741.2 749.4"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="150"/>
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M392,700V424L560,346V700Z"/>
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M622,700V486L748,540V700Z"/>
+    </group>
+</vector>

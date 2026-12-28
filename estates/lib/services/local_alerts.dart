@@ -46,7 +46,9 @@ class LocalAlerts {
       tz.setLocalLocation(tz.UTC);
     }
 
-    const android = AndroidInitializationSettings('@mipmap/ic_launcher');
+    // Not the launcher icon: Android draws only its alpha here, so a filled
+    // icon would show as a blank square.
+    const android = AndroidInitializationSettings('ic_notification');
     const darwin = DarwinInitializationSettings(
       // Asked for at the first arm instead, so the prompt arrives when the
       // building has something to remind anybody about.
