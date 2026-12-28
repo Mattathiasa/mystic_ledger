@@ -460,7 +460,19 @@ describe('invoices', () => {
 
   it('an invoice can be voided but never edited otherwise', async () => {
     await assertFails(updateDoc(doc(as('fin'), path('invoices', 'L1_202612')), { rent: 1 }));
-    await assertSucceeds(updateDoc(doc(as('fin'), path('invoices', 'L1_202612')), { voided: true }));
+    const ref = (db) => doc(db, path('invoices', 'L1_202612'));
+    const voidIt = (uid, entry, invoice = { voided: true }) => {
+      const db = as(uid);
+      const b = writeBatch(db);
+      b.update(ref(db), invoice);
+      if (entry) b.set(doc(db, path('audit', 'void_L1_202612')), audit(uid, entry));
+      return b.commit();
+    };
+    await assertFails(voidIt('fin', null)); // nobody would know who, or why
+    await assertFails(voidIt('fin', 'setting'));
+    await assertFails(voidIt('fin', 'invoice', { voided: true, rent: 1 }));
+    await assertSucceeds(voidIt('fin', 'invoice'));
+    await assertFails(updateDoc(ref(as('fin')), { voided: false }));
   });
 
   it('finance without "invoices" cannot issue one, but can once the matrix grants it', async () => {

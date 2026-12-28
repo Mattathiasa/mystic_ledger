@@ -129,8 +129,18 @@ and `Lease.rent` is the rent for ONE period — still stored as `monthlyRent`.
 - The rules stop the *same* days being invoiced twice; only the app stops
   *overlapping* ones, because rules cannot list a rental's other invoices.
 - The period cannot change once a rental has invoices.
-- There is still no "void invoice" button anywhere, so a stay cut short after
-  it was invoiced cannot be reduced. Known gap.
+- A stay cut short after it was invoiced: void the invoice, change the last
+  day, and the right days come up to be issued.
+
+### Voiding an invoice
+
+`voidInvoice` needs the `invoices` capability, a reason, an open month and
+**nothing paid on it** (reverse the payment first). The rules want the audit
+entry `void_<invoiceId>` in the same batch, but cannot see payments, so the
+nothing-paid check is the app's alone. A void is final, and because invoice
+ids are deterministic the same month (or the same run of days) can never be
+invoiced again; the dialog says so. Known gap: a month issued at the wrong
+rent cannot be voided and reissued at the right one.
 
 ### Property tax
 

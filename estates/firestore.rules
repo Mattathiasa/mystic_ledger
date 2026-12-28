@@ -544,7 +544,12 @@ service cloud.firestore {
         allow update: if can('invoices')
           && resource.data.dueDate > closedThrough()
           && data().diff(resource.data).affectedKeys().hasOnly(['voided'])
-          && resource.data.voided == false && data().voided == true;
+          && resource.data.voided == false && data().voided == true
+          // A sealed opening position stays as it was sealed.
+          && (!('kind' in resource.data) || resource.data.kind != 'opening' || !sealedNow())
+          // Whoever voids one says so, and why, in the same write.
+          && !exists(auditPath('void_' + id)) && existsAfter(auditPath('void_' + id))
+          && getAfter(auditPath('void_' + id)).data.kind == 'invoice';
         allow delete: if false;
       }
 

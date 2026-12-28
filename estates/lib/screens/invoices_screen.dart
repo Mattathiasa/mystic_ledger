@@ -73,7 +73,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
           padding: pageCritical(context),
           sliver: SliverList.list(children: [
             Text(
-              tr('${monthName(today.month)} ${today.year} · ${all.where((v) => v.invoice.isFor(today.year, today.month)).length} invoices this month').toUpperCase(),
+              tr('${monthName(today.month)} ${today.year} · ${all.where((v) => !v.invoice.voided && v.invoice.isFor(today.year, today.month)).length} invoices this month').toUpperCase(),
               style: Grimoire.label(size: 11),
             ),
             const SizedBox(height: 20),
@@ -81,6 +81,10 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
               _chip('All · ${all.length}', _filter == null, () => setState(() => _filter = null)),
               for (final st in const [InvoiceStatus.paid, InvoiceStatus.due, InvoiceStatus.partial, InvoiceStatus.overdue])
                 _chip('${st.name} · ${count(st)}', _filter == st, () => setState(() => _filter = st)),
+              // Most buildings never void one, so the chip waits until there is.
+              if (count(InvoiceStatus.voided) > 0)
+                _chip('${tr('VOID')} · ${count(InvoiceStatus.voided)}', _filter == InvoiceStatus.voided,
+                    () => setState(() => _filter = InvoiceStatus.voided)),
             ]),
             const SizedBox(height: 16),
             Slip(
@@ -90,7 +94,13 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                   ? const Padding(padding: EdgeInsets.all(24), child: T('No invoices here.'))
                   : Column(children: [
                       for (final (i, v) in shown.indexed) ...[
-                        StaggeredEntrance(index: i, child: _InvoiceRow(view: v, canPay: s.can('payments'))),
+                        StaggeredEntrance(index: i, child: _InvoiceRow(
+                            view: v,
+                            canPay: s.can('payments'),
+                            // A paid invoice is voided from its unit, where the
+                            // payment to reverse first is on the same page.
+                            onVoid: v.paid == 0 && s.canVoid(v.invoice) ? () => showVoidInvoice(context, v) : null,
+                          )),
                         const SizedBox(height: 6),
                       ],
                     ]),
@@ -133,9 +143,10 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
 }
 
 class _InvoiceRow extends StatelessWidget {
-  const _InvoiceRow({required this.view, required this.canPay});
+  const _InvoiceRow({required this.view, required this.canPay, this.onVoid});
   final InvoiceView view;
   final bool canPay;
+  final VoidCallback? onVoid;
 
   @override
   Widget build(BuildContext context) {
@@ -168,6 +179,12 @@ class _InvoiceRow extends StatelessWidget {
               view.status,
               text: view.status == InvoiceStatus.overdue ? '${view.daysLate}d late' : null,
             ),
+            if (onVoid != null)
+              IconButton(
+                tooltip: tr('Void this invoice'),
+                icon: const Icon(Icons.block, size: 18),
+                onPressed: onVoid,
+              ),
             if (tappable) ...[
               const SizedBox(width: 4),
               const Icon(Icons.chevron_right, size: 16, color: Grimoire.outline),
@@ -189,6 +206,78 @@ class _InvoiceRow extends StatelessWidget {
           Text(value, style: Grimoire.figure(13, color: color, weight: bold ? FontWeight.w800 : FontWeight.w600)),
         ]),
       );
+}
+
+// ── Void an invoice ───────────────────────────────────────────────────────
+
+/// Asks why, then voids [view]'s invoice. One with money on it says what has
+/// to be reversed first instead.
+Future<void> showVoidInvoice(BuildContext context, InvoiceView view) async {
+  final s = context.read<EstatesState>();
+  final inv = view.invoice;
+  if (view.paid != 0) {
+    await showGrimoireDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: Grimoire.parchment,
+        title: T('Reverse the payment first', style: Grimoire.display(22)),
+        content: Text('${Money.format(view.paid)} ${tr('has been paid on this invoice. Reverse that payment under '
+            'Payment History on the unit, then void the invoice.')}'),
+        actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const T('OK'))],
+      ),
+    );
+    return;
+  }
+  final reason = TextEditingController();
+  final ok = await showGrimoireDialog<bool>(
+    context: context,
+    builder: (c) => StatefulBuilder(
+      builder: (c, setLocal) => AlertDialog(
+        backgroundColor: Grimoire.parchment,
+        title: Text('${tr('Void')} ${inv.number}?', style: Grimoire.display(22)),
+        content: SizedBox(
+          width: 420,
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${inv.tenantName} · ${invoiceLabel(inv)} · ${Money.format(inv.total)} ETB',
+                style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            const T('The tenant no longer owes it. It stays in the ledger marked void, and this cannot be undone.'),
+            const SizedBox(height: 8),
+            T(
+              inv.isDaily
+                  ? 'If the stay got shorter or longer, change its last day and the right days can be invoiced. The same days cannot be invoiced again.'
+                  : inv.isOpening
+                      ? 'An opening balance cannot be entered again for this rental.'
+                      : 'This month cannot be invoiced again for this rental.',
+              style: const TextStyle(color: Grimoire.oxblood, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: reason,
+              decoration: InputDecoration(labelText: tr('REASON (REQUIRED)')),
+              onChanged: (_) => setLocal(() {}),
+            ),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const T('Cancel')),
+          FilledButton(
+            onPressed: reason.text.trim().isEmpty ? null : () => Navigator.pop(c, true),
+            child: const T('VOID INVOICE'),
+          ),
+        ],
+      ),
+    ),
+  );
+  final text = reason.text;
+  reason.dispose();
+  if (ok != true || !context.mounted) return;
+  try {
+    await s.voidInvoice(inv, reason: text);
+    if (context.mounted) showSuccess(context, 'Invoice voided');
+  } catch (e) {
+    if (context.mounted) showResult(context, e is ArgumentError ? '${e.message}' : 'Could not void it: $e');
+  }
 }
 
 // ── Record a payment ──────────────────────────────────────────────────────

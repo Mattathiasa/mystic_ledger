@@ -139,6 +139,12 @@ class DemoEstatesRepository implements EstatesRepository {
   }
 
   @override
+  Future<void> voidInvoice(Invoice invoice, {required String summary}) async {
+    _invoices.put([for (final i in _invoices.items) i.id == invoice.id ? i.asVoided() : i]);
+    _log(AuditKind.invoice, summary, 'invoices/${invoice.id}');
+  }
+
+  @override
   Future<void> recordPayment(Payment payment, {required String summary}) async {
     _payments.put([payment, ..._payments.items]);
     _log(payment.isReversal ? AuditKind.reversal : AuditKind.payment, summary, 'payments/${payment.id}');

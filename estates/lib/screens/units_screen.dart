@@ -449,6 +449,12 @@ class _UnitDetail extends StatelessWidget {
                     Amount(v.invoice.total, size: 14),
                     const SizedBox(width: 10),
                     Stamp.forStatus(v.status),
+                    if (s.canVoid(v.invoice))
+                      IconButton(
+                        tooltip: tr('Void this invoice'),
+                        icon: const Icon(Icons.block, size: 20),
+                        onPressed: () => showVoidInvoice(context, v),
+                      ),
                   ]),
                 ),
                 const SizedBox(height: 6),
