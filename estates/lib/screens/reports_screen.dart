@@ -147,37 +147,39 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 ),
               ]),
             ]),
-            const SizedBox(height: 24),
-            Slip(
-              color: Grimoire.goldWash,
-              tiltDegrees: -0.3,
-              squircle: true,
-              padding: const EdgeInsets.all(22),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                T('Export for the Accountant', style: Grimoire.display(22, color: Grimoire.onGoldWash)),
-                const SizedBox(height: 4),
-                const Text(
-                  'Each button copies a table for this month. Paste it into Excel or Google Sheets; numbers stay numbers.',
-                  style: TextStyle(color: Grimoire.onGoldWash),
-                ),
-                const SizedBox(height: 12),
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  FilledButton(
-                    onPressed: () => export('Rent roll', rentRollCsv(s.invoiceViews, m.year, m.month)),
-                    child: const T('RENT ROLL'),
+            if (s.can('export')) ...[
+              const SizedBox(height: 24),
+              Slip(
+                color: Grimoire.goldWash,
+                tiltDegrees: -0.3,
+                squircle: true,
+                padding: const EdgeInsets.all(22),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  T('Export for the Accountant', style: Grimoire.display(22, color: Grimoire.onGoldWash)),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Each button copies a table for this month. Paste it into Excel or Google Sheets; numbers stay numbers.',
+                    style: TextStyle(color: Grimoire.onGoldWash),
                   ),
-                  FilledButton(
-                    onPressed: () => export('Payments', paymentsCsv(s.payments, unitLabels, m.year, m.month)),
-                    child: const T('PAYMENTS'),
-                  ),
-                  FilledButton(
-                    onPressed: () => export('Expenses', expensesCsv(s.expenses, m.year, m.month,
-                        accountNames: {for (final a in s.accounts) a.id: a.subtitle.isEmpty ? a.type.label : '${a.type.label} · ${a.subtitle}'})),
-                    child: const T('EXPENSES'),
-                  ),
+                  const SizedBox(height: 12),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    FilledButton(
+                      onPressed: () => export('Rent roll', rentRollCsv(s.invoiceViews, m.year, m.month)),
+                      child: const T('RENT ROLL'),
+                    ),
+                    FilledButton(
+                      onPressed: () => export('Payments', paymentsCsv(s.payments, unitLabels, m.year, m.month)),
+                      child: const T('PAYMENTS'),
+                    ),
+                    FilledButton(
+                      onPressed: () => export('Expenses', expensesCsv(s.expenses, m.year, m.month,
+                          accountNames: {for (final a in s.accounts) a.id: a.subtitle.isEmpty ? a.type.label : '${a.type.label} · ${a.subtitle}'})),
+                      child: const T('EXPENSES'),
+                    ),
+                  ]),
                 ]),
-              ]),
-            ),
+              ),
+            ],
           ]),
         ),
       ],

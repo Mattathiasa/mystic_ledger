@@ -22,6 +22,7 @@ import '../state/estates_state.dart';
 import '../theme/estates_theme.dart';
 import '../widgets/ethiopian_date_field.dart';
 import '../widgets/grimoire_widgets.dart';
+import '../widgets/permissions_matrix.dart';
 import '../widgets/responsive.dart';
 import 'deadlines.dart';
 import 'import_screen.dart';
@@ -108,10 +109,11 @@ class _AdminScreenState extends State<AdminScreen> {
                 child: const T('BLANK SPREADSHEET'),
               ),
               const SizedBox(width: 8),
-              OutlinedButton(
-                onPressed: () => _copyBackup(context, s),
-                child: const T('BACK UP EVERYTHING'),
-              ),
+              if (s.canBackUp)
+                OutlinedButton(
+                  onPressed: () => _copyBackup(context, s),
+                  child: const T('BACK UP EVERYTHING'),
+                ),
               const SizedBox(width: 8),
             ],
             FilledButton(
@@ -142,17 +144,22 @@ class _AdminScreenState extends State<AdminScreen> {
                   },
                   child: const T('BLANK SPREADSHEET'),
                 ),
-                OutlinedButton(
-                  onPressed: () => _copyBackup(context, s),
-                  child: const T('BACK UP EVERYTHING'),
-                ),
+                if (s.canBackUp)
+                  OutlinedButton(
+                    onPressed: () => _copyBackup(context, s),
+                    child: const T('BACK UP EVERYTHING'),
+                  ),
               ]),
             ],
             const SizedBox(height: 10),
             const Observation('Everything the ledger needs to know before the first real payment. '
                 'Saved as you type; locked when you seal it.'),
             const SizedBox(height: 18),
-            _ProgressStrip(steps: steps, onTap: _goTo),
+            _ProgressStrip(
+              // Without the staff list the chip could only say something untrue.
+              steps: [for (final x in steps) if (x.id != SetupStepId.staff || s.canSeePayroll) x],
+              onTap: _goTo,
+            ),
             const SizedBox(height: 22),
             KeyedSubtree(
               key: _anchors[SetupStepId.building],
@@ -183,14 +190,19 @@ class _AdminScreenState extends State<AdminScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            KeyedSubtree(key: _anchors[SetupStepId.accounts], child: _AccountsSection(state: s, canEdit: s.can('settings'))),
+            KeyedSubtree(key: _anchors[SetupStepId.accounts], child: _AccountsSection(state: s, canEdit: s.can('accounts-edit'))),
             const SizedBox(height: 20),
             KeyedSubtree(key: _anchors[SetupStepId.units], child: _FloorsSection(state: s)),
             const SizedBox(height: 20),
             KeyedSubtree(key: _anchors[SetupStepId.leases], child: _LeasesSection(state: s)),
             const SizedBox(height: 20),
-            KeyedSubtree(key: _anchors[SetupStepId.staff], child: _StaffSection(state: s, canEdit: s.can('payroll'))),
-            const SizedBox(height: 20),
+            if (s.canSeePayroll) ...[
+              KeyedSubtree(
+                key: _anchors[SetupStepId.staff],
+                child: _StaffSection(state: s, canEdit: s.can('staff-edit')),
+              ),
+              const SizedBox(height: 20),
+            ],
             KeyedSubtree(
               key: _anchors[SetupStepId.rules],
               child: Column(children: [
@@ -228,10 +240,11 @@ class _AdminScreenState extends State<AdminScreen> {
                   Text('${s.members.length} members · '
                       '${s.members.where((m) => m.roles.contains(MemberRole.owner)).length} owners'),
                   const SizedBox(height: 12),
-                  OutlinedButton(
-                    onPressed: () => EstatesShell.goTo(context, 'Members & Audit'),
-                    child: const T('INVITE & MANAGE MEMBERS'),
-                  ),
+                  if (s.canOpen('Members & Audit'))
+                    OutlinedButton(
+                      onPressed: () => EstatesShell.goTo(context, 'Members & Audit'),
+                      child: const T('INVITE & MANAGE MEMBERS'),
+                    ),
                 ]),
               ),
             ]),
@@ -334,7 +347,7 @@ class _DeadlinesSection extends StatelessWidget {
             StaggeredEntrance(index: i, child: DeadlineRow(deadline: d)),
             const SizedBox(height: 6),
           ],
-          if (s.can('settings'))
+          if (s.can('deadlines-edit'))
             TextButton(onPressed: () => showDeadlineForm(context), child: const T('+ ADD DEADLINE')),
         ]),
       ),
@@ -637,7 +650,7 @@ class _LeasesSection extends StatelessWidget {
     final leases = state.leasesByUnit;
     // "12 of 32 entered": how many units that could be let have a lease.
     final lettable = state.units.where((u) => u.type != UnitType.parking).length;
-    final canEdit = state.can('leases');
+    final canEdit = state.can('leases-edit');
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       GroupHeading(
@@ -676,7 +689,7 @@ class _LeasesSection extends StatelessWidget {
           ],
         ],
         const SizedBox(height: 10),
-        if (canEdit)
+        if (state.can('leases-import'))
           Wrap(spacing: 10, runSpacing: 6, children: [
             TextButton(
               onPressed: () => showTenantImport(context),
@@ -1332,7 +1345,7 @@ class _FloorsSection extends StatelessWidget {
     final groups = state.floorGroups;
     final parking = state.units.where((u) => u.type == UnitType.parking).length;
     final rooms = state.units.length - parking;
-    final canEdit = state.can('settings');
+    final canEdit = state.can('units-edit');
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       GroupHeading(
@@ -2121,24 +2134,26 @@ class _PolicySection extends StatefulWidget {
   State<_PolicySection> createState() => _PolicySectionState();
 }
 
-/// What each row of the matrix means, in the order it's shown.
-const Map<String, String> _capabilityLabels = {
-  'invoices': 'Invoices — issue rent invoices, send reminders',
-  'payments': 'Payments — record, reverse, check against the bank',
-  'expenses-enter': 'Expenses — enter a bill',
-  'transfers-enter': 'Transfers — move money between accounts',
-  'leases': 'Rent — start, end, import tenants',
-  'settings': 'Settings — units, floors, accounts, deadlines',
-  'payroll': 'Payroll — staff, pay runs, paid-over records',
-};
-
 class _PolicySectionState extends State<_PolicySection> {
   late int _requiredApprovers = widget.state.policy.requiredApprovers;
   late final _payday = TextEditingController(text: widget.state.policy.payday?.toString() ?? '');
   late final _defaultDueDay = TextEditingController(text: '${widget.state.policy.defaultDueDay}');
-  late final Set<String> _finance = {...widget.state.policy.financeCapabilities};
-  late final Set<String> _manager = {...widget.state.policy.managerCapabilities};
+
+  /// The matrix as ticked here, and the stored one it started from.
+  late BuildingPolicy _matrix = widget.state.policy;
+  late BuildingPolicy _stored = widget.state.policy;
   bool _busy = false;
+
+  /// A matrix saved elsewhere replaces this one, unless boxes have been
+  /// ticked here since: a form open on an old copy must not save it back.
+  @override
+  void didUpdateWidget(_PolicySection old) {
+    super.didUpdateWidget(old);
+    final now = widget.state.policy;
+    if (identical(now, _stored)) return;
+    if (_matrix.sameAccessAs(_stored)) _matrix = now;
+    _stored = now;
+  }
 
   @override
   void dispose() {
@@ -2166,8 +2181,10 @@ class _PolicySectionState extends State<_PolicySection> {
         payday: payday,
         clearPayday: payday == null,
         defaultDueDay: defaultDueDay,
-        financeCapabilities: _finance,
-        managerCapabilities: _manager,
+        financeCapabilities: _matrix.financeCapabilities,
+        managerCapabilities: _matrix.managerCapabilities,
+        financeBlocked: _matrix.financeBlocked,
+        managerBlocked: _matrix.managerBlocked,
         summary: 'changed approvals, payroll and the permissions matrix',
       );
       if (mounted) showSuccess(context, 'Policy saved');
@@ -2217,40 +2234,7 @@ class _PolicySectionState extends State<_PolicySection> {
             decoration: InputDecoration(labelText: tr('DEFAULT DUE DAY FOR A NEW RENTAL')),
           ),
           const SizedBox(height: 20),
-          Text(tr('WHAT MANAGER AND FINANCE CAN DO'), style: Grimoire.label()),
-          const SizedBox(height: 4),
-          const Observation('An owner always has everything. Approving a large expense or transfer '
-              'stays owner-only no matter how this is set.'),
-          const SizedBox(height: 10),
-          Row(children: [
-            const Expanded(flex: 3, child: SizedBox()),
-            Expanded(child: Text(tr('OWNER'), style: Grimoire.label(size: 10), textAlign: TextAlign.center)),
-            Expanded(child: Text(tr('MANAGER'), style: Grimoire.label(size: 10), textAlign: TextAlign.center)),
-            Expanded(child: Text(tr('FINANCE'), style: Grimoire.label(size: 10), textAlign: TextAlign.center)),
-          ]),
-          for (final capability in kCapabilities)
-            Row(children: [
-              Expanded(flex: 3, child: Text(tr(_capabilityLabels[capability] ?? capability))),
-              const Expanded(
-                child: Checkbox(value: true, onChanged: null),
-              ),
-              Expanded(
-                child: Checkbox(
-                  value: _manager.contains(capability),
-                  onChanged: on
-                      ? (v) => setState(() => v == true ? _manager.add(capability) : _manager.remove(capability))
-                      : null,
-                ),
-              ),
-              Expanded(
-                child: Checkbox(
-                  value: _finance.contains(capability),
-                  onChanged: on
-                      ? (v) => setState(() => v == true ? _finance.add(capability) : _finance.remove(capability))
-                      : null,
-                ),
-              ),
-            ]),
+          PermissionsMatrix(policy: _matrix, onChanged: on ? (p) => setState(() => _matrix = p) : null),
           if (on) ...[
             const SizedBox(height: 14),
             FilledButton(onPressed: _busy ? null : _save, child: Text(tr(_busy ? 'SAVING…' : 'SAVE'))),

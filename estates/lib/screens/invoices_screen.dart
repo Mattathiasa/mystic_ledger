@@ -45,7 +45,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
           toolbarTextStyle: Grimoire.display(18),
           actions: [
             AdaptiveActions(actions: [
-              if (s.can('invoices') && toIssue.isNotEmpty)
+              if (s.can('invoices-issue') && toIssue.isNotEmpty)
                 AdaptiveAction(
                   label: 'Issue ${toIssue.length} for ${monthName(today.month)}',
                   wide: OutlinedButton(
@@ -54,13 +54,13 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                   ),
                   onSelected: () => _issue(context, s, toIssue.length),
                 ),
-              if (s.can('invoices') && s.owing.isNotEmpty)
+              if (s.can('invoices-issue') && s.can('messages') && s.owing.isNotEmpty)
                 AdaptiveAction(
                   label: tr('Reminders'),
                   wide: OutlinedButton(onPressed: () => showRemindersList(context), child: const T('REMINDERS')),
                   onSelected: () => showRemindersList(context),
                 ),
-              if (s.can('payments'))
+              if (s.can('payments-record'))
                 AdaptiveAction(
                   label: tr('Record a payment'),
                   wide: FilledButton(onPressed: () => showRecordPaymentSheet(context), child: const T('+ RECORD PAYMENT')),
@@ -96,7 +96,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                       for (final (i, v) in shown.indexed) ...[
                         StaggeredEntrance(index: i, child: _InvoiceRow(
                             view: v,
-                            canPay: s.can('payments'),
+                            canPay: s.can('payments-record'),
                             // A paid invoice is voided from its unit, where the
                             // payment to reverse first is on the same page.
                             onVoid: v.paid == 0 && s.canVoid(v.invoice) ? () => showVoidInvoice(context, v) : null,

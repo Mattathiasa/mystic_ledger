@@ -110,6 +110,43 @@ service cloud.firestore {
               ))
         );
       }
+      // ── One action, or one page ──────────────────────────────────────────
+      //
+      // The seven above are broad. Admin also switches single actions inside
+      // them, and pages; both are stored as what is taken AWAY, in
+      // financeBlocked and managerBlocked, so a policy saved before they
+      // existed blocks nothing and means exactly what it did.
+      // `canDo` asks for the capability and for the part of it, role by role:
+      // somebody with two hats needs one hat that has both.
+      function blocks(key, part) {
+        return exists(policyPath()) && part in get(policyPath()).data.get(key, []);
+      }
+      function canDo(capability, part) {
+        return isMember() && (
+          isOwner()
+          || ('finance' in roles() && !blocks('financeBlocked', part) && (
+                (exists(policyPath()) && 'financeCapabilities' in get(policyPath()).data)
+                  ? capability in get(policyPath()).data.financeCapabilities
+                  : capability in defaultFinanceCapabilities()
+              ))
+          || ('manager' in roles() && !blocks('managerBlocked', part) && (
+                (exists(policyPath()) && 'managerCapabilities' in get(policyPath()).data)
+                  ? capability in get(policyPath()).data.managerCapabilities
+                  : capability in defaultManagerCapabilities()
+              ))
+        );
+      }
+      // Used for reads of the collections only one page is about: staff, pay
+      // runs and the audit scroll. The others feed several pages at once
+      // (an invoice is on Overview, Units, Reports and the Tax Center), so
+      // closing one of those pages hides it in the app and no more.
+      function pageOpen(page) {
+        return isMember() && (
+          isOwner()
+          || ('finance' in roles() && !blocks('financeBlocked', page))
+          || ('manager' in roles() && !blocks('managerBlocked', page))
+        );
+      }
       // Whether this member holds any capability at all — used only to admit
       // the audit entry a widened write must carry alongside it; the write
       // itself is still checked capability-by-capability where it happens.
@@ -384,7 +421,7 @@ service cloud.firestore {
 
       match /accounts/{id} {
         allow read: if isMember();
-        allow create, update: if can('settings')
+        allow create, update: if canDo('settings', 'accounts-edit')
           // The balance on the start date is part of the opening position: a
           // sealed one may not be edited, and no new account may claim one.
           && (!sealedNow()
@@ -460,7 +497,7 @@ service cloud.firestore {
       // zero or negative (an overdraft), hence plain ints.
       match /reconciliations/{id} {
         allow read: if isMember();
-        allow create: if can('payments')
+        allow create: if canDo('payments', 'bank-check')
           && accountExists(data().accountId)
           && data().bankSays is int && data().ledgerSaid is int
           && data().checkedOn is timestamp
@@ -474,7 +511,7 @@ service cloud.firestore {
       // ── Units and leases: editable by finance/owner, never deleted ───────
       match /units/{id} {
         allow read: if isMember();
-        allow create, update: if can('settings')
+        allow create, update: if canDo('settings', 'units-edit')
           // One basement level ("B") up to floor 200.
           && data().floor is int && data().floor >= -1 && data().floor <= 200
           // The id IS the label people read out ("G-01", "9-PH", "P1"), so
@@ -492,7 +529,9 @@ service cloud.firestore {
 
       match /leases/{id} {
         allow read: if isMember();
-        allow create, update: if can('leases')
+        allow create, update: if (canDo('leases', 'leases-edit')
+              // An import only ever adds rentals.
+              || (resource == null && canDo('leases', 'leases-import')))
           && isShortString(data().unitId) && isShortString(data().tenantName)
           // The rent for one period: a month's, or a day's. The key keeps the
           // name it had when every rental was monthly.
@@ -516,7 +555,7 @@ service cloud.firestore {
       // ── Invoices: created in an audited batch, only ever voided ──────────
       match /invoices/{id} {
         allow read: if isMember();
-        allow create: if can('invoices')
+        allow create: if canDo('invoices', 'invoices-issue')
           && isAmount(data().rent)
           && data().vat is int && data().vat >= 0
           && data().year is int && data().month is int && data().month >= 1 && data().month <= 12
@@ -541,7 +580,7 @@ service cloud.firestore {
           )
           && getAfter(auditPath(data().issueAuditId)).data.kind == 'invoice'
           && getAfter(auditPath(data().issueAuditId)).data.at == request.time;
-        allow update: if can('invoices')
+        allow update: if canDo('invoices', 'invoices-void')
           && resource.data.dueDate > closedThrough()
           && data().diff(resource.data).affectedKeys().hasOnly(['voided'])
           && resource.data.voided == false && data().voided == true
@@ -556,8 +595,8 @@ service cloud.firestore {
       // ── Payments: write-once; reversals are negative payments ────────────
       match /payments/{id} {
         allow read: if isMember();
-        allow create: if can('payments')
-          && isSignedAmount(data().amount)
+        allow create: if isSignedAmount(data().amount)
+          && canDo('payments', data().amount > 0 ? 'payments-record' : 'payments-reverse')
           && (data().amount > 0 || isShortString(data().reversesPaymentId))
           && data().allocations is map
           && data().method in ['bank', 'telebirr', 'cash', 'cheque']
@@ -699,8 +738,39 @@ service cloud.firestore {
                ]);
         }
 
+        // Mirrors kBlockable in the same file; optional, because a policy
+        // from before it existed has neither list.
+        function blockedListOk(key) {
+          return !(key in data()) || (
+            data()[key] is list
+            && data()[key].size() <= 30
+            && data()[key].hasOnly([
+                 'page-overview', 'page-units', 'page-rent', 'page-accounts',
+                 'page-expenses', 'page-payroll', 'page-tax', 'page-reports',
+                 'page-members', 'page-admin',
+                 'leases-edit', 'leases-import', 'messages',
+                 'invoices-issue', 'invoices-void',
+                 'payments-record', 'payments-reverse', 'bank-check',
+                 'staff-edit', 'payruns-run',
+                 'units-edit', 'accounts-edit', 'deadlines-edit',
+                 'export', 'backup',
+               ])
+          );
+        }
+        // A phone still on an older release saves the policy without the
+        // blocked lists. Letting it would quietly reopen everything an owner
+        // had closed, so once written they have to stay.
+        function keepsBlocked() {
+          return resource == null || (
+            (!('financeBlocked' in resource.data) || 'financeBlocked' in data())
+            && (!('managerBlocked' in resource.data) || 'managerBlocked' in data())
+          );
+        }
+
         allow read: if isSuperAdmin() || isMember();
         allow create, update: if (isSuperAdmin() || isOwner())
+          && blockedListOk('financeBlocked') && blockedListOk('managerBlocked')
+          && keepsBlocked()
           && id == 'approvals'
           && data().requiredApprovers is int
           && data().requiredApprovers >= 1 && data().requiredApprovers <= 3
@@ -719,8 +789,8 @@ service cloud.firestore {
       // entry, and it is what every pay run is computed from. Never deleted —
       // a sealed pay run refers to these people.
       match /staff/{id} {
-        allow read: if isMember();
-        allow create, update: if can('payroll')
+        allow read: if pageOpen('page-payroll');
+        allow create, update: if canDo('payroll', 'staff-edit')
           && isShortString(data().name) && isShortString(data().role)
           && isAmount(data().monthlyGross)
           && data().startedOn is timestamp
@@ -747,8 +817,8 @@ service cloud.firestore {
                 && isShortString(data()[key].receiptNo));
         }
 
-        allow read: if isMember();
-        allow create: if can('payroll')
+        allow read: if pageOpen('page-payroll');
+        allow create: if canDo('payroll', 'payruns-run')
           && data().year is int && data().month is int
           && data().month >= 1 && data().month <= 12
           && id == string(data().year) + (data().month < 10 ? '0' : '') + string(data().month)
@@ -763,7 +833,7 @@ service cloud.firestore {
           && existsAfter(auditPath('payrun_' + id));
         // Only the handing-over records may be added afterwards, and each of
         // them only once.
-        allow update: if can('payroll')
+        allow update: if canDo('payroll', 'payruns-run')
           && data().diff(resource.data).affectedKeys()
                .hasOnly(['salariesPaid', 'taxPaid', 'pensionPaid'])
           && fillOk('salariesPaid') && fillOk('taxPaid') && fillOk('pensionPaid');
@@ -773,7 +843,7 @@ service cloud.firestore {
       // ── Deadlines the accountant gives the building ───────────────────────
       match /deadlines/{id} {
         allow read: if isMember();
-        allow create, update: if can('settings')
+        allow create, update: if canDo('settings', 'deadlines-edit')
           && isShortString(data().title)
           && data().dueDate is timestamp
           && data().done is bool
@@ -783,12 +853,12 @@ service cloud.firestore {
           && (!('kind' in data()) || data().kind != 'propertyTax' || data().done == false
               || isShortString(data().receiptNo))
           && (data().amount == null || (data().amount is int && data().amount >= 0));
-        allow delete: if can('settings');
+        allow delete: if canDo('settings', 'deadlines-edit');
       }
 
       // ── Audit scroll: append-only ────────────────────────────────────────
       match /audit/{id} {
-        allow read: if isMember();
+        allow read: if pageOpen('page-members');
         allow create: if (
             // Someone joining writes their own "joined" line once.
             (signedIn() && id == 'join_' + request.auth.uid && data().kind == 'member'

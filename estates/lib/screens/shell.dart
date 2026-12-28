@@ -11,6 +11,7 @@ import '../services/push.dart';
 import '../state/estates_state.dart';
 import '../state/platform_session.dart';
 import '../theme/estates_theme.dart';
+import '../widgets/grimoire_widgets.dart';
 import '../widgets/responsive.dart';
 import 'accounts_screen.dart';
 import 'admin_screen.dart';
@@ -59,7 +60,9 @@ class EstatesShell extends StatefulWidget {
 }
 
 class _EstatesShellState extends State<EstatesShell> with WidgetsBindingObserver {
-  int _index = 0;
+  /// The label of the page being shown. A label and not a position, because
+  /// which pages there are depends on who is looking.
+  String? _page;
   StreamSubscription<String>? _syncErrors;
   StreamSubscription<String>? _alertTaps;
   StreamSubscription<String>? _pushTaps;
@@ -144,14 +147,18 @@ class _EstatesShellState extends State<EstatesShell> with WidgetsBindingObserver
   }
 
   void select(String label) {
-    final i = _destinations.indexWhere((d) => d.label == label);
-    if (i >= 0) setState(() => _index = i);
+    if (_destinations.any((d) => d.label == label)) {
+      setState(() => _page = label);
+    } else {
+      showResult(context, tr('That page is closed to your role. Ask an owner.'));
+    }
   }
 
-  /// Everything an ordinary member sees, plus the platform desk for the one
-  /// account holding the superAdmin claim.
+  /// The pages this member's roles may open, plus the platform desk for the
+  /// one account holding the superAdmin claim.
   List<_Dest> get _destinations => [
-        ..._baseDestinations,
+        for (final d in _baseDestinations)
+          if (context.read<EstatesState>().canOpen(d.label)) d,
         if (context.read<PlatformSession>().isSuperAdmin)
           _Dest('Platform', Icons.admin_panel_settings_outlined, () => const PlatformScreen()),
       ];
@@ -160,13 +167,22 @@ class _EstatesShellState extends State<EstatesShell> with WidgetsBindingObserver
   Widget build(BuildContext context) {
     final state = context.watch<EstatesState>();
     final loadError = state.loadError;
-    if (loadError != null && !state.ready) return _LoadProblem(error: loadError);
+    if (loadError != null && !state.accessReady) return _LoadProblem(error: loadError);
     if (state.ready && !_askedToNotify) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _armAlerts());
     }
     final wide = MediaQuery.sizeOf(context).width >= 900;
+    // Nobody knows yet which pages are open, so show none of them.
+    if (!state.accessReady) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator(color: Grimoire.gold)));
+    }
     final destinations = _destinations;
-    final body = KeyedSubtree(key: ValueKey(_index), child: destinations[_index].builder());
+    // The page may have been closed to them while they were on it.
+    final found = destinations.indexWhere((d) => d.label == _page);
+    final index = found < 0 ? 0 : found;
+    final body = destinations.isEmpty
+        ? const _NothingOpen()
+        : KeyedSubtree(key: ValueKey(destinations[index].label), child: destinations[index].builder());
 
     final Widget banner = state.repo.isDemo ? const _DemoBanner() : const _OfflineBanner();
 
@@ -175,17 +191,20 @@ class _EstatesShellState extends State<EstatesShell> with WidgetsBindingObserver
         body: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _Sidebar(destinations: destinations, index: _index, onSelect: (i) => setState(() => _index = i)),
+            _Sidebar(destinations: destinations, index: index, onSelect: (i) => select(destinations[i].label)),
             Expanded(child: Column(children: [banner, Expanded(child: body)])),
           ],
         ),
       );
     }
 
-    // Phone: four tabs at the bottom, the rest in the drawer.
+    // Phone: up to four tabs at the bottom, the rest in the drawer.
     final myRoles = state.me?.orderedRoles ?? const <MemberRole>[];
-    const bottom = [0, 1, 2, 3];
-    final bottomIndex = bottom.contains(_index) ? bottom.indexOf(_index) : 0;
+    final tabs = [
+      for (final t in _tabs)
+        if (state.canOpen(t.page)) t,
+    ];
+    final tab = destinations.isEmpty ? -1 : tabs.indexWhere((t) => t.page == destinations[index].label);
     return Scaffold(
       appBar: AppBar(
         title: T('Clarion', style: Grimoire.display(21)),
@@ -211,29 +230,55 @@ class _EstatesShellState extends State<EstatesShell> with WidgetsBindingObserver
         child: SafeArea(
           child: _Sidebar(
             destinations: destinations,
-            index: _index,
+            index: index,
             onSelect: (i) {
               Navigator.of(context).pop();
-              setState(() => _index = i);
+              select(destinations[i].label);
             },
           ),
         ),
       ),
       body: Column(children: [banner, Expanded(child: body)]),
-      bottomNavigationBar: NavigationBar(
-        backgroundColor: Grimoire.nav,
-        indicatorColor: Grimoire.goldWash,
-        selectedIndex: bottom.contains(_index) ? bottomIndex : 0,
-        onDestinationSelected: (i) => setState(() => _index = bottom[i]),
-        destinations: [
-          NavigationDestination(icon: const Icon(Icons.auto_stories_outlined), label: tr('Today')),
-          NavigationDestination(icon: const Icon(Icons.apartment_outlined), label: tr('Units')),
-          NavigationDestination(icon: const Icon(Icons.receipt_long_outlined), label: tr('Ledger')),
-          NavigationDestination(icon: const Icon(Icons.payments_outlined), label: tr('Expenses')),
-        ],
-      ),
+      // A bar needs two tabs to be a choice; with fewer, the drawer does.
+      bottomNavigationBar: tabs.length < 2
+          ? null
+          : NavigationBar(
+              backgroundColor: Grimoire.nav,
+              indicatorColor: Grimoire.goldWash,
+              selectedIndex: tab < 0 ? 0 : tab,
+              onDestinationSelected: (i) => select(tabs[i].page),
+              destinations: [
+                for (final t in tabs) NavigationDestination(icon: Icon(t.icon), label: tr(t.label)),
+              ],
+            ),
     );
   }
+}
+
+/// The phone's tabs: the page each opens, and the shorter name it wears.
+const _tabs = [
+  (page: 'Overview', label: 'Today', icon: Icons.auto_stories_outlined),
+  (page: 'Floors & Units', label: 'Units', icon: Icons.apartment_outlined),
+  (page: 'Rent & Invoices', label: 'Ledger', icon: Icons.receipt_long_outlined),
+  (page: 'Expenses', label: 'Expenses', icon: Icons.payments_outlined),
+];
+
+/// For a member whose every page an owner has closed.
+class _NothingOpen extends StatelessWidget {
+  const _NothingOpen();
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            T('No page is open to your role', style: Grimoire.display(26), textAlign: TextAlign.center),
+            const SizedBox(height: 10),
+            const T('An owner chooses what each role sees, in Admin. Ask one to open a page for you.',
+                textAlign: TextAlign.center),
+          ]),
+        ),
+      );
 }
 
 class _Sidebar extends StatelessWidget {
@@ -281,12 +326,14 @@ class _Sidebar extends StatelessWidget {
                     child: Row(children: [
                       Icon(destinations[i].icon, size: 20, color: i == index ? Grimoire.onGoldWash : Grimoire.inkSoft),
                       const SizedBox(width: 12),
-                      Text(
-                        tr(destinations[i].label),
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: i == index ? FontWeight.w700 : FontWeight.w600,
-                          color: i == index ? Grimoire.onGoldWash : Grimoire.inkSoft,
+                      Expanded(
+                        child: Text(
+                          tr(destinations[i].label),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: i == index ? FontWeight.w700 : FontWeight.w600,
+                            color: i == index ? Grimoire.onGoldWash : Grimoire.inkSoft,
+                          ),
                         ),
                       ),
                     ]),

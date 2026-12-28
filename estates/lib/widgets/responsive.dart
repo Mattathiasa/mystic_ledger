@@ -32,6 +32,8 @@ class AdaptiveActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A menu button that opens nothing reads as broken.
+    if (actions.isEmpty) return const SizedBox.shrink();
     if (!isCompact(context)) {
       return Row(mainAxisSize: MainAxisSize.min, children: [
         for (final a in actions) ...[

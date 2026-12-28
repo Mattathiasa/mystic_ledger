@@ -99,7 +99,11 @@ List<MonthlyReturn> monthlyReturns({
   required PayRun? payRun,
   required List<Deadline> deadlines,
   required TaxRules rules,
+  // The reader's Payroll page is closed, so [payRun] is null because they may
+  // not see it, not because there is none. The two must not read alike.
+  bool payrollHidden = false,
 }) {
+  const hidden = 'Payroll is closed to your role, so this figure is not shown.';
   final vat = vatForMonth(year, month, invoices, expenses);
   final withheld = [
     for (final e in expenses)
@@ -142,7 +146,7 @@ List<MonthlyReturn> monthlyReturns({
       kind: MonthlyTaxKind.employmentTax,
       name: 'Employee income tax',
       how: payRun == null
-          ? 'The pay run for this month has not been sealed yet.'
+          ? (payrollHidden ? hidden : 'The pay run for this month has not been sealed yet.')
           : 'This month\'s pay run · ${payRun.lines.length} staff',
       amount: payRun?.incomeTax ?? 0,
       state: over(payRun?.taxPaid, payRun?.incomeTax ?? 0),
@@ -153,7 +157,7 @@ List<MonthlyReturn> monthlyReturns({
       kind: MonthlyTaxKind.pension,
       name: 'Pension',
       how: payRun == null
-          ? 'The pay run for this month has not been sealed yet.'
+          ? (payrollHidden ? hidden : 'The pay run for this month has not been sealed yet.')
           : '${formatBps(rules.pensionEmployeeRate)} from staff '
               '(${Money.format(payRun.employeePension)}) + '
               '${formatBps(rules.pensionEmployerRate)} from the building '
