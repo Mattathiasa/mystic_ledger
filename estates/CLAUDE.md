@@ -23,6 +23,15 @@ data with the personal Mystic Ledger app (except a copied SMS parser).
   Tilts are for summary cards only — never tilt tables or rows of figures.
 - Commands for Matty must have NO `#` comments (his zsh breaks on them).
 
+## App icon
+
+The mark is a gold C around the building (Matty, Dec 2026). The masters are the
+SVGs in `design/icon/`; every PNG for web, Android, iOS and macOS is exported
+from them. iOS, maskable and `apple-touch-icon` files must stay opaque.
+`ic_notification` and `web/icons/badge-96.png` are white silhouettes because
+status bars keep only the alpha channel. `landing_page/logo.svg` is the same
+mark. The Android vectors and the logo are drawn by hand, so change them too.
+
 ## Before every commit
 
 ```
